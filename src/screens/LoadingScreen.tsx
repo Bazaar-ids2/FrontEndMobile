@@ -1,8 +1,20 @@
 import { View, Image, Text, StyleSheet } from "react-native";
+import { useEffect } from "react";
+import { useRouter } from "expo-router";
 
-const bazaarLogo = require("@assets/images/bazaar-logo.png");
+const bazaarLogo = require("@assets/images/bazar-logo.jpeg");
 
 export const LoadingScreen = () => {
+  const router = useRouter();
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      router.push("/login");
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [router]);
+
   return (
     <View style={styles.container}>
       <View style={styles.content}>

@@ -1,1 +1,5 @@
-// Entry point - redirect to appropriate screen based on auth state
+import { LoadingScreen } from '../src/screens/LoadingScreen';
+
+export default function Home() {
+  return <LoadingScreen />;
+}
