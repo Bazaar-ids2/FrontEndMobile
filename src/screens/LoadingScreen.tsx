@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useRouter } from "expo-router";
 import { View, Image, Text, StyleSheet } from "react-native";
 
 const bazaarLogo = require("../assets/images/bazar-logo.jpeg");
@@ -72,10 +74,10 @@ const styles = StyleSheet.create({
   dotInactive: {
     backgroundColor: "rgba(255, 255, 255, 0.35)",
   },
-  // footer: {
-  //   alignItems: "center",
-  //   paddingBottom: 16,
-  // },
+  footer: {
+    alignItems: "center",
+    paddingBottom: 16,
+  },
   version: {
     color: "rgba(255, 255, 255, 0.3)",
     fontFamily: "Inter",
