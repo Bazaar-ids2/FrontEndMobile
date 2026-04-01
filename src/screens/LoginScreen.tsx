@@ -1,0 +1,175 @@
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+} from "react-native";
+import { StatusBar } from "expo-status-bar";
+
+export const LoginScreen = () => {
+  return (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <StatusBar style="light" backgroundColor="#c2410c" />
+
+      {/* Header naranja */}
+      <View style={styles.header}>
+        <Text style={styles.title}>Ingresá a Bazaar</Text>
+        <Text style={styles.subtitle}>Comprá y vendé sin límites</Text>
+      </View>
+
+      {/* Contenido con scroll */}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Card del formulario */}
+        <View style={styles.card}>
+          <Text style={styles.label}>Correo electrónico</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="tu@email.com"
+            placeholderTextColor="#78716c"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+          />
+
+          <Text style={styles.label}>Contraseña</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="••••••••"
+            placeholderTextColor="#78716c"
+            secureTextEntry
+            autoComplete="password"
+          />
+
+          <TouchableOpacity style={styles.forgotButton}>
+            <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.loginButton} activeOpacity={0.8}>
+            <Text style={styles.loginButtonText}>Ingresar</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Link a registro */}
+        <View style={styles.registerRow}>
+          <Text style={styles.registerText}>¿No tenés cuenta? </Text>
+          <TouchableOpacity>
+            <Text style={styles.registerLink}>Creá una gratis</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#fef3c7",
+  },
+  header: {
+    backgroundColor: "#c2410c",
+    paddingTop: 60,
+    paddingBottom: 24,
+    paddingHorizontal: 24,
+    gap: 7,
+  },
+  title: {
+    color: "#f9f0e7",
+    fontSize: 22,
+    fontWeight: "800",
+    letterSpacing: -0.5,
+  },
+  subtitle: {
+    color: "rgba(255, 255, 255, 0.75)",
+    fontSize: 13,
+    fontWeight: "400",
+  },
+  scroll: {
+    flex: 1,
+    backgroundColor: "#fef3c7",
+  },
+  scrollContent: {
+    paddingBottom: 40,
+    gap: 17,
+  },
+  card: {
+    backgroundColor: "#fef3c7",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.75)",
+    borderRadius: 10,
+    marginHorizontal: 24,
+    marginTop: 24,
+    paddingHorizontal: 20,
+    paddingTop: 21,
+    paddingBottom: 24,
+    shadowColor: "#c2410c",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  label: {
+    color: "#1c1917",
+    fontSize: 11,
+    fontWeight: "600",
+    marginBottom: 10,
+  },
+  input: {
+    backgroundColor: "#f9f9f9",
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    borderRadius: 6,
+    height: 45,
+    paddingHorizontal: 16,
+    fontSize: 11,
+    color: "#1c1917",
+    marginBottom: 14,
+  },
+  forgotButton: {
+    alignSelf: "flex-end",
+    marginBottom: 21,
+  },
+  forgotText: {
+    color: "#7c2d12",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  loginButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 6,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  loginButtonText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  registerRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  registerText: {
+    color: "#0d0d18",
+    fontSize: 15,
+    fontWeight: "500",
+  },
+  registerLink: {
+    color: "#7c2d12",
+    fontSize: 15,
+    fontWeight: "500",
+  },
+});
