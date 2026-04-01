@@ -16,7 +16,7 @@ export const LoginScreen = () => {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <StatusBar style="light" backgroundColor="#c2410c" />
 
@@ -105,8 +105,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#fef3c7",
   },
   scrollContent: {
+    flexGrow: 1,
     paddingBottom: 40,
     gap: 17,
+    backgroundColor: "#fef3c7",
   },
   card: {
     backgroundColor: "#fef3c7",
