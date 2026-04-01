@@ -1,1 +1,5 @@
-// Root layout - configure providers, fonts, and global navigation here
+import { Stack } from "expo-router";
+
+export default function RootLayout() {
+	return <Stack screenOptions={{ headerShown: false }} />;
+}
