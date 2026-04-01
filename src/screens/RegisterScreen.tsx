@@ -1,0 +1,347 @@
+import { useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+} from "react-native";
+import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
+
+type PasswordStrength = "none" | "low" | "medium" | "high";
+
+const getPasswordChecks = (password: string) => ({
+  minLength: password.length >= 8,
+  hasUppercase: /[A-Z]/.test(password),
+  hasNumber: /\d/.test(password),
+  hasSpecial: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password),
+});
+
+const getStrength = (password: string): PasswordStrength => {
+  if (!password) return "none";
+  const checks = getPasswordChecks(password);
+  const passed = Object.values(checks).filter(Boolean).length;
+  if (passed <= 1) return "low";
+  if (passed <= 3) return "medium";
+  return "high";
+};
+
+const strengthConfig: Record<
+  Exclude<PasswordStrength, "none">,
+  { label: string; color: string; progress: number }
+> = {
+  low: { label: "Baja", color: "#b91c1c", progress: 0.33 },
+  medium: { label: "Media", color: "#d97706", progress: 0.66 },
+  high: { label: "Alta", color: "#2e7820", progress: 1 },
+};
+
+export const RegisterScreen = () => {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
+  const strength = getStrength(password);
+  const checks = getPasswordChecks(password);
+
+  const isFormValid =
+    name.trim().length > 0 &&
+    email.trim().length > 0 &&
+    checks.minLength &&
+    checks.hasUppercase &&
+    checks.hasNumber;
+
+  const handleRegister = () => {
+    if (!isFormValid) return;
+    // TODO: llamar API de registro
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <StatusBar style="light" backgroundColor="#c2410c" />
+
+      {/* Top nav */}
+      <View style={styles.topNav}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.back()}
+        >
+          <Ionicons name="chevron-back" size={20} color="#ffffff" />
+        </TouchableOpacity>
+        <Text style={styles.topNavTitle}>Crear cuenta</Text>
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Form card */}
+        <View style={styles.card}>
+          <Text style={styles.label}>Nombre completo</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Juan García"
+            placeholderTextColor="#78716c"
+            value={name}
+            onChangeText={setName}
+            autoComplete="name"
+            autoCapitalize="words"
+          />
+
+          <Text style={styles.label}>Correo electrónico</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="tu@email.com"
+            placeholderTextColor="#78716c"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+          />
+
+          <Text style={styles.label}>Contraseña</Text>
+          <View style={styles.passwordContainer}>
+            <TextInput
+              style={styles.passwordInput}
+              placeholder="••••••••"
+              placeholderTextColor="#78716c"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPassword}
+              autoComplete="new-password"
+            />
+            <TouchableOpacity
+              style={styles.eyeButton}
+              onPress={() => setShowPassword(!showPassword)}
+            >
+              <Ionicons
+                name={showPassword ? "eye-outline" : "eye-off-outline"}
+                size={20}
+                color="#78716c"
+              />
+            </TouchableOpacity>
+          </View>
+
+          {/* Strength bar */}
+          {password.length > 0 && strength !== "none" && (
+            <>
+              <View style={styles.strengthBarBg}>
+                <View
+                  style={[
+                    styles.strengthBarFill,
+                    {
+                      width: `${strengthConfig[strength].progress * 100}%`,
+                      backgroundColor: strengthConfig[strength].color,
+                    },
+                  ]}
+                />
+              </View>
+
+              <Text
+                style={[
+                  styles.strengthText,
+                  { color: strengthConfig[strength].color },
+                ]}
+              >
+                Fortaleza: {strengthConfig[strength].label}
+              </Text>
+            </>
+          )}
+
+          {/* Password requirements */}
+          {password.length > 0 && (
+            <View style={styles.checksContainer}>
+              <Text style={styles.checksRow}>
+                <CheckMark passed={checks.minLength} /> 8+ caracteres{"  "}
+                <CheckMark passed={checks.hasUppercase} /> Mayúscula{"  "}
+                <CheckMark passed={checks.hasNumber} /> Número
+              </Text>
+              <Text style={styles.checksRowCenter}>
+                <CheckMark passed={checks.hasSpecial} /> Símbolo especial
+              </Text>
+            </View>
+          )}
+
+          <TouchableOpacity
+            style={[styles.submitButton, !isFormValid && styles.submitButtonDisabled]}
+            activeOpacity={0.8}
+            onPress={handleRegister}
+            disabled={!isFormValid}
+          >
+            <Text style={styles.submitButtonText}>Continuar</Text>
+          </TouchableOpacity>
+        </View>
+
+        <Text style={styles.terms}>
+          Al registrarte aceptas los Términos y condiciones y la Política de
+          privacidad
+        </Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+};
+
+const CheckMark = ({ passed }: { passed: boolean }) => (
+  <Text style={{ color: passed ? "#2e7820" : "#78716c" }}>
+    {passed ? "✓" : "✗"}
+  </Text>
+);
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#fef3c7",
+  },
+  topNav: {
+    backgroundColor: "#c2410c",
+    height: 56,
+    paddingTop: Platform.OS === "ios" ? 0 : 0,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  backButton: {
+    position: "absolute",
+    left: 16,
+    width: 20,
+    height: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  topNavTitle: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 40,
+    gap: 15,
+  },
+  card: {
+    backgroundColor: "#fef3c7",
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    borderRadius: 10,
+    marginHorizontal: 16,
+    marginTop: 16,
+    paddingHorizontal: 20,
+    paddingTop: 33,
+    paddingBottom: 24,
+    shadowColor: "#c2410c",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  label: {
+    color: "#1c1917",
+    fontSize: 13,
+    fontWeight: "600",
+    marginBottom: 7,
+    marginTop: 14,
+  },
+  input: {
+    backgroundColor: "#f9f9f9",
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    borderRadius: 6,
+    height: 45,
+    paddingHorizontal: 16,
+    fontSize: 14,
+    color: "#1c1917",
+  },
+  passwordContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#f9f9f9",
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    borderRadius: 6,
+    height: 45,
+  },
+  passwordInput: {
+    flex: 1,
+    paddingHorizontal: 16,
+    fontSize: 14,
+    color: "#1c1917",
+    height: "100%",
+  },
+  eyeButton: {
+    paddingHorizontal: 12,
+    height: "100%",
+    justifyContent: "center",
+  },
+  strengthBarBg: {
+    backgroundColor: "#fef3c7",
+    borderRadius: 3,
+    height: 5,
+    marginTop: 10,
+    overflow: "hidden",
+  },
+  strengthBarFill: {
+    height: 5,
+    borderRadius: 3,
+  },
+  strengthText: {
+    fontSize: 12,
+    fontWeight: "700",
+    marginTop: 4,
+  },
+  checksContainer: {
+    backgroundColor: "#fef3c7",
+    borderRadius: 6,
+    marginTop: 14,
+    alignItems: "center",
+  },
+  checksRow: {
+    fontSize: 11,
+    fontWeight: "500",
+    lineHeight: 19,
+    color: "#78716c",
+  },
+  checksRowCenter: {
+    fontSize: 11,
+    fontWeight: "500",
+    lineHeight: 19,
+    color: "#78716c",
+    textAlign: "center",
+  },
+  submitButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 6,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 20,
+  },
+  submitButtonDisabled: {
+    opacity: 0.5,
+  },
+  submitButtonText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  terms: {
+    color: "#78716c",
+    fontSize: 11,
+    lineHeight: 16.5,
+    textAlign: "center",
+    marginHorizontal: 58,
+  },
+});

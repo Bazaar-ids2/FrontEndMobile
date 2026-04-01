@@ -1,0 +1,247 @@
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+} from "react-native";
+import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
+import { useAuth } from "@context/AuthContext";
+
+// TODO: reemplazar con datos de la API
+const MOCK_CATEGORIES = [
+  { id: "1", name: "Electrónica", icon: "laptop-outline" as const },
+  { id: "2", name: "Ropa", icon: "shirt-outline" as const },
+  { id: "3", name: "Hogar", icon: "home-outline" as const },
+  { id: "4", name: "Deportes", icon: "football-outline" as const },
+  { id: "5", name: "Libros", icon: "book-outline" as const },
+  { id: "6", name: "Juguetes", icon: "game-controller-outline" as const },
+];
+
+const MOCK_PRODUCTS = [
+  { id: "1", name: "Auriculares Bluetooth", price: 15000, image: null, seller: "TechStore" },
+  { id: "2", name: "Remera Oversize", price: 8500, image: null, seller: "ModaBA" },
+  { id: "3", name: "Lámpara LED", price: 12000, image: null, seller: "DecoHome" },
+  { id: "4", name: "Zapatillas Running", price: 45000, image: null, seller: "SportMax" },
+  { id: "5", name: "Mochila Urbana", price: 22000, image: null, seller: "UrbanGear" },
+  { id: "6", name: "Teclado Mecánico", price: 35000, image: null, seller: "TechStore" },
+];
+
+export const HomeScreen = () => {
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
+
+  return (
+    <View style={styles.container}>
+      <StatusBar style="light" backgroundColor="#c2410c" />
+
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerTop}>
+          <Text style={styles.headerTitle}>Bazaar</Text>
+          {isAuthenticated ? (
+            <TouchableOpacity>
+              <Ionicons name="notifications-outline" size={22} color="#ffffff" />
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={styles.loginChip}
+              onPress={() => router.push("/login")}
+            >
+              <Text style={styles.loginChipText}>Ingresá</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Search bar */}
+        <TouchableOpacity
+          style={styles.searchBar}
+          activeOpacity={0.8}
+          onPress={() => router.push("/(tabs)/search")}
+        >
+          <Ionicons name="search-outline" size={16} color="#78716c" />
+          <Text style={styles.searchPlaceholder}>¿Qué estás buscando?</Text>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Categories */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Categorías</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoriesRow}
+          >
+            {MOCK_CATEGORIES.map((cat) => (
+              <TouchableOpacity key={cat.id} style={styles.categoryChip}>
+                <Ionicons name={cat.icon} size={18} color="#c2410c" />
+                <Text style={styles.categoryText}>{cat.name}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* Recent products */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Publicados recientemente</Text>
+          <View style={styles.productsGrid}>
+            {MOCK_PRODUCTS.map((product) => (
+              <TouchableOpacity
+                key={product.id}
+                style={styles.productCard}
+                activeOpacity={0.7}
+                onPress={() => router.push(`/product/${product.id}`)}
+              >
+                <View style={styles.productImagePlaceholder}>
+                  <Ionicons name="image-outline" size={32} color="#d6d3d1" />
+                </View>
+                <View style={styles.productInfo}>
+                  <Text style={styles.productName} numberOfLines={1}>
+                    {product.name}
+                  </Text>
+                  <Text style={styles.productPrice}>
+                    ${product.price.toLocaleString("es-AR")}
+                  </Text>
+                  <Text style={styles.productSeller} numberOfLines={1}>
+                    {product.seller}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#fef3c7",
+  },
+  header: {
+    backgroundColor: "#c2410c",
+    paddingTop: 50,
+    paddingBottom: 16,
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  headerTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  headerTitle: {
+    color: "#ffffff",
+    fontSize: 22,
+    fontWeight: "800",
+    letterSpacing: -0.5,
+  },
+  loginChip: {
+    backgroundColor: "rgba(255,255,255,0.2)",
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  loginChipText: {
+    color: "#ffffff",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  searchBar: {
+    backgroundColor: "#ffffff",
+    borderRadius: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    height: 40,
+    gap: 8,
+  },
+  searchPlaceholder: {
+    color: "#78716c",
+    fontSize: 14,
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 20,
+  },
+  section: {
+    marginTop: 20,
+    paddingHorizontal: 16,
+  },
+  sectionTitle: {
+    color: "#1c1917",
+    fontSize: 15,
+    fontWeight: "700",
+    marginBottom: 12,
+  },
+  categoriesRow: {
+    gap: 8,
+    paddingRight: 16,
+  },
+  categoryChip: {
+    backgroundColor: "#ffffff",
+    borderRadius: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+  },
+  categoryText: {
+    color: "#1c1917",
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  productsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+  productCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: 10,
+    width: "48%",
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    overflow: "hidden",
+  },
+  productImagePlaceholder: {
+    height: 120,
+    backgroundColor: "#f5f5f4",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  productInfo: {
+    padding: 10,
+    gap: 3,
+  },
+  productName: {
+    color: "#1c1917",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  productPrice: {
+    color: "#c2410c",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  productSeller: {
+    color: "#78716c",
+    fontSize: 11,
+    fontWeight: "400",
+  },
+});

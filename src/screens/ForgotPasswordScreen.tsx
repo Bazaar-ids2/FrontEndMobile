@@ -1,0 +1,209 @@
+import { useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
+
+export const ForgotPasswordScreen = () => {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+
+  const isValidEmail = email.trim().length > 0 && email.includes("@");
+
+  const handleSend = () => {
+    if (!isValidEmail) return;
+    // TODO: llamar API de recupero de contraseña
+    // El TP pide respuesta generica (no revelar si el email existe)
+    setSent(true);
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <StatusBar style="light" backgroundColor="#c2410c" />
+
+      {/* Top nav */}
+      <View style={styles.topNav}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.back()}
+        >
+          <Ionicons name="chevron-back" size={20} color="#ffffff" />
+        </TouchableOpacity>
+        <Text style={styles.topNavTitle}>Recuperá tu contraseña</Text>
+      </View>
+
+      <View style={styles.scroll}>
+        {!sent ? (
+          // Estado 1: formulario de email
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>¿Olvidaste tu contraseña?</Text>
+            <Text style={styles.cardSubtitle}>
+              Te enviaremos un enlace para cambiarla.
+            </Text>
+
+            <Text style={styles.label}>Correo electrónico</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="tu@email.com"
+              placeholderTextColor="#78716c"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+            />
+
+            <TouchableOpacity
+              style={[
+                styles.submitButton,
+                !isValidEmail && styles.submitButtonDisabled,
+              ]}
+              activeOpacity={0.8}
+              onPress={handleSend}
+              disabled={!isValidEmail}
+            >
+              <Text style={styles.submitButtonText}>Enviar enlace</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          // Estado 2: confirmacion enviada
+          <View style={styles.card}>
+            <View style={styles.checkCircle}>
+              <Ionicons name="checkmark-circle" size={56} color="#2e7820" />
+            </View>
+            <Text style={styles.sentText}>
+              ¡Listo! Revisá tu correo para cambiar tu contraseña
+            </Text>
+          </View>
+        )}
+
+        <TouchableOpacity onPress={() => router.back()}>
+          <Text style={styles.backLink}>← Volver al inicio de sesión</Text>
+        </TouchableOpacity>
+      </View>
+    </KeyboardAvoidingView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#fef3c7",
+  },
+  topNav: {
+    backgroundColor: "#c2410c",
+    height: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  backButton: {
+    position: "absolute",
+    left: 16,
+    width: 20,
+    height: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  topNavTitle: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  scroll: {
+    flex: 1,
+    gap: 8,
+  },
+  card: {
+    backgroundColor: "#fef3c7",
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    borderRadius: 10,
+    marginHorizontal: 16,
+    marginTop: 35,
+    paddingHorizontal: 24,
+    paddingVertical: 23,
+    shadowColor: "#c2410c",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  cardTitle: {
+    color: "#1c1917",
+    fontSize: 15,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  cardSubtitle: {
+    color: "#1c1917",
+    fontSize: 11,
+    fontWeight: "400",
+    textAlign: "center",
+    marginTop: 7,
+  },
+  label: {
+    color: "#1c1917",
+    fontSize: 11,
+    fontWeight: "600",
+    marginTop: 20,
+    marginBottom: 7,
+  },
+  input: {
+    backgroundColor: "#f9f9f9",
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    borderRadius: 6,
+    height: 45,
+    paddingHorizontal: 16,
+    fontSize: 11,
+    color: "#1c1917",
+  },
+  submitButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 6,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 12,
+  },
+  submitButtonDisabled: {
+    opacity: 0.5,
+  },
+  submitButtonText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  checkCircle: {
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  sentText: {
+    color: "#1c1917",
+    fontSize: 13,
+    fontWeight: "500",
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  backLink: {
+    color: "#c2410c",
+    fontSize: 13,
+    fontWeight: "500",
+    textAlign: "center",
+    marginTop: 8,
+  },
+});
