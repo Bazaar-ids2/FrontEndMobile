@@ -8,8 +8,10 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "eslint . --ext .ts,.tsx",
+    "lint:security": "eslint . --ext .ts,.tsx --rule '{\"no-eval\": \"error\", \"no-implied-eval\": \"error\", \"no-new-func\": \"error\"}'",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "test:coverage": "jest --coverage --ci"
   },
   "dependencies": {
     "@react-navigation/bottom-tabs": "^7.0.0",

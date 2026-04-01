@@ -6,6 +6,7 @@ node_modules/
 dist/
 web-build/
 expo-env.d.ts
+eas-credentials/
 
 # Native builds
 ios/
@@ -20,6 +21,7 @@ android/
 .env
 .env.local
 .env.*.local
+.env.production
 
 # IDE
 .vscode/

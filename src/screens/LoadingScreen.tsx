@@ -3,6 +3,16 @@ import { View, Image, Text, StyleSheet } from "react-native";
 const bazaarLogo = require("../assets/images/bazar-logo.jpeg");
 
 export const LoadingScreen = () => {
+  const router = useRouter();
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      router.replace("/(tabs)");
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [router]);
+
   return (
     <View style={styles.container}>
       <View style={styles.content}>
