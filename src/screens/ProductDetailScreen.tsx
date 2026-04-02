@@ -100,6 +100,11 @@ export const ProductDetailScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* Nombre */}
+        <View style={styles.section}>
+          <Text style={styles.productName}>{product.name}</Text>
+        </View>
+
         {/* Imagen del producto */}
         <View style={styles.imageContainer}>
           <View style={styles.imagePlaceholder}>
@@ -110,11 +115,6 @@ export const ProductDetailScreen = () => {
               {currentImageIndex + 1}/{product.images.length}
             </Text>
           </View>
-        </View>
-
-        {/* Nombre */}
-        <View style={styles.section}>
-          <Text style={styles.productName}>{product.name}</Text>
         </View>
 
         {/* Precio y stock */}
@@ -303,10 +303,10 @@ const styles = StyleSheet.create({
   },
   productName: {
     color: "#1c1917",
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "400",
     letterSpacing: -0.3,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   productPrice: {
     color: "#1c1917",
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     color: "#1c1917",
-    fontSize: 11,
+    fontSize: 15,
     fontWeight: "600",
     marginBottom: 8,
   },
@@ -358,15 +358,15 @@ const styles = StyleSheet.create({
   },
   descriptionText: {
     color: "#000000",
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: "400",
-    letterSpacing: -0.22,
-    lineHeight: 13.2,
+    letterSpacing: -0.21,
+    lineHeight: 17,
   },
   categoryText: {
     color: "#1e1e1e",
     fontSize: 14,
-    fontWeight: "500",
+    fontWeight: "400",
     letterSpacing: -0.28,
   },
   bottomBar: {
