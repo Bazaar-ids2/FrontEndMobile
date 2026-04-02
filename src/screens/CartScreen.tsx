@@ -59,7 +59,7 @@ export const CartScreen = () => {
   );
 
   const handleCheckout = () => {
-    // TODO: navegar a checkout
+    router.push("/checkout");
   };
 
   return (
