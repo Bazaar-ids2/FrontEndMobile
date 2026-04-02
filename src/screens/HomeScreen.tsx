@@ -27,6 +27,8 @@ const MOCK_PRODUCTS = [
   { id: "4", name: "Zapatillas Running", price: 45000, image: null, seller: "SportMax" },
   { id: "5", name: "Mochila Urbana", price: 22000, image: null, seller: "UrbanGear" },
   { id: "6", name: "Teclado Mecánico", price: 35000, image: null, seller: "TechStore" },
+  { id: "7", name: "Freidora de aire", price: 100000, image: null, seller: "TechStore" },
+  { id: "8", name: "Zapatillas deportivas", price: 83000, image: null, seller: "TechStore" },
 ];
 
 export const HomeScreen = () => {
@@ -40,7 +42,15 @@ export const HomeScreen = () => {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <Text style={styles.headerTitle}>Bazaar</Text>
+          <TouchableOpacity
+            style={styles.searchBar}
+            activeOpacity={0.8}
+            onPress={() => router.push("/(tabs)/search")}
+          >
+            <Ionicons name="search-outline" size={16} color="#78716c" />
+            <Text style={styles.searchPlaceholder}>Buscar en Bazaar</Text>
+          </TouchableOpacity>
+          
           {isAuthenticated ? (
             <TouchableOpacity>
               <Ionicons name="notifications-outline" size={22} color="#ffffff" />
@@ -56,14 +66,6 @@ export const HomeScreen = () => {
         </View>
 
         {/* Search bar */}
-        <TouchableOpacity
-          style={styles.searchBar}
-          activeOpacity={0.8}
-          onPress={() => router.push("/(tabs)/search")}
-        >
-          <Ionicons name="search-outline" size={16} color="#78716c" />
-          <Text style={styles.searchPlaceholder}>¿Qué estás buscando?</Text>
-        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -72,8 +74,7 @@ export const HomeScreen = () => {
         showsVerticalScrollIndicator={false}
       >
         {/* Categories */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Categorías</Text>
+        <View style={styles.categoriesSection}>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -81,7 +82,6 @@ export const HomeScreen = () => {
           >
             {MOCK_CATEGORIES.map((cat) => (
               <TouchableOpacity key={cat.id} style={styles.categoryChip}>
-                <Ionicons name={cat.icon} size={18} color="#c2410c" />
                 <Text style={styles.categoryText}>{cat.name}</Text>
               </TouchableOpacity>
             ))}
@@ -90,7 +90,7 @@ export const HomeScreen = () => {
 
         {/* Recent products */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Publicados recientemente</Text>
+          <Text style={styles.sectionTitle}>Recién publicados</Text>
           <View style={styles.productsGrid}>
             {MOCK_PRODUCTS.map((product) => (
               <TouchableOpacity
@@ -127,6 +127,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fef3c7",
   },
+  categoriesSection: {
+    paddingTop: 6,
+    paddingBottom: 15,
+    paddingLeft: 16,
+    backgroundColor: "#c2410c",
+  },
   header: {
     backgroundColor: "#c2410c",
     paddingTop: 50,
@@ -150,6 +156,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 16,
+    flexShrink: 0,
   },
   loginChipText: {
     color: "#ffffff",
@@ -157,6 +164,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   searchBar: {
+    flex: 1,
     backgroundColor: "#ffffff",
     borderRadius: 8,
     flexDirection: "row",
@@ -164,6 +172,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 40,
     gap: 8,
+    marginRight: 8,
   },
   searchPlaceholder: {
     color: "#78716c",
@@ -191,8 +200,8 @@ const styles = StyleSheet.create({
     paddingRight: 16,
   },
   categoryChip: {
-    backgroundColor: "#ffffff",
-    borderRadius: 20,
+    backgroundColor: "#c2410c",
+    borderRadius: 10,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
@@ -202,7 +211,7 @@ const styles = StyleSheet.create({
     borderColor: "#e7e5e4",
   },
   categoryText: {
-    color: "#1c1917",
+    color: "#ffffff",
     fontSize: 12,
     fontWeight: "500",
   },
