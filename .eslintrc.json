@@ -1,6 +1,5 @@
 {
   "env": {
-    "react-native/react-native": true,
     "jest": true
   },
   "extends": [
@@ -24,14 +23,20 @@
   ],
   "rules": {
     "react/react-in-jsx-scope": "off",
+    "react/prop-types": "off",
     "no-eval": "error",
     "no-implied-eval": "error",
     "no-new-func": "error",
-    "no-script-url": "error"
+    "no-script-url": "error",
+    "@typescript-eslint/no-require-imports": "off",
+    "@typescript-eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }]
   },
   "settings": {
     "react": {
       "version": "detect"
     }
+  },
+  "globals": {
+    "require": "readonly"
   }
 }

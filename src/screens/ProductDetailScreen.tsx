@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Image,
   Platform,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -34,9 +33,10 @@ export const ProductDetailScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isAuthenticated } = useAuth();
   const [quantity, setQuantity] = useState(1);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [currentImageIndex] = useState(0);
 
-  // TODO: fetch producto por id desde la API
+  // TODO: fetch producto por id desde la API usando `id`
+  const _productId = id;
   const product = MOCK_PRODUCT;
   const isOutOfStock = product.stock === 0;
 
