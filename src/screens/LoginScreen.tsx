@@ -60,7 +60,11 @@ export const LoginScreen = () => {
             <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.loginButton} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={styles.loginButton}
+            activeOpacity={0.8}
+            onPress={() => router.replace("/(tabs)")}
+          >
             <Text style={styles.loginButtonText}>Ingresar</Text>
           </TouchableOpacity>
         </View>
