@@ -81,7 +81,16 @@ export const HomeScreen = () => {
             contentContainerStyle={styles.categoriesRow}
           >
             {MOCK_CATEGORIES.map((cat) => (
-              <TouchableOpacity key={cat.id} style={styles.categoryChip}>
+              <TouchableOpacity
+                key={cat.id}
+                style={styles.categoryChip}
+                onPress={() =>
+                  router.push({
+                    pathname: "/(tabs)/search",
+                    params: { category: cat.id },
+                  })
+                }
+              >
                 <Text style={styles.categoryText}>{cat.name}</Text>
               </TouchableOpacity>
             ))}
