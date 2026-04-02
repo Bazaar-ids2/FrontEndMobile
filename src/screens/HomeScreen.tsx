@@ -31,6 +31,14 @@ const MOCK_PRODUCTS = [
   { id: "8", name: "Zapatillas deportivas", price: 83000, image: null, seller: "TechStore" },
 ];
 
+const MOCK_RECOMMENDED_PRODUCTS = [
+  { id: "9", name: "Smartwatch Pro", price: 78000, image: null, seller: "TechStore" },
+  { id: "10", name: "Campera Rompeviento", price: 68000, image: null, seller: "ModaBA" },
+  { id: "11", name: "Silla Gamer", price: 145000, image: null, seller: "UrbanGear" },
+  { id: "12", name: "Cafetera Express", price: 96000, image: null, seller: "DecoHome" },
+  { id: "13", name: "Bicicleta Urbana", price: 210000, image: null, seller: "SportMax" },
+];
+
 export const HomeScreen = () => {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
@@ -96,6 +104,40 @@ export const HomeScreen = () => {
             ))}
           </ScrollView>
         </View>
+
+        {isAuthenticated ? (
+          <View style={styles.recommendedSection}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.recommendedRow}
+            >
+              {MOCK_RECOMMENDED_PRODUCTS.map((product) => (
+                <TouchableOpacity
+                  key={product.id}
+                  style={styles.recommendedCard}
+                  activeOpacity={0.7}
+                  onPress={() => router.push(`/product/${product.id}`)}
+                >
+                  <View style={styles.recommendedImagePlaceholder}>
+                    <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                  </View>
+                  <View style={styles.productInfo}>
+                    <Text style={styles.productName} numberOfLines={1}>
+                      {product.name}
+                    </Text>
+                    <Text style={styles.productPrice}>
+                      ${product.price.toLocaleString("es-AR")}
+                    </Text>
+                    <Text style={styles.productSeller} numberOfLines={1}>
+                      {product.seller}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
 
         {/* Recent products */}
         <View style={styles.section}>
@@ -197,6 +239,28 @@ const styles = StyleSheet.create({
   section: {
     marginTop: 20,
     paddingHorizontal: 16,
+  },
+  recommendedSection: {
+    marginTop: 16,
+    paddingLeft: 16,
+  },
+  recommendedRow: {
+    gap: 12,
+    paddingRight: 16,
+  },
+  recommendedCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: 10,
+    width: 170,
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    overflow: "hidden",
+  },
+  recommendedImagePlaceholder: {
+    height: 104,
+    backgroundColor: "#f5f5f4",
+    alignItems: "center",
+    justifyContent: "center",
   },
   sectionTitle: {
     color: "#1c1917",
