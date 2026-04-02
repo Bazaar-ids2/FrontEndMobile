@@ -9,8 +9,10 @@ import {
   ScrollView,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { useRouter } from "expo-router";
 
 export const LoginScreen = () => {
+  const router = useRouter();
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -63,7 +65,7 @@ export const LoginScreen = () => {
         {/* Link a registro */}
         <View style={styles.registerRow}>
           <Text style={styles.registerText}>¿No tenés cuenta? </Text>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push("/register")}>
             <Text style={styles.registerLink}>Creá una gratis</Text>
           </TouchableOpacity>
         </View>
