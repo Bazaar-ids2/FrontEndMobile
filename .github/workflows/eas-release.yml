@@ -1,0 +1,254 @@
+name: Production APK Build & Release
+
+# Trigger on push to main branch (after merge)
+# Also allow manual trigger for reruns and debugging
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      build_tag:
+        description: 'Optional git tag override (e.g., v1.0.5)'
+        required: false
+        default: ''
+
+env:
+  NODE_VERSION: '18'
+  EAS_SKIP_PROMPT: 'true'
+
+jobs:
+  eas-production-build:
+    name: Build Production APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      id-token: write
+      
+    steps:
+      - name: Checkout code with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history needed for git tags
+          
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+        
+      - name: Get version from git tag
+        id: version
+        run: |
+          # Use provided tag or get current tag
+          if [ -n "${{ github.event.inputs.build_tag }}" ]; then
+            TAG="${{ github.event.inputs.build_tag }}"
+          else
+            TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
+          fi
+          
+          # Get build number (GitHub run number)
+          BUILD_NUMBER=${{ github.run_number }}
+          
+          # Get commit SHA
+          COMMIT_SHA=$(git rev-parse --short HEAD)
+          
+          echo "tag=${TAG}" >> $GITHUB_OUTPUT
+          echo "build_number=${BUILD_NUMBER}" >> $GITHUB_OUTPUT
+          echo "commit_sha=${COMMIT_SHA}" >> $GITHUB_OUTPUT
+          
+          echo "::notice title=Build Version::Tag: ${TAG}, Build #: ${BUILD_NUMBER}, Commit: ${COMMIT_SHA}"
+          
+      - name: Calculate version metadata
+        id: metadata
+        run: |
+          node scripts/eas-version-helper.js \
+            --tag "${{ steps.version.outputs.tag }}" \
+            --build-number "${{ steps.version.outputs.build_number }}" \
+            --commit-sha "${{ steps.version.outputs.commit_sha }}" \
+            --output build-info.json
+          
+          # Extract versionCode for logging
+          VERSION_CODE=$(node -e "console.log(require('./build-info.json').versionCode)")
+          VERSION_NAME=$(node -e "console.log(require('./build-info.json').version)")
+          
+          echo "version_code=${VERSION_CODE}" >> $GITHUB_OUTPUT
+          echo "version_name=${VERSION_NAME}" >> $GITHUB_OUTPUT
+          
+          cat build-info.json
+          
+      - name: Setup EAS CLI
+        run: npm install -g eas-cli@latest
+        
+      - name: Authenticate with EAS
+        env:
+          EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
+        run: |
+          if [ -z "${EAS_TOKEN}" ]; then
+            echo "::error title=Missing Credential::EAS_TOKEN secret not configured. See PRODUCTION_RELEASE_RUNBOOK.md"
+            exit 1
+          fi
+          # EAS CLI reads EAS_TOKEN from environment
+          eas whoami || (echo "::error title=EAS Auth Failed::Could not authenticate with EAS" && exit 1)
+          
+      - name: Create environment file for build
+        env:
+          API_ENDPOINT: ${{ secrets.API_ENDPOINT_PROD }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN_PROD }}
+          LOG_LEVEL: 'info'
+        run: |
+          cat > .env.production << EOF
+          API_ENDPOINT=${API_ENDPOINT:-https://api.bazaar-app.com/v1}
+          SENTRY_DSN=${SENTRY_DSN:-}
+          LOG_LEVEL=${LOG_LEVEL}
+          BUILD_TIMESTAMP=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+          BUILD_COMMIT_SHA=${{ steps.version.outputs.commit_sha }}
+          BUILD_TAG=${{ steps.version.outputs.tag }}
+          EOF
+          
+          echo "::debug title=Build Environment::Created .env.production"
+          
+      - name: Build production APK with EAS
+        id: build
+        run: |
+          echo "::group::EAS Build Output"
+          
+          eas build \
+            --platform android \
+            --profile production \
+            --non-interactive \
+            --output "./app.apk" \
+            2>&1 | tee build-output.log
+          
+          # Capture EAS Build ID from output
+          EAS_BUILD_ID=$(grep -oP '(?<=Build ID: )[^ ]+' build-output.log || echo "unknown")
+          
+          echo "eas_build_id=${EAS_BUILD_ID}" >> $GITHUB_OUTPUT
+          echo "::endgroup::"
+          
+          # Verify APK was generated
+          if [ ! -f "./app.apk" ]; then
+            echo "::error title=APK Build Failed::app.apk not found after build"
+            exit 1
+          fi
+          
+          APK_SIZE=$(du -h ./app.apk | cut -f1)
+          echo "::notice title=APK Generated::Size: ${APK_SIZE}, Build ID: ${EAS_BUILD_ID}"
+          
+      - name: Generate final build metadata
+        run: |
+          # Update build-info.json with additional details
+          node -e "
+            const fs = require('fs');
+            const info = JSON.parse(fs.readFileSync('build-info.json', 'utf-8'));
+            info.easBuildId = '${{ steps.build.outputs.eas_build_id }}';
+            info.githubRunId = '${{ github.run_id }}';
+            info.githubRunNumber = '${{ github.run_number }}';
+            info.apkSize = '$(du -b ./app.apk | cut -f1)';
+            fs.writeFileSync('build-info.json', JSON.stringify(info, null, 2));
+          "
+          
+          cat build-info.json
+          
+      - name: Create GitHub Release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RELEASE_TAG="${{ steps.version.outputs.tag }}-build.${{ github.run_number }}"
+          RELEASE_NAME="Production Release ${{ steps.version.outputs.tag }} (Build #${{ github.run_number }})"
+          
+          # Check if release already exists
+          if gh release view "${RELEASE_TAG}" 2>/dev/null; then
+            echo "::notice title=Release Exists::Updating existing release: ${RELEASE_TAG}"
+            # Delete and recreate (or just update assets)
+            gh release delete "${RELEASE_TAG}" -y || true
+          fi
+          
+          # Create release
+          gh release create "${RELEASE_TAG}" \
+            --title "${RELEASE_NAME}" \
+            --notes "
+          ## Production Build
+          
+          - **Version:** ${{ steps.metadata.outputs.version_name }}
+          - **versionCode:** ${{ steps.metadata.outputs.version_code }}
+          - **Commit:** ${{ steps.version.outputs.commit_sha }}
+          - **Git Tag:** ${{ steps.version.outputs.tag }}
+          - **Build ID:** ${{ steps.build.outputs.eas_build_id }}
+          - **Build Number:** ${{ github.run_number }}
+          - **Timestamp:** $(date -u +'%Y-%m-%d %H:%M:%S UTC')
+          
+          ### Download APK
+          - [app.apk](https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}/app.apk)
+          - [Build Metadata](https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}/build-info.json)
+          
+          ### Traceability
+          - GitHub Actions run: [${{ github.run_id }}](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
+          - Commit: [${{ steps.version.outputs.commit_sha }}](https://github.com/${{ github.repository }}/commit/${{ steps.version.outputs.commit_sha }})
+          " \
+            ./app.apk \
+            ./build-info.json \
+            ./build-output.log \
+            --target ${{ github.sha }}
+          
+          echo "release_tag=${RELEASE_TAG}" >> $GITHUB_OUTPUT
+          
+          gh release view "${RELEASE_TAG}" --json assets -q '.assets[].name'
+          echo "::notice title=Release Created::${RELEASE_TAG}"
+          
+      - name: Archive build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eas-build-logs
+          path: |
+            build-output.log
+            build-info.json
+          retention-days: 30
+          
+      - name: Add workflow summary
+        if: success()
+        run: |
+          cat >> $GITHUB_STEP_SUMMARY << 'EOF'
+          ## ✅ Production APK Built Successfully
+          
+          | Property | Value |
+          |----------|-------|
+          | **Release Tag** | ${{ steps.release.outputs.release_tag }} |
+          | **Version** | ${{ steps.metadata.outputs.version_name }} (versionCode: ${{ steps.metadata.outputs.version_code }}) |
+          | **Commit** | [`${{ steps.version.outputs.commit_sha }}`](https://github.com/${{ github.repository }}/commit/${{ steps.version.outputs.commit_sha }}) |
+          | **Git Tag** | ${{ steps.version.outputs.tag }} |
+          | **Build ID** | ${{ steps.build.outputs.eas_build_id }} |
+          | **Build Number** | ${{ github.run_number }} |
+          | **APK Download** | [GitHub Release](https://github.com/${{ github.repository }}/releases/tag/${{ steps.release.outputs.release_tag }}) |
+          | **Logs** | [Build Artifacts](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
+          
+          ### Next Steps
+          - Download APK from [GitHub Release](https://github.com/${{ github.repository }}/releases/tag/${{ steps.release.outputs.release_tag }})
+          - Test on device or emulator
+          - Upload to Google Play Console or distribute as needed
+          
+          See also: [PRODUCTION_RELEASE_RUNBOOK.md](https://github.com/${{ github.repository }}/blob/main/docs/PRODUCTION_RELEASE_RUNBOOK.md)
+          EOF
+          
+      - name: Add failure summary
+        if: failure()
+        run: |
+          cat >> $GITHUB_STEP_SUMMARY << 'EOF'
+          ## ❌ Production Build Failed
+          
+          ### Troubleshooting
+          1. Check **Build logs** in workflow artifacts (eas-build-logs)
+          2. Verify **EAS credentials** are configured (`EAS_TOKEN` secret)
+          3. Review **recent commits** for breaking changes
+          4. Check [PRODUCTION_RELEASE_RUNBOOK.md](https://github.com/${{ github.repository }}/blob/main/docs/PRODUCTION_RELEASE_RUNBOOK.md) for manual recovery steps
+          
+          ### Support
+          - View full logs: [GitHub Actions Run](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
+          - EAS Build status: Check EAS dashboard or `eas build --status`
+          EOF
