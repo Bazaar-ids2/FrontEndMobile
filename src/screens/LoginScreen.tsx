@@ -8,11 +8,22 @@ import {
   Platform,
   ScrollView,
 } from "react-native";
+import { useState } from "react";
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
+import { useAuth } from "@context/AuthContext";
 
 export const LoginScreen = () => {
   const router = useRouter();
+  const { login } = useAuth();
+  const [email, setEmail] = useState("demo@bazaar.app");
+  const [password, setPassword] = useState("123456");
+
+  const handleLogin = async () => {
+    await login(email.trim() || "demo@bazaar.app", password);
+    router.replace("/(tabs)");
+  };
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -42,6 +53,8 @@ export const LoginScreen = () => {
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
+            value={email}
+            onChangeText={setEmail}
           />
 
           <Text style={styles.label}>Contraseña</Text>
@@ -51,6 +64,8 @@ export const LoginScreen = () => {
             placeholderTextColor="#78716c"
             secureTextEntry
             autoComplete="password"
+            value={password}
+            onChangeText={setPassword}
           />
 
           <TouchableOpacity
@@ -63,7 +78,7 @@ export const LoginScreen = () => {
           <TouchableOpacity
             style={styles.loginButton}
             activeOpacity={0.8}
-            onPress={() => router.replace("/(tabs)")}
+            onPress={handleLogin}
           >
             <Text style={styles.loginButtonText}>Ingresar</Text>
           </TouchableOpacity>
