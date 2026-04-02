@@ -5,11 +5,11 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Platform,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 
 // TODO: reemplazar con datos de la API
@@ -60,30 +60,40 @@ export const ProductDetailScreen = () => {
       <StatusBar style="light" backgroundColor="#c2410c" />
 
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <Ionicons name="arrow-back" size={22} color="#ffffff" />
-        </TouchableOpacity>
+      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
+        <View style={styles.header}>
+          <View style={styles.headerRow}>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => router.back()}
+            >
+              <Ionicons name="arrow-back" size={22} color="#ffffff" />
+            </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.searchBarFake}
-          onPress={() => router.push("/(tabs)/search")}
-        >
-          <Ionicons name="search-outline" size={16} color="#49454F" />
-          <Text style={styles.searchPlaceholder}>Buscar en Bazaar</Text>
-        </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.searchBar}
+              activeOpacity={0.8}
+              onPress={() => router.push("/(tabs)/search")}
+            >
+              <Ionicons name="search-outline" size={16} color="#78716c" />
+              <Text style={styles.searchPlaceholder}>Buscar en Bazaar</Text>
+            </TouchableOpacity>
 
-        <TouchableOpacity>
-          <Ionicons
-            name="notifications-outline"
-            size={22}
-            color="#fef3c7"
-          />
-        </TouchableOpacity>
-      </View>
+            {isAuthenticated ? (
+              <TouchableOpacity>
+                <Ionicons name="notifications-outline" size={22} color="#ffffff" />
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={styles.loginChip}
+                onPress={() => router.push("/login")}
+              >
+                <Text style={styles.loginChipText}>Ingresá</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      </SafeAreaView>
 
       <ScrollView
         style={styles.scroll}
@@ -161,40 +171,42 @@ export const ProductDetailScreen = () => {
       </ScrollView>
 
       {/* Bottom bar: cantidad + agregar al carrito */}
-      <View style={styles.bottomBar}>
-        <View style={styles.quantitySelector}>
-          <TouchableOpacity onPress={handleDecrement} disabled={quantity <= 1}>
-            <Ionicons
-              name="remove-outline"
-              size={18}
-              color={quantity <= 1 ? "#d6d3d1" : "#1c1917"}
-            />
-          </TouchableOpacity>
-          <Text style={styles.quantityText}>{quantity}</Text>
+      <SafeAreaView edges={["bottom"]} style={styles.bottomBarSafeArea}>
+        <View style={styles.bottomBar}>
+          <View style={styles.quantitySelector}>
+            <TouchableOpacity onPress={handleDecrement} disabled={quantity <= 1}>
+              <Ionicons
+                name="remove-outline"
+                size={18}
+                color={quantity <= 1 ? "#d6d3d1" : "#1c1917"}
+              />
+            </TouchableOpacity>
+            <Text style={styles.quantityText}>{quantity}</Text>
+            <TouchableOpacity
+              onPress={handleIncrement}
+              disabled={quantity >= product.stock}
+            >
+              <Ionicons
+                name="add-outline"
+                size={18}
+                color={quantity >= product.stock ? "#d6d3d1" : "#1c1917"}
+              />
+            </TouchableOpacity>
+          </View>
+
           <TouchableOpacity
-            onPress={handleIncrement}
-            disabled={quantity >= product.stock}
+            style={[
+              styles.addToCartButton,
+              isOutOfStock && styles.addToCartButtonDisabled,
+            ]}
+            activeOpacity={0.8}
+            onPress={handleAddToCart}
+            disabled={isOutOfStock}
           >
-            <Ionicons
-              name="add-outline"
-              size={18}
-              color={quantity >= product.stock ? "#d6d3d1" : "#1c1917"}
-            />
+            <Text style={styles.addToCartText}>Agregar al carrito</Text>
           </TouchableOpacity>
         </View>
-
-        <TouchableOpacity
-          style={[
-            styles.addToCartButton,
-            isOutOfStock && styles.addToCartButtonDisabled,
-          ]}
-          activeOpacity={0.8}
-          onPress={handleAddToCart}
-          disabled={isOutOfStock}
-        >
-          <Text style={styles.addToCartText}>Agregar al carrito</Text>
-        </TouchableOpacity>
-      </View>
+      </SafeAreaView>
     </View>
   );
 };
@@ -204,41 +216,60 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fef3c7",
   },
+  topSafeArea: {
+    backgroundColor: "#c2410c",
+  },
   header: {
     backgroundColor: "#c2410c",
-    paddingTop: Platform.OS === "ios" ? 50 : 30,
-    paddingBottom: 10,
-    paddingHorizontal: 12,
+    paddingTop: 12,
+    paddingBottom: 16,
+    paddingHorizontal: 16,
+  },
+  headerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    justifyContent: "space-between",
   },
   backButton: {
     width: 22,
     height: 22,
     alignItems: "center",
     justifyContent: "center",
+    marginRight: 8,
   },
-  searchBarFake: {
+  searchBar: {
     flex: 1,
     backgroundColor: "#ffffff",
     borderRadius: 8,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 10,
-    height: 32,
-    gap: 6,
+    paddingHorizontal: 12,
+    height: 40,
+    gap: 8,
+    marginRight: 8,
   },
   searchPlaceholder: {
     color: "#78716c",
-    fontSize: 11,
+    fontSize: 14,
     flex: 1,
+  },
+  loginChip: {
+    backgroundColor: "rgba(255,255,255,0.2)",
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
+    flexShrink: 0,
+  },
+  loginChipText: {
+    color: "#ffffff",
+    fontSize: 13,
+    fontWeight: "600",
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 0,
+    paddingBottom: 90,
   },
   imageContainer: {
     backgroundColor: "#ffffff",
@@ -384,5 +415,12 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontSize: 15,
     fontWeight: "700",
+  },
+  bottomBarSafeArea: {
+    backgroundColor: "#ffffff",
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
   },
 });
