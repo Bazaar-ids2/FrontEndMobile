@@ -7,17 +7,40 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  BackHandler,
 } from "react-native";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StatusBar } from "expo-status-bar";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@context/AuthContext";
 
 export const LoginScreen = () => {
   const router = useRouter();
+  const { fromProtected } = useLocalSearchParams<{ fromProtected?: string | string[] }>();
   const { login } = useAuth();
   const [email, setEmail] = useState("demo@bazaar.app");
   const [password, setPassword] = useState("123456");
+
+  const isProtectedRedirect = useMemo(() => {
+    if (Array.isArray(fromProtected)) {
+      return fromProtected.includes("1");
+    }
+
+    return fromProtected === "1";
+  }, [fromProtected]);
+
+  useEffect(() => {
+    if (!isProtectedRedirect) {
+      return;
+    }
+
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      router.replace("/(tabs)");
+      return true;
+    });
+
+    return () => subscription.remove();
+  }, [isProtectedRedirect, router]);
 
   const handleLogin = async () => {
     await login(email.trim() || "demo@bazaar.app", password);
