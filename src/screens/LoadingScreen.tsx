@@ -9,7 +9,7 @@ export const LoadingScreen = () => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      router.push("/login");
+      router.replace("/(tabs)");
     }, 2000);
 
     return () => clearTimeout(timer);
