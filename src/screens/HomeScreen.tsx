@@ -100,6 +100,7 @@ export const HomeScreen = () => {
                 key={product.id}
                 style={styles.productCard}
                 activeOpacity={0.7}
+                onPress={() => router.push(`/product/${product.id}`)}
               >
                 <View style={styles.productImagePlaceholder}>
                   <Ionicons name="image-outline" size={32} color="#d6d3d1" />

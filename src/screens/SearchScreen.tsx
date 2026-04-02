@@ -117,7 +117,7 @@ export const SearchScreen = () => {
           </View>
         }
         renderItem={({ item }) => (
-          <TouchableOpacity style={styles.productCard} activeOpacity={0.7}>
+          <TouchableOpacity style={styles.productCard} activeOpacity={0.7} onPress={() => router.push(`/product/${item.id}`)}>
             <View style={styles.productImagePlaceholder}>
               <Ionicons name="image-outline" size={32} color="#d6d3d1" />
             </View>
