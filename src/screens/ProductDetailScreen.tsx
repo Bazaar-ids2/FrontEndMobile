@@ -36,8 +36,7 @@ export const ProductDetailScreen = () => {
   const [currentImageIndex] = useState(0);
 
   // TODO: fetch producto por id desde la API usando `id`
-  const _productId = id;
-  const product = MOCK_PRODUCT;
+  const product = { ...MOCK_PRODUCT, id: id ?? MOCK_PRODUCT.id };
   const isOutOfStock = product.stock === 0;
 
   const handleDecrement = () => {

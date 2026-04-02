@@ -19,7 +19,7 @@ const getPasswordChecks = (password: string) => ({
   minLength: password.length >= 8,
   hasUppercase: /[A-Z]/.test(password),
   hasNumber: /\d/.test(password),
-  hasSpecial: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password),
+  hasSpecial: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password),
 });
 
 const getStrength = (password: string): PasswordStrength => {

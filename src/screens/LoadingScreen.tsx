@@ -1,7 +1,7 @@
 import { View, Image, Text, StyleSheet } from "react-native";
 import { useEffect } from "react";
 import { useRouter } from "expo-router";
-
+// eslint-disable-next-line @typescript-eslint/no-var-requires
 const bazaarLogo = require("@assets/images/bazar-logo.jpeg");
 
 export const LoadingScreen = () => {
