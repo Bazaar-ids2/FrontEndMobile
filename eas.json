@@ -1,0 +1,33 @@
+{
+  "cli": {
+    "version": ">= 18.4.0"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal"
+    },
+    "production": {
+      "distribution": "store",
+      "releaseChannel": "production",
+      "credentialsSource": "local",
+      "android": {
+        "buildType": "release"
+      },
+      "env": {
+        "API_ENDPOINT": {
+          "description": "Production API endpoint URL"
+        },
+        "SENTRY_DSN": {
+          "description": "Sentry error tracking DSN (optional)"
+        },
+        "LOG_LEVEL": {
+          "description": "Application log level (info, debug, error)"
+        }
+      }
+    }
+  }
+}
