@@ -19,6 +19,12 @@
       "expo-secure-store",
       "expo-notifications",
       "expo-asset"
-    ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "6932716d-0112-412e-b2df-9daaa4849d32"
+      }
+    }
   }
 }
