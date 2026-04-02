@@ -7,7 +7,7 @@ export default function Index() {
 
 	useEffect(() => {
 		const timer = setTimeout(() => {
-			router.replace("/login");
+			router.replace("/(tabs)");
 		}, 1200);
 
 		return () => clearTimeout(timer);
