@@ -58,6 +58,29 @@ El workflow de producción [`.github/workflows/eas-release.yml`](../.github/work
 
 ---
 
+### 1.1 `RELEASE_PAT` (recomendado si GitHub Actions está en solo lectura)
+
+**Cuándo hace falta:** cuando la organización/repo no permite `Read and write permissions` para `GITHUB_TOKEN`.  
+**Propósito:** permitir que el workflow cree/actualice Releases y suba artefactos.
+
+**Cómo crearlo (Fine-grained PAT):**
+
+1. GitHub > **Settings** > **Developer settings** > **Personal access tokens** > **Fine-grained tokens**.
+2. Crear token para este repositorio.
+3. Permisos mínimos:
+   - **Contents: Read and write**
+   - **Metadata: Read**
+4. Guardar token una sola vez.
+
+**Cómo cargarlo en GitHub Actions:**
+
+1. Repo > **Settings** > **Secrets and variables** > **Actions**.
+2. Crear secreto `RELEASE_PAT` con ese token.
+
+**Nota:** el workflow usa `RELEASE_PAT` si existe; si no existe, intenta con `GITHUB_TOKEN`.
+
+---
+
 ### 2. `API_ENDPOINT_PROD` (opcional)
 
 **Propósito:** endpoint de API de producción inyectado en tiempo de compilación.  
@@ -133,6 +156,7 @@ eas credentials --platform android --export
 | Secreto GitHub | Variable en build | Uso |
 |---|---|---|
 | `EAS_TOKEN` | `EAS_TOKEN` | autenticación de EAS CLI |
+| `RELEASE_PAT` | `GH_TOKEN` | crear/actualizar GitHub Releases cuando `GITHUB_TOKEN` no tiene escritura |
 | `API_ENDPOINT_PROD` | `API_ENDPOINT` | configuración de backend |
 | `SENTRY_DSN_PROD` | `SENTRY_DSN` | inicialización de monitoreo |
 
@@ -148,6 +172,7 @@ const sentryDsn = process.env.SENTRY_DSN;
 ## Checklist de verificación
 
 - [ ] `EAS_TOKEN` configurado en GitHub Actions.
+- [ ] `RELEASE_PAT` configurado si el repo tiene `GITHUB_TOKEN` de solo lectura.
 - [ ] Paso de autenticación EAS validado en workflow.
 - [ ] `API_ENDPOINT_PROD` configurado (opcional).
 - [ ] `SENTRY_DSN_PROD` configurado (opcional).

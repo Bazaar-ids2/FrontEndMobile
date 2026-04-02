@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      contents: write
+      contents: read
       id-token: write
       
     steps:
@@ -157,8 +157,14 @@ jobs:
       - name: Create GitHub Release
         id: release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_PAT || github.token }}
         run: |
+          # If org policy forces read-only GITHUB_TOKEN, configure RELEASE_PAT with contents:write.
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::error title=Missing Token::Set RELEASE_PAT secret (fine-grained PAT with repository Contents: Read and write)."
+            exit 1
+          fi
+
           RELEASE_TAG="${{ steps.version.outputs.tag }}-build.${{ github.run_number }}"
           RELEASE_NAME="Production Release ${{ steps.version.outputs.tag }} (Build #${{ github.run_number }})"
           

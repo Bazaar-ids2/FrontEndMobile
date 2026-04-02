@@ -100,6 +100,7 @@ Ejemplo de `build-info.json`:
 
 1. Subir manualmente con `gh release create`.
 2. Revisar permisos de `GITHUB_TOKEN`.
+3. Si el repo/org fuerza solo lectura para Actions, configurar `RELEASE_PAT` en secretos.
 
 ---
 
