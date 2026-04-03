@@ -144,9 +144,7 @@ export const ProfileScreen = () => {
         <TouchableOpacity
           style={styles.menuItem}
           activeOpacity={0.7}
-          onPress={() => {
-            /* TODO: navegar a editar perfil */
-          }}
+          onPress={() => router.push("/edit-profile")}
         >
           <Ionicons name="create-outline" size={22} color="#1c1917" />
           <Text style={styles.menuItemText}>Editar perfil</Text>
