@@ -31,9 +31,11 @@ function resolveVariant(): AppVariant {
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = resolveVariant();
   const variantConfig = APP_IDS[variant];
+  const slug = config.slug ?? 'bazaar-mobile';
 
   return {
     ...config,
+    slug,
     name: variantConfig.name,
     scheme: variantConfig.scheme,
     android: {
