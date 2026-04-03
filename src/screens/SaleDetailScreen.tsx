@@ -32,12 +32,14 @@ const MOCK_ORDER = {
 
 export const SaleDetailScreen = () => {
   const router = useRouter();
-  const { id: _id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const [trackingCode, setTrackingCode] = useState("");
   const [skipTracking, setSkipTracking] = useState(false);
 
   const canStartShipment = skipTracking || trackingCode.trim().length > 0;
 
+  // TODO: fetch order data by id from API
+  const orderId = id ?? "1";
   const total = MOCK_ORDER.product.price * MOCK_ORDER.product.quantity;
 
   return (
@@ -163,7 +165,8 @@ export const SaleDetailScreen = () => {
               activeOpacity={0.8}
               disabled={!canStartShipment}
               onPress={() => {
-                /* TODO: comenzar envío */
+                // TODO: comenzar envío para orderId
+                void orderId;
               }}
             >
               <Text

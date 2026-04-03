@@ -54,8 +54,8 @@ export const EditListingScreen = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  // TODO: fetch listing data by id
-  const _listingId = id ?? MOCK_LISTING.id;
+  // TODO: fetch listing data by id from API
+  const listingId = id ?? MOCK_LISTING.id;
 
   const [form, setForm] = useState<ListingForm>({
     name: MOCK_LISTING.name,
@@ -72,7 +72,8 @@ export const EditListingScreen = () => {
   };
 
   const handleSave = () => {
-    // TODO: enviar cambios a la API
+    // TODO: enviar cambios a la API para listing ${listingId}
+    void listingId;
     router.back();
   };
 

@@ -12,7 +12,8 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-type OrderStatus = "all" | "pending" | "shipped" | "delivered" | "cancelled";
+type OrderStatusFilter = "all" | "pending" | "shipped" | "delivered" | "cancelled";
+type OrderStatus = "pending" | "shipped" | "delivered" | "cancelled";
 
 interface Order {
   id: string;
@@ -26,7 +27,7 @@ interface Order {
 }
 
 const STATUS_CONFIG: Record<
-  Exclude<OrderStatus, "all">,
+  OrderStatus,
   { label: string; color: string; bg: string }
 > = {
   pending: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
@@ -35,7 +36,7 @@ const STATUS_CONFIG: Record<
   cancelled: { label: "Cancelado", color: "#b91c1c", bg: "#fee2e2" },
 };
 
-const FILTERS: { key: OrderStatus; label: string }[] = [
+const FILTERS: { key: OrderStatusFilter; label: string }[] = [
   { key: "all", label: "Todas" },
   { key: "pending", label: "Pendientes" },
   { key: "shipped", label: "Enviadas" },
@@ -109,7 +110,7 @@ const MOCK_ORDERS: Order[] = [
 
 export const OrdersScreen = () => {
   const router = useRouter();
-  const [selectedFilter, setSelectedFilter] = useState<OrderStatus>("all");
+  const [selectedFilter, setSelectedFilter] = useState<OrderStatusFilter>("all");
 
   const filteredOrders = MOCK_ORDERS.filter(
     (o) => selectedFilter === "all" || o.status === selectedFilter
@@ -171,7 +172,7 @@ export const OrdersScreen = () => {
           </View>
         }
         renderItem={({ item }) => {
-          const statusConf = STATUS_CONFIG[item.status as Exclude<OrderStatus, "all">];
+          const statusConf = STATUS_CONFIG[item.status];
           return (
             <TouchableOpacity
               style={styles.orderCard}
