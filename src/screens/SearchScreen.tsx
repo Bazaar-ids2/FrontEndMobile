@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   View,
   Text,
+  Image,
   TextInput,
   TouchableOpacity,
   StyleSheet,
@@ -35,9 +36,21 @@ const MOCK_PRODUCTS = [
   { id: "8", name: "Pelota de Fútbol", price: 9500, category: "4", seller: "SportMax" },
 ];
 
+const getInitials = (fullName?: string) => {
+  if (!fullName) return "US";
+
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "US";
+
+  const first = parts[0]?.charAt(0) ?? "";
+  const second = (parts[1]?.charAt(0) ?? parts[0]?.charAt(1) ?? "") as string;
+
+  return `${first}${second}`.toUpperCase();
+};
+
 export const SearchScreen = () => {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [query, setQuery] = useState("");
   const { category } = useLocalSearchParams<{ category?: string }>();
   const [selectedCategory, setSelectedCategory] = useState(() =>
@@ -66,6 +79,25 @@ export const SearchScreen = () => {
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
           <View style={styles.searchRow}>
+            {isAuthenticated ? (
+              <TouchableOpacity
+                style={styles.avatarButton}
+                activeOpacity={0.8}
+                onPress={() => router.push("/profile")}
+              >
+                {user?.profileImageUrl ? (
+                  <Image
+                    source={{ uri: user.profileImageUrl }}
+                    style={styles.avatarImage}
+                  />
+                ) : (
+                  <View style={styles.avatarFallback}>
+                    <Text style={styles.avatarInitials}>{getInitials(user?.name)}</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            ) : null}
+
             <View style={styles.searchBar}>
               <Ionicons name="search-outline" size={16} color="#78716c" />
               <TextInput
@@ -202,6 +234,29 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#1c1917",
     height: "100%",
+  },
+  avatarButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    overflow: "hidden",
+    marginRight: 8,
+    flexShrink: 0,
+  },
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+  },
+  avatarFallback: {
+    flex: 1,
+    backgroundColor: "#FEF3C7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarInitials: {
+    color: "#7C2D12",
+    fontSize: 12,
+    fontWeight: "700",
   },
   loginChip: {
     backgroundColor: "rgba(255,255,255,0.2)",

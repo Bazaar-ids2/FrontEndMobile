@@ -1,8 +1,15 @@
 import React, { createContext, useContext, useState } from 'react';
 
+interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  profileImageUrl: string | null;
+}
+
 interface AuthContextType {
   isAuthenticated: boolean;
-  user: { id: string; email: string } | null;
+  user: AuthUser | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -11,12 +18,17 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [user, setUser] = useState<{ id: string; email: string } | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
 
   const login = async (email: string, _password: string) => {
     // TODO: Implement API call
     setIsAuthenticated(true);
-    setUser({ id: '1', email });
+    setUser({
+      id: '1',
+      email,
+      name: 'Juan García',
+      profileImageUrl: null,
+    });
   };
 
   const logout = async () => {

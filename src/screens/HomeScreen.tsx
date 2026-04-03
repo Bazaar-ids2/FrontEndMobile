@@ -1,6 +1,7 @@
 import {
   View,
   Text,
+  Image,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -39,9 +40,21 @@ const MOCK_RECOMMENDED_PRODUCTS = [
   { id: "13", name: "Bicicleta Urbana", price: 210000, image: null, seller: "SportMax" },
 ];
 
+const getInitials = (fullName?: string) => {
+  if (!fullName) return "US";
+
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "US";
+
+  const first = parts[0]?.charAt(0) ?? "";
+  const second = (parts[1]?.charAt(0) ?? parts[0]?.charAt(1) ?? "") as string;
+
+  return `${first}${second}`.toUpperCase();
+};
+
 export const HomeScreen = () => {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   return (
     <View style={styles.container}>
@@ -50,6 +63,25 @@ export const HomeScreen = () => {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
+          {isAuthenticated ? (
+            <TouchableOpacity
+              style={styles.avatarButton}
+              activeOpacity={0.8}
+              onPress={() => router.push("/profile")}
+            >
+              {user?.profileImageUrl ? (
+                <Image
+                  source={{ uri: user.profileImageUrl }}
+                  style={styles.avatarImage}
+                />
+              ) : (
+                <View style={styles.avatarFallback}>
+                  <Text style={styles.avatarInitials}>{getInitials(user?.name)}</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          ) : null}
+
           <TouchableOpacity
             style={styles.searchBar}
             activeOpacity={0.8}
@@ -229,6 +261,29 @@ const styles = StyleSheet.create({
     color: "#78716c",
     fontSize: 14,
     flex: 1,
+  },
+  avatarButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    overflow: "hidden",
+    marginRight: 8,
+    flexShrink: 0,
+  },
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+  },
+  avatarFallback: {
+    flex: 1,
+    backgroundColor: "#FEF3C7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarInitials: {
+    color: "#7C2D12",
+    fontSize: 12,
+    fontWeight: "700",
   },
   scroll: {
     flex: 1,
