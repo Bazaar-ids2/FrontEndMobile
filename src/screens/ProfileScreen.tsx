@@ -171,7 +171,7 @@ export const ProfileScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: "#fef3c7",
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
@@ -249,11 +249,15 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flex: 1,
+    backgroundColor: "#fef3c7",
   },
   scrollContent: {
+    backgroundColor: "#fef3c7",
+    flexGrow: 1,
     paddingBottom: 20,
   },
   section: {
+    backgroundColor: "#ffffff",
     paddingHorizontal: 14,
     paddingTop: 16,
     paddingBottom: 4,
@@ -328,6 +332,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   menuItem: {
+    backgroundColor: "#ffffff",
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
