@@ -117,15 +117,25 @@ jobs:
         run: |
           echo "::group::EAS Build Output"
           
+          # Remote EAS builds cannot use --output. Wait for completion and parse JSON output.
           eas build \
             --platform android \
             --profile production \
             --non-interactive \
-            --output "./app.apk" \
-            2>&1 | tee build-output.log
+            --wait \
+            --json \
+            > eas-build.json 2> >(tee build-output.log >&2)
           
-          # Capture EAS Build ID from output
-          EAS_BUILD_ID=$(grep -oP '(?<=Build ID: )[^ ]+' build-output.log || echo "unknown")
+          # Extract build metadata and artifact URL from JSON response.
+          EAS_BUILD_ID=$(node -e "const fs=require('fs');const raw=JSON.parse(fs.readFileSync('eas-build.json','utf8'));const b=Array.isArray(raw)?raw[0]:raw;console.log(b?.id ?? 'unknown');")
+          APK_URL=$(node -e "const fs=require('fs');const raw=JSON.parse(fs.readFileSync('eas-build.json','utf8'));const b=Array.isArray(raw)?raw[0]:raw;console.log(b?.artifacts?.applicationArchiveUrl ?? '');")
+          
+          if [ -z "${APK_URL}" ]; then
+            echo "::error title=Missing APK URL::EAS build finished but no applicationArchiveUrl was returned"
+            exit 1
+          fi
+          
+          curl -fL "${APK_URL}" -o ./app.apk
           
           echo "eas_build_id=${EAS_BUILD_ID}" >> $GITHUB_OUTPUT
           echo "::endgroup::"
