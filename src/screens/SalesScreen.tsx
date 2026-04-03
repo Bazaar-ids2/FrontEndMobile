@@ -116,7 +116,10 @@ export const SalesScreen = () => {
             );
           })}
 
-          <TouchableOpacity style={styles.verTodo}>
+          <TouchableOpacity
+            style={styles.verTodo}
+            onPress={() => router.push("/sales-history")}
+          >
             <Text style={styles.verTodoText}>Ver todo</Text>
           </TouchableOpacity>
         </View>

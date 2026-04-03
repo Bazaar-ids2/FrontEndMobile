@@ -113,7 +113,7 @@ export const MyListingsScreen = () => {
             <TouchableOpacity
               style={styles.listingRow}
               activeOpacity={0.7}
-              onPress={() => router.push(`/product/${item.id}`)}
+              onPress={() => router.push(`/listing-detail/${item.id}`)}
             >
               {/* Image */}
               <View style={styles.listingImage}>
