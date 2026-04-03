@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@context/AuthContext";
+import { Ionicons } from "@expo/vector-icons";
 
 export const LoginScreen = () => {
   const router = useRouter();
@@ -47,6 +48,20 @@ export const LoginScreen = () => {
     router.replace("/(tabs)");
   };
 
+  const handleBackPress = () => {
+    if (isProtectedRedirect) {
+      router.replace("/(tabs)");
+      return;
+    }
+
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.replace("/(tabs)");
+  };
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -56,8 +71,23 @@ export const LoginScreen = () => {
 
       {/* Header naranja */}
       <View style={styles.header}>
-        <Text style={styles.title}>Ingresá a Bazaar</Text>
-        <Text style={styles.subtitle}>Comprá y vendé sin límites</Text>
+        <View style={styles.headerRow}>
+          <TouchableOpacity
+            style={styles.backButton}
+            activeOpacity={0.8}
+            onPress={handleBackPress}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel="Volver"
+          >
+            <Ionicons name="arrow-back" size={28} color="#ffffff" />
+          </TouchableOpacity>
+
+          <View style={styles.headerTextWrap}>
+            <Text style={styles.title}>Ingresá a Bazaar</Text>
+            <Text style={styles.subtitle}>Comprá y vendé sin límites</Text>
+          </View>
+        </View>
       </View>
 
       {/* Contenido con scroll */}
@@ -129,7 +159,21 @@ const styles = StyleSheet.create({
     paddingTop: 60,
     paddingBottom: 24,
     paddingHorizontal: 24,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  backButton: {
+    width: 28,
+    height: 28,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  headerTextWrap: {
     gap: 7,
+    flex: 1,
   },
   title: {
     color: "#f9f0e7",
