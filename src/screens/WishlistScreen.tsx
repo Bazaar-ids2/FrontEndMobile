@@ -1,0 +1,261 @@
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  FlatList,
+} from "react-native";
+import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+interface WishlistItem {
+  id: string;
+  name: string;
+  price: number;
+  inStock: boolean;
+  image: string | null;
+}
+
+// TODO: reemplazar con datos de la API
+const MOCK_WISHLIST: WishlistItem[] = [
+  { id: "1", name: "", price: 1850000, inStock: true, image: null },
+  { id: "2", name: "PlayStation 5", price: 680000, inStock: true, image: null },
+  { id: "3", name: "Zapatillas Adidas", price: 0, inStock: false, image: null },
+  { id: "4", name: "Cámara Sony A7 IV", price: 2200000, inStock: true, image: null },
+];
+
+export const WishlistScreen = () => {
+  const router = useRouter();
+
+  const renderItem = ({ item }: { item: WishlistItem }) => (
+    <View style={styles.card}>
+      <View style={styles.cardContent}>
+        {/* Image */}
+        <View style={styles.itemImage}>
+          <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+        </View>
+
+        {/* Info */}
+        <View style={styles.itemInfo}>
+          {item.name ? (
+            <Text style={styles.itemName} numberOfLines={1}>
+              {item.name}
+            </Text>
+          ) : null}
+
+          {item.inStock ? (
+            <>
+              <Text style={styles.itemPrice}>
+                ${item.price.toLocaleString("es-AR")}
+              </Text>
+              <TouchableOpacity
+                style={styles.addToCartButton}
+                activeOpacity={0.8}
+                onPress={() => {
+                  /* TODO: agregar al carrito */
+                }}
+              >
+                <Text style={styles.addToCartText}>Agregar al carrito</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <Text style={styles.outOfStockText}>Sin stock</Text>
+              <TouchableOpacity
+                style={styles.removeButton}
+                activeOpacity={0.7}
+                onPress={() => {
+                  /* TODO: quitar de wishlist */
+                }}
+              >
+                <Text style={styles.removeButtonText}>Quitar</Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+
+        {/* Heart */}
+        <TouchableOpacity
+          style={styles.heartButton}
+          activeOpacity={0.7}
+          onPress={() => {
+            /* TODO: quitar de wishlist */
+          }}
+        >
+          <Ionicons name="heart" size={22} color="#dc2626" />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
+      <StatusBar style="light" backgroundColor="#c2410c" />
+
+      {/* Header */}
+      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.headerBack}
+            onPress={() => router.back()}
+          >
+            <Ionicons name="chevron-back" size={22} color="#ffffff" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Mi Wishlist</Text>
+          <View style={{ width: 22 }} />
+        </View>
+      </SafeAreaView>
+
+      {/* Count */}
+      <View style={styles.countContainer}>
+        <Text style={styles.countText}>
+          {MOCK_WISHLIST.length} productos guardados
+        </Text>
+      </View>
+
+      {/* List */}
+      <FlatList
+        data={MOCK_WISHLIST}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Ionicons name="heart-outline" size={48} color="#d6d3d1" />
+            <Text style={styles.emptyText}>
+              No tenés productos guardados
+            </Text>
+          </View>
+        }
+      />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#ffffff",
+  },
+  topSafeArea: {
+    backgroundColor: "#c2410c",
+  },
+  header: {
+    backgroundColor: "#c2410c",
+    paddingTop: 12,
+    paddingBottom: 10,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  headerBack: {
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  countContainer: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e7e5e4",
+  },
+  countText: {
+    color: "#78716c",
+    fontSize: 13,
+  },
+  listContent: {
+    paddingBottom: 20,
+  },
+  separator: {
+    height: 1,
+    backgroundColor: "#e7e5e4",
+    marginHorizontal: 14,
+  },
+  card: {
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+  },
+  cardContent: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  itemImage: {
+    width: 72,
+    height: 72,
+    backgroundColor: "#f5f5f4",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  itemInfo: {
+    flex: 1,
+    gap: 4,
+  },
+  itemName: {
+    color: "#1c1917",
+    fontSize: 13,
+    fontWeight: "400",
+  },
+  itemPrice: {
+    color: "#1c1917",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  addToCartButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    alignSelf: "flex-start",
+    marginTop: 2,
+  },
+  addToCartText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  outOfStockText: {
+    color: "#78716c",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  removeButton: {
+    borderWidth: 1,
+    borderColor: "#d6d3d1",
+    borderRadius: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    alignSelf: "flex-start",
+    marginTop: 2,
+  },
+  removeButtonText: {
+    color: "#78716c",
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  heartButton: {
+    paddingTop: 2,
+  },
+  emptyState: {
+    alignItems: "center",
+    paddingVertical: 60,
+    gap: 12,
+  },
+  emptyText: {
+    color: "#78716c",
+    fontSize: 14,
+  },
+});
