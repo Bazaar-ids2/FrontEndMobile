@@ -6,6 +6,7 @@ import {
   StyleSheet,
   FlatList,
   ScrollView,
+  Modal,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -112,6 +113,7 @@ export const OrdersScreen = () => {
   const [selectedFilter, setSelectedFilter] = useState<OrderStatusFilter | null>(
     null
   );
+  const [showReceivedModal, setShowReceivedModal] = useState(false);
 
   const filteredOrders = MOCK_ORDERS.filter((o) =>
     selectedFilter ? o.status === selectedFilter : true
@@ -233,7 +235,7 @@ export const OrdersScreen = () => {
                     <TouchableOpacity
                       style={styles.actionButton}
                       activeOpacity={0.8}
-                      onPress={() => router.push(`/product/${item.id}`)}
+                      onPress={() => setShowReceivedModal(true)}
                     >
                       <Text style={styles.actionButtonText}>Ya lo recibí</Text>
                     </TouchableOpacity>
@@ -247,6 +249,40 @@ export const OrdersScreen = () => {
           );
         }}
       />
+
+      <Modal
+        visible={showReceivedModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowReceivedModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>¿Recibiste tu pedido?</Text>
+            <Text style={styles.modalSubtitle}>
+              Confirmá el recibo sólo si tenés el producto en tus manos
+            </Text>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalSecondaryButton}
+                activeOpacity={0.8}
+                onPress={() => setShowReceivedModal(false)}
+              >
+                <Text style={styles.modalSecondaryButtonText}>Todavía no</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.modalPrimaryButton}
+                activeOpacity={0.8}
+                onPress={() => setShowReceivedModal(false)}
+              >
+                <Text style={styles.modalPrimaryButtonText}>Sí, lo recibí</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -400,5 +436,64 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#78716c",
     fontSize: 14,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.35)",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  modalCard: {
+    backgroundColor: "#f5ebc1",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#e6d6a8",
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+  },
+  modalTitle: {
+    color: "#1c1917",
+    fontSize: 20,
+    fontWeight: "700",
+    lineHeight: 28,
+  },
+  modalSubtitle: {
+    color: "#57534e",
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 16,
+  },
+  modalSecondaryButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#f5ebc1",
+  },
+  modalSecondaryButtonText: {
+    color: "#1c1917",
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  modalPrimaryButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    backgroundColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalPrimaryButtonText: {
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "700",
   },
 });
