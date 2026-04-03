@@ -123,8 +123,16 @@ export const OrdersScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.headerSideAction}
+            onPress={() => router.back()}
+          >
+            <Ionicons name="arrow-back" size={22} color="#ffffff" />
+          </TouchableOpacity>
+
           <Text style={styles.headerTitle}>Mis compras</Text>
-          <TouchableOpacity>
+
+          <TouchableOpacity style={styles.headerSideAction}>
             <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
           </TouchableOpacity>
         </View>
@@ -239,12 +247,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+  },
+  headerSideAction: {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
   },
   headerTitle: {
     color: "#ffffff",
     fontSize: 16,
     fontWeight: "700",
+    flex: 1,
+    textAlign: "center",
   },
   filtersContainer: {
     backgroundColor: "#fef3c7",
