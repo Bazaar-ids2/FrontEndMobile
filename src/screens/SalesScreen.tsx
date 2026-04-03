@@ -180,7 +180,7 @@ export const SalesScreen = () => {
         <TouchableOpacity
           style={styles.newListingButton}
           activeOpacity={0.8}
-          onPress={() => {/* TODO: navegar a crear publicación */}}
+          onPress={() => router.push("/new-listing")}
         >
           <Text style={styles.newListingText}>Nueva publicación</Text>
         </TouchableOpacity>
