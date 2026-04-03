@@ -6,11 +6,11 @@ import {
   StyleSheet,
   ScrollView,
   Image,
-  Platform,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 // TODO: reemplazar con datos del contexto/API de carrito
 const MOCK_CART_ITEMS = [
@@ -59,7 +59,7 @@ export const CartScreen = () => {
   );
 
   const handleCheckout = () => {
-    // TODO: navegar a checkout
+    router.push("/checkout");
   };
 
   return (
@@ -67,15 +67,17 @@ export const CartScreen = () => {
       <StatusBar style="light" backgroundColor="#c2410c" />
 
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#ffffff" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Mi carrito ({totalItems})</Text>
-        <TouchableOpacity>
-          <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
-        </TouchableOpacity>
-      </View>
+      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={22} color="#ffffff" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Mi carrito ({totalItems})</Text>
+          <TouchableOpacity>
+            <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
 
       {items.length === 0 ? (
         <View style={styles.emptyState}>
@@ -216,9 +218,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fef3c7",
   },
+  topSafeArea: {
+    backgroundColor: "#c2410c",
+  },
   header: {
     backgroundColor: "#c2410c",
-    paddingTop: Platform.OS === "ios" ? 50 : 30,
+    paddingTop: 12,
     paddingBottom: 10,
     paddingHorizontal: 14,
     flexDirection: "row",

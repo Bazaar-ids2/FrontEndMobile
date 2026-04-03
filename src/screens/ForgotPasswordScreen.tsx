@@ -8,6 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -34,15 +35,17 @@ export const ForgotPasswordScreen = () => {
       <StatusBar style="light" backgroundColor="#c2410c" />
 
       {/* Top nav */}
-      <View style={styles.topNav}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <Ionicons name="chevron-back" size={20} color="#ffffff" />
-        </TouchableOpacity>
-        <Text style={styles.topNavTitle}>Recuperá tu contraseña</Text>
-      </View>
+      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
+        <View style={styles.topNav}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => router.back()}
+          >
+            <Ionicons name="chevron-back" size={20} color="#ffffff" />
+          </TouchableOpacity>
+          <Text style={styles.topNavTitle}>Recuperá tu contraseña</Text>
+        </View>
+      </SafeAreaView>
 
       <View style={styles.scroll}>
         {!sent ? (
@@ -101,6 +104,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#fef3c7",
+  },
+  topSafeArea: {
+    backgroundColor: "#c2410c",
   },
   topNav: {
     backgroundColor: "#c2410c",

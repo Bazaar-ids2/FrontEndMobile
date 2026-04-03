@@ -1,0 +1,412 @@
+import { useState } from "react";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  TextInput,
+} from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+// TODO: reemplazar con datos de la API
+const MOCK_ORDER = {
+  orderNumber: "SAK-3251",
+  product: {
+    name: "AirPods Pro 3ra Gen",
+    price: 260999,
+    quantity: 1,
+    image: null as string | null,
+  },
+  buyer: "Mario Gómez",
+  address: {
+    street: "Av. Corrientes 4321",
+    city: "Capital Federal",
+  },
+  status: "En preparación",
+  statusDate: "12/03 14:30",
+};
+
+export const SaleDetailScreen = () => {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [trackingCode, setTrackingCode] = useState("");
+  const [skipTracking, setSkipTracking] = useState(false);
+
+  const canStartShipment = skipTracking || trackingCode.trim().length > 0;
+
+  // TODO: fetch order data by id from API
+  const orderId = id ?? "1";
+  const total = MOCK_ORDER.product.price * MOCK_ORDER.product.quantity;
+
+  return (
+    <View style={styles.container}>
+      <StatusBar style="light" backgroundColor="#c2410c" />
+
+      {/* Header */}
+      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.headerBack}
+            onPress={() => router.back()}
+          >
+            <Ionicons name="arrow-back" size={22} color="#ffffff" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Detalle de venta</Text>
+          <TouchableOpacity style={styles.headerBell}>
+            <Ionicons
+              name="notifications-outline"
+              size={22}
+              color="#fef3c7"
+            />
+            <View style={styles.bellBadge}>
+              <Text style={styles.bellBadgeText}>3</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Order number */}
+        <View style={styles.card}>
+          <Text style={styles.orderNumber}>
+            Orden #{MOCK_ORDER.orderNumber}
+          </Text>
+        </View>
+
+        {/* Products */}
+        <View style={styles.card}>
+          <Text style={styles.sectionLabel}>Productos</Text>
+          <View style={styles.productRow}>
+            <View style={styles.productImage}>
+              {MOCK_ORDER.product.image ? null : (
+                <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+              )}
+            </View>
+            <View style={styles.productInfo}>
+              <Text style={styles.productName}>
+                {MOCK_ORDER.product.name}
+              </Text>
+              <Text style={styles.productPrice}>
+                ${MOCK_ORDER.product.price.toLocaleString("es-AR")}
+              </Text>
+              <Text style={styles.productQty}>
+                {MOCK_ORDER.product.quantity} unidad
+              </Text>
+            </View>
+          </View>
+
+          <Text style={styles.totalText}>
+            Total: ${total.toLocaleString("es-AR")}
+          </Text>
+        </View>
+
+        {/* Buyer */}
+        <View style={styles.card}>
+          <Text style={styles.sectionLabel}>Comprador</Text>
+          <View style={styles.infoRow}>
+            <Ionicons name="person-outline" size={24} color="#78716c" />
+            <Text style={styles.infoText}>{MOCK_ORDER.buyer}</Text>
+          </View>
+        </View>
+
+        {/* Delivery address */}
+        <View style={styles.card}>
+          <Text style={styles.sectionLabel}>Dirección de entrega</Text>
+          <View style={styles.infoRow}>
+            <Ionicons name="location-outline" size={24} color="#78716c" />
+            <View>
+              <Text style={styles.infoText}>{MOCK_ORDER.address.street}</Text>
+              <Text style={styles.infoSubtext}>{MOCK_ORDER.address.city}</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Status */}
+        <View style={styles.card}>
+          <Text style={styles.sectionLabel}>Estado</Text>
+          <View style={styles.infoRow}>
+            <View style={styles.statusIcon}>
+              <Ionicons name="sync-circle" size={28} color="#c2410c" />
+            </View>
+            <View>
+              <Text style={styles.statusText}>{MOCK_ORDER.status}</Text>
+              <Text style={styles.statusDate}>{MOCK_ORDER.statusDate}</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Tracking + Ship */}
+        <View style={styles.card}>
+          <View style={styles.actionRow}>
+            <TextInput
+              style={[
+                styles.trackingInput,
+                skipTracking && styles.trackingInputDisabled,
+              ]}
+              placeholder="Código de seguimiento"
+              placeholderTextColor="#a8a29e"
+              value={trackingCode}
+              onChangeText={setTrackingCode}
+              editable={!skipTracking}
+            />
+            <TouchableOpacity
+              style={[
+                styles.shipButton,
+                canStartShipment && styles.shipButtonActive,
+              ]}
+              activeOpacity={0.8}
+              disabled={!canStartShipment}
+              onPress={() => {
+                // TODO: comenzar envío para orderId
+                void orderId;
+              }}
+            >
+              <Text
+                style={[
+                  styles.shipButtonText,
+                  canStartShipment && styles.shipButtonTextActive,
+                ]}
+              >
+                Comenzar envío
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <TouchableOpacity
+            style={styles.checkboxRow}
+            activeOpacity={0.7}
+            onPress={() => setSkipTracking(!skipTracking)}
+          >
+            <View
+              style={[
+                styles.checkbox,
+                skipTracking && styles.checkboxChecked,
+              ]}
+            >
+              {skipTracking && (
+                <Ionicons name="checkmark" size={14} color="#ffffff" />
+              )}
+            </View>
+            <Text style={styles.checkboxLabel}>
+              No ingresar código de seguimiento
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#fef3c7",
+  },
+  topSafeArea: {
+    backgroundColor: "#c2410c",
+  },
+  header: {
+    backgroundColor: "#c2410c",
+    paddingTop: 12,
+    paddingBottom: 10,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  headerBack: {
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  headerBell: {
+    position: "relative",
+  },
+  bellBadge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    backgroundColor: "#F59E0B",
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  bellBadgeText: {
+    color: "#ffffff",
+    fontSize: 9,
+    fontWeight: "700",
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 30,
+  },
+  card: {
+    backgroundColor: "#ffffff",
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e7e5e4",
+  },
+  orderNumber: {
+    color: "#1c1917",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  sectionLabel: {
+    color: "#78716c",
+    fontSize: 12,
+    fontWeight: "500",
+    marginBottom: 10,
+  },
+  productRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 14,
+  },
+  productImage: {
+    width: 64,
+    height: 64,
+    backgroundColor: "#f5f5f4",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  productInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  productName: {
+    color: "#1c1917",
+    fontSize: 14,
+    fontWeight: "400",
+  },
+  productPrice: {
+    color: "#1c1917",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  productQty: {
+    color: "#78716c",
+    fontSize: 12,
+  },
+  totalText: {
+    color: "#c2410c",
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  infoText: {
+    color: "#1c1917",
+    fontSize: 14,
+    fontWeight: "400",
+  },
+  infoSubtext: {
+    color: "#78716c",
+    fontSize: 12,
+    marginTop: 1,
+  },
+  statusIcon: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  statusText: {
+    color: "#1c1917",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  statusDate: {
+    color: "#78716c",
+    fontSize: 12,
+    marginTop: 1,
+  },
+  actionRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 14,
+  },
+  trackingInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#d6d3d1",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: "#1c1917",
+    backgroundColor: "#ffffff",
+  },
+  trackingInputDisabled: {
+    backgroundColor: "#f5f5f4",
+    color: "#a8a29e",
+  },
+  shipButton: {
+    borderWidth: 1,
+    borderColor: "#d6d3d1",
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  shipButtonActive: {
+    backgroundColor: "#c2410c",
+    borderColor: "#c2410c",
+  },
+  shipButtonText: {
+    color: "#d6d3d1",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  shipButtonTextActive: {
+    color: "#ffffff",
+  },
+  checkboxRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderWidth: 1.5,
+    borderColor: "#d6d3d1",
+    borderRadius: 4,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkboxChecked: {
+    backgroundColor: "#c2410c",
+    borderColor: "#c2410c",
+  },
+  checkboxLabel: {
+    color: "#1c1917",
+    fontSize: 13,
+  },
+});

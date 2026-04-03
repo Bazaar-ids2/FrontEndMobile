@@ -9,6 +9,7 @@ import {
   Platform,
   ScrollView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -70,15 +71,17 @@ export const RegisterScreen = () => {
       <StatusBar style="light" backgroundColor="#c2410c" />
 
       {/* Top nav */}
-      <View style={styles.topNav}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <Ionicons name="chevron-back" size={20} color="#ffffff" />
-        </TouchableOpacity>
-        <Text style={styles.topNavTitle}>Crear cuenta</Text>
-      </View>
+      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
+        <View style={styles.topNav}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => router.back()}
+          >
+            <Ionicons name="chevron-back" size={20} color="#ffffff" />
+          </TouchableOpacity>
+          <Text style={styles.topNavTitle}>Crear cuenta</Text>
+        </View>
+      </SafeAreaView>
 
       <ScrollView
         style={styles.scroll}
@@ -203,10 +206,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fef3c7",
   },
+  topSafeArea: {
+    backgroundColor: "#c2410c",
+  },
   topNav: {
     backgroundColor: "#c2410c",
     height: 56,
-    paddingTop: Platform.OS === "ios" ? 0 : 0,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

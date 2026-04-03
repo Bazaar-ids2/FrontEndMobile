@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -8,13 +8,14 @@ import {
   ScrollView,
   FlatList,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "@context/AuthContext";
 
 // TODO: reemplazar con datos de la API
 const CATEGORIES = [
-  { id: "all", name: "Todos" },
   { id: "1", name: "Electrónica" },
   { id: "2", name: "Ropa" },
   { id: "3", name: "Hogar" },
@@ -36,8 +37,18 @@ const MOCK_PRODUCTS = [
 
 export const SearchScreen = () => {
   const router = useRouter();
+  const { isAuthenticated } = useAuth();
   const [query, setQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("all");
+  const { category } = useLocalSearchParams<{ category?: string }>();
+  const [selectedCategory, setSelectedCategory] = useState(() =>
+    typeof category === "string" ? category : "all"
+  );
+
+  useEffect(() => {
+    if (typeof category === "string") {
+      setSelectedCategory(category);
+    }
+  }, [category]);
 
   const filteredProducts = MOCK_PRODUCTS.filter((p) => {
     const matchesQuery =
@@ -52,26 +63,41 @@ export const SearchScreen = () => {
       <StatusBar style="light" backgroundColor="#c2410c" />
 
       {/* Header con search */}
-      <View style={styles.header}>
-        <View style={styles.searchRow}>
-          <View style={styles.searchBar}>
-            <Ionicons name="search-outline" size={16} color="#78716c" />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="¿Qué estás buscando?"
-              placeholderTextColor="#78716c"
-              value={query}
-              onChangeText={setQuery}
-              returnKeyType="search"
-            />
-            {query.length > 0 && (
-              <TouchableOpacity onPress={() => setQuery("")}>
-                <Ionicons name="close-circle" size={18} color="#78716c" />
+      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
+        <View style={styles.header}>
+          <View style={styles.searchRow}>
+            <View style={styles.searchBar}>
+              <Ionicons name="search-outline" size={16} color="#78716c" />
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Buscar en Bazaar"
+                placeholderTextColor="#78716c"
+                value={query}
+                onChangeText={setQuery}
+                returnKeyType="search"
+              />
+              {query.length > 0 && (
+                <TouchableOpacity onPress={() => setQuery("")}>
+                  <Ionicons name="close-circle" size={16} color="#78716c" />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {isAuthenticated ? (
+              <TouchableOpacity>
+                <Ionicons name="notifications-outline" size={22} color="#ffffff" />
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={styles.loginChip}
+                onPress={() => router.push("/login")}
+              >
+                <Text style={styles.loginChipText}>Ingresá</Text>
               </TouchableOpacity>
             )}
           </View>
         </View>
-      </View>
+      </SafeAreaView>
 
       {/* Category filters */}
       <View style={styles.filtersContainer}>
@@ -135,6 +161,8 @@ export const SearchScreen = () => {
           </TouchableOpacity>
         )}
       />
+
+      <SafeAreaView edges={["bottom"]} style={styles.bottomSafeArea} />
     </View>
   );
 };
@@ -144,16 +172,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fef3c7",
   },
+  topSafeArea: {
+    backgroundColor: "#c2410c",
+  },
   header: {
     backgroundColor: "#c2410c",
-    paddingTop: 50,
-    paddingBottom: 12,
+    paddingTop: 12,
+    paddingBottom: 16,
     paddingHorizontal: 16,
   },
   searchRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    justifyContent: "space-between",
   },
   searchBar: {
     flex: 1,
@@ -164,6 +195,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 40,
     gap: 8,
+    marginRight: 8,
   },
   searchInput: {
     flex: 1,
@@ -171,35 +203,47 @@ const styles = StyleSheet.create({
     color: "#1c1917",
     height: "100%",
   },
+  loginChip: {
+    backgroundColor: "rgba(255,255,255,0.2)",
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
+    flexShrink: 0,
+  },
+  loginChipText: {
+    color: "#ffffff",
+    fontSize: 13,
+    fontWeight: "600",
+  },
   filtersContainer: {
-    backgroundColor: "#fef3c7",
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e7e5e4",
+    paddingTop: 6,
+    paddingBottom: 15,
+    paddingLeft: 16,
+    backgroundColor: "#c2410c",
   },
   filtersRow: {
-    paddingHorizontal: 16,
     gap: 8,
+    paddingRight: 16,
   },
   filterChip: {
-    backgroundColor: "#ffffff",
-    borderRadius: 20,
-    paddingHorizontal: 16,
+    backgroundColor: "#c2410c",
+    borderRadius: 10,
+    paddingHorizontal: 14,
     paddingVertical: 8,
     borderWidth: 1,
     borderColor: "#e7e5e4",
   },
   filterChipActive: {
-    backgroundColor: "#c2410c",
-    borderColor: "#c2410c",
+    backgroundColor: "#F59E0B",
+    borderColor: "#F59E0B",
   },
   filterChipText: {
-    color: "#1c1917",
+    color: "#ffffff",
     fontSize: 12,
     fontWeight: "500",
   },
   filterChipTextActive: {
-    color: "#ffffff",
+    color: "#7C2D12",
   },
   productsList: {
     padding: 16,
@@ -251,5 +295,8 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#78716c",
     fontSize: 14,
+  },
+  bottomSafeArea: {
+    backgroundColor: "#fef3c7",
   },
 });

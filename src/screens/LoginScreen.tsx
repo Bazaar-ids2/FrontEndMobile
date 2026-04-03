@@ -7,16 +7,50 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  BackHandler,
 } from "react-native";
+import { useEffect, useMemo, useState } from "react";
 import { StatusBar } from "expo-status-bar";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useAuth } from "@context/AuthContext";
 
 export const LoginScreen = () => {
   const router = useRouter();
+  const { fromProtected } = useLocalSearchParams<{ fromProtected?: string | string[] }>();
+  const { login } = useAuth();
+  const [email, setEmail] = useState("demo@bazaar.app");
+  const [password, setPassword] = useState("123456");
+
+  const isProtectedRedirect = useMemo(() => {
+    if (Array.isArray(fromProtected)) {
+      return fromProtected.includes("1");
+    }
+
+    return fromProtected === "1";
+  }, [fromProtected]);
+
+  useEffect(() => {
+    if (!isProtectedRedirect) {
+      return;
+    }
+
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      router.replace("/(tabs)");
+      return true;
+    });
+
+    return () => subscription.remove();
+  }, [isProtectedRedirect, router]);
+
+  const handleLogin = async () => {
+    await login(email.trim() || "demo@bazaar.app", password);
+    router.replace("/(tabs)");
+  };
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <StatusBar style="light" backgroundColor="#c2410c" />
 
@@ -42,6 +76,8 @@ export const LoginScreen = () => {
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
+            value={email}
+            onChangeText={setEmail}
           />
 
           <Text style={styles.label}>Contraseña</Text>
@@ -51,6 +87,8 @@ export const LoginScreen = () => {
             placeholderTextColor="#78716c"
             secureTextEntry
             autoComplete="password"
+            value={password}
+            onChangeText={setPassword}
           />
 
           <TouchableOpacity
@@ -60,7 +98,11 @@ export const LoginScreen = () => {
             <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.loginButton} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={styles.loginButton}
+            activeOpacity={0.8}
+            onPress={handleLogin}
+          >
             <Text style={styles.loginButtonText}>Ingresar</Text>
           </TouchableOpacity>
         </View>
@@ -105,8 +147,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#fef3c7",
   },
   scrollContent: {
+    flexGrow: 1,
     paddingBottom: 40,
     gap: 17,
+    backgroundColor: "#fef3c7",
   },
   card: {
     backgroundColor: "#fef3c7",

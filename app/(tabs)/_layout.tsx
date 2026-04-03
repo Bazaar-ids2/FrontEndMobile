@@ -1,7 +1,44 @@
-import { Tabs } from "expo-router";
+import { useCallback, useEffect } from "react";
+import { Tabs, usePathname, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@context/AuthContext";
+
+const PROTECTED_TABS = ["cart", "orders", "sales"];
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const pathname = usePathname();
+  const { isAuthenticated } = useAuth();
+
+  const redirectToLogin = useCallback(() => {
+    router.replace({ pathname: "/login", params: { fromProtected: "1" } });
+  }, [router]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      return;
+    }
+
+    const currentTab = pathname.split("/").pop();
+    if (PROTECTED_TABS.includes(currentTab || "")) {
+      redirectToLogin();
+    }
+  }, [isAuthenticated, pathname, redirectToLogin]);
+
+  const getProtectedTabListeners = useCallback(
+    (tabName: string) => ({
+      tabPress: (event: { preventDefault: () => void }) => {
+        if (!isAuthenticated && PROTECTED_TABS.includes(tabName)) {
+          event.preventDefault();
+          redirectToLogin();
+        }
+      },
+    }),
+    [isAuthenticated, redirectToLogin]
+  );
+
   return (
     <Tabs
       screenOptions={{
@@ -12,8 +49,8 @@ export default function TabsLayout() {
           backgroundColor: "#ffffff",
           borderTopWidth: 1,
           borderTopColor: "#e7e5e4",
-          height: 60,
-          paddingBottom: 8,
+          height: 52 + Math.max(insets.bottom, 8),
+          paddingBottom: Math.max(insets.bottom, 8),
           paddingTop: 8,
         },
         tabBarLabelStyle: {
@@ -42,6 +79,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="cart"
+        listeners={getProtectedTabListeners("cart")}
         options={{
           title: "Carrito",
           tabBarIcon: ({ color, size }) => (
@@ -51,6 +89,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="orders"
+        listeners={getProtectedTabListeners("orders")}
         options={{
           title: "Órdenes",
           tabBarIcon: ({ color, size }) => (
@@ -60,6 +99,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="sales"
+        listeners={getProtectedTabListeners("sales")}
         options={{
           title: "Ventas",
           tabBarIcon: ({ color, size }) => (
@@ -70,3 +110,4 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
