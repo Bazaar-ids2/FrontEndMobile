@@ -80,7 +80,7 @@ interface PaymentData {
 export const CheckoutScreen = () => {
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
-  const [checkoutState, setCheckoutState] = useState<CheckoutState>("form");
+  const [checkoutState] = useState<CheckoutState>("form");
 
   const [address, setAddress] = useState<AddressData>({
     direccion: "",

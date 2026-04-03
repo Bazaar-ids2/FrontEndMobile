@@ -1,7 +1,6 @@
 
 import { View, Image, Text, StyleSheet } from "react-native";
-
-const bazaarLogo = require("../assets/images/bazar-logo.jpeg");
+import bazaarLogo from "../assets/images/bazar-logo.jpeg";
 
 export const LoadingScreen = () => {
   return (
