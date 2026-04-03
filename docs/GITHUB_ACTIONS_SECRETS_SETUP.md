@@ -169,18 +169,6 @@ const sentryDsn = process.env.SENTRY_DSN;
 
 ---
 
-## Checklist de verificación
-
-- [ ] `EAS_TOKEN` configurado en GitHub Actions.
-- [ ] `RELEASE_PAT` configurado si el repo tiene `GITHUB_TOKEN` de solo lectura.
-- [ ] Paso de autenticación EAS validado en workflow.
-- [ ] `API_ENDPOINT_PROD` configurado (opcional).
-- [ ] `SENTRY_DSN_PROD` configurado (opcional).
-- [ ] Credenciales Android creadas con `eas credentials --platform android`.
-- [ ] `eas.json` con `"credentialsSource": "local"` en `production`.
-
----
-
 ## Rotación y mantenimiento
 
 ### Rotar `EAS_TOKEN`
