@@ -91,7 +91,7 @@ export const SalesScreen = () => {
                 <TouchableOpacity
                   style={styles.orderRow}
                   activeOpacity={0.7}
-                  onPress={() => {/* TODO: navegar a detalle de orden */}}
+                  onPress={() => router.push(`/sale-detail/${order.id}`)}
                 >
                   <View style={styles.orderMain}>
                     <View style={styles.orderTopLine}>
