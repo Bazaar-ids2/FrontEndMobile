@@ -12,8 +12,8 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-type OrderStatusFilter = "all" | "pending" | "shipped" | "delivered" | "cancelled";
 type OrderStatus = "pending" | "shipped" | "delivered" | "cancelled";
+type OrderStatusFilter = OrderStatus;
 
 interface Order {
   id: string;
@@ -37,7 +37,6 @@ const STATUS_CONFIG: Record<
 };
 
 const FILTERS: { key: OrderStatusFilter; label: string }[] = [
-  { key: "all", label: "Todas" },
   { key: "pending", label: "Pendientes" },
   { key: "shipped", label: "Enviadas" },
   { key: "delivered", label: "Entregadas" },
@@ -110,10 +109,12 @@ const MOCK_ORDERS: Order[] = [
 
 export const OrdersScreen = () => {
   const router = useRouter();
-  const [selectedFilter, setSelectedFilter] = useState<OrderStatusFilter>("all");
+  const [selectedFilter, setSelectedFilter] = useState<OrderStatusFilter | null>(
+    null
+  );
 
-  const filteredOrders = MOCK_ORDERS.filter(
-    (o) => selectedFilter === "all" || o.status === selectedFilter
+  const filteredOrders = MOCK_ORDERS.filter((o) =>
+    selectedFilter ? o.status === selectedFilter : true
   );
 
   return (
@@ -130,7 +131,7 @@ export const OrdersScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
 
-          <Text style={styles.headerTitle}>Mis compras</Text>
+          <Text style={styles.headerTitle}>Mis órdenes</Text>
 
           <TouchableOpacity style={styles.headerSideAction}>
             <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
@@ -152,7 +153,9 @@ export const OrdersScreen = () => {
                 styles.filterChip,
                 selectedFilter === f.key && styles.filterChipActive,
               ]}
-              onPress={() => setSelectedFilter(f.key)}
+              onPress={() =>
+                setSelectedFilter((prev) => (prev === f.key ? null : f.key))
+              }
             >
               <Text
                 style={[
@@ -268,6 +271,8 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
   },
   filtersRow: {
+    flexGrow: 1,
+    justifyContent: "center",
     gap: 8,
     paddingRight: 16,
   },
