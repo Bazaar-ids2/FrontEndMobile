@@ -52,6 +52,7 @@ export const SearchScreen = () => {
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
   const [query, setQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(0);
   const { category } = useLocalSearchParams<{ category?: string }>();
   const [selectedCategory, setSelectedCategory] = useState(() =>
     typeof category === "string" ? category : "all"
@@ -70,6 +71,27 @@ export const SearchScreen = () => {
       selectedCategory === "all" || p.category === selectedCategory;
     return matchesQuery && matchesCategory;
   });
+
+  const PRODUCTS_PER_PAGE = 6;
+  const totalPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);
+  const safeCurrentPage = totalPages === 0 ? 0 : Math.min(currentPage, totalPages - 1);
+  const startIndex = safeCurrentPage * PRODUCTS_PER_PAGE;
+  const paginatedProducts = filteredProducts.slice(
+    startIndex,
+    startIndex + PRODUCTS_PER_PAGE
+  );
+  const canGoPrev = safeCurrentPage > 0;
+  const canGoNext = safeCurrentPage < totalPages - 1;
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [query, selectedCategory]);
+
+  useEffect(() => {
+    if (currentPage !== safeCurrentPage) {
+      setCurrentPage(safeCurrentPage);
+    }
+  }, [currentPage, safeCurrentPage]);
 
   return (
     <View style={styles.container}>
@@ -161,38 +183,72 @@ export const SearchScreen = () => {
       </View>
 
       {/* Results */}
-      <FlatList
-        data={filteredProducts}
-        keyExtractor={(item) => item.id}
-        numColumns={2}
-        columnWrapperStyle={styles.productsRow}
-        contentContainerStyle={styles.productsList}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
+      <View style={styles.resultsContainer}>
+        {filteredProducts.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="search-outline" size={48} color="#d6d3d1" />
             <Text style={styles.emptyText}>No se encontraron productos</Text>
           </View>
-        }
-        renderItem={({ item }) => (
-          <TouchableOpacity style={styles.productCard} activeOpacity={0.7} onPress={() => router.push(`/product/${item.id}`)}>
-            <View style={styles.productImagePlaceholder}>
-              <Ionicons name="image-outline" size={32} color="#d6d3d1" />
+        ) : (
+          <>
+            <FlatList
+              data={paginatedProducts}
+              keyExtractor={(item) => item.id}
+              numColumns={2}
+              columnWrapperStyle={styles.productsRow}
+              contentContainerStyle={styles.productsList}
+              showsVerticalScrollIndicator={false}
+              scrollEnabled={false}
+              renderItem={({ item }) => (
+                <TouchableOpacity style={styles.productCard} activeOpacity={0.7} onPress={() => router.push(`/product/${item.id}`)}>
+                  <View style={styles.productImagePlaceholder}>
+                    <Ionicons name="image-outline" size={32} color="#d6d3d1" />
+                  </View>
+                  <View style={styles.productInfo}>
+                    <Text style={styles.productName} numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    <Text style={styles.productPrice}>
+                      ${item.price.toLocaleString("es-AR")}
+                    </Text>
+                    <Text style={styles.productSeller} numberOfLines={1}>
+                      {item.seller}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              )}
+            />
+
+            <View style={styles.paginationControls}>
+              <TouchableOpacity
+                style={[styles.pageArrow, !canGoPrev && styles.pageArrowDisabled]}
+                onPress={() => canGoPrev && setCurrentPage((prev) => prev - 1)}
+                disabled={!canGoPrev}
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name="chevron-back"
+                  size={20}
+                  color={canGoPrev ? "#7C2D12" : "#a8a29e"}
+                />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.pageArrow, !canGoNext && styles.pageArrowDisabled]}
+                onPress={() => canGoNext && setCurrentPage((prev) => prev + 1)}
+                disabled={!canGoNext}
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name="chevron-forward"
+                  size={20}
+                  color={canGoNext ? "#7C2D12" : "#a8a29e"}
+                />
+              </TouchableOpacity>
             </View>
-            <View style={styles.productInfo}>
-              <Text style={styles.productName} numberOfLines={1}>
-                {item.name}
-              </Text>
-              <Text style={styles.productPrice}>
-                ${item.price.toLocaleString("es-AR")}
-              </Text>
-              <Text style={styles.productSeller} numberOfLines={1}>
-                {item.seller}
-              </Text>
-            </View>
-          </TouchableOpacity>
+          </>
         )}
-      />
+      </View>
 
       <SafeAreaView edges={["bottom"]} style={styles.bottomSafeArea} />
     </View>
@@ -300,8 +356,13 @@ const styles = StyleSheet.create({
   filterChipTextActive: {
     color: "#7C2D12",
   },
+  resultsContainer: {
+    flex: 1,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 10,
+  },
   productsList: {
-    padding: 16,
     paddingBottom: 20,
   },
   productsRow: {
@@ -350,6 +411,30 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#78716c",
     fontSize: 14,
+  },
+  paginationControls: {
+    marginTop: "auto",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 18,
+    paddingTop: 3,
+    paddingBottom: 2,
+    transform: [{ translateY: 8 }],
+  },
+  pageArrow: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#fed7aa",
+    backgroundColor: "#ffedd5",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pageArrowDisabled: {
+    backgroundColor: "#f5f5f4",
+    borderColor: "#e7e5e4",
   },
   bottomSafeArea: {
     backgroundColor: "#fef3c7",
