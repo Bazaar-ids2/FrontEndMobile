@@ -177,7 +177,7 @@ export const OrdersScreen = () => {
             <TouchableOpacity
               style={styles.orderCard}
               activeOpacity={0.7}
-              onPress={() => router.push(`/product/${item.id}`)}
+              onPress={() => router.push(`/order-detail/${item.id}`)}
             >
               {/* Image */}
               <View style={styles.orderImage}>

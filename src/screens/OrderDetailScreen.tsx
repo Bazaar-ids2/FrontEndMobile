@@ -1,0 +1,443 @@
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+} from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+interface OrderProduct {
+  name: string;
+  price: number;
+  quantity: number;
+  image: string | null;
+}
+
+type TimelineStatus =
+  | "pagada"
+  | "confirmada"
+  | "en_preparacion"
+  | "enviada"
+  | "entregada";
+
+interface TimelineEntry {
+  status: TimelineStatus;
+  label: string;
+  date: string | null;
+  trackingCode?: string;
+}
+
+const TIMELINE_CONFIG: Record<
+  TimelineStatus,
+  { icon: keyof typeof Ionicons.glyphMap; activeColor: string }
+> = {
+  pagada: { icon: "cash-outline", activeColor: "#2e7820" },
+  confirmada: { icon: "checkmark-circle-outline", activeColor: "#2e7820" },
+  en_preparacion: { icon: "sync-circle", activeColor: "#c2410c" },
+  enviada: { icon: "airplane-outline", activeColor: "#c2410c" },
+  entregada: { icon: "checkmark-done-circle-outline", activeColor: "#78716c" },
+};
+
+// TODO: reemplazar con datos de la API
+const MOCK_ORDER = {
+  orderNumber: "SAK-3251",
+  products: [
+    { name: "AirPods Pro 3ra Gen", price: 260999, quantity: 1, image: null },
+    {
+      name: "Anteojos De Lectura B+d Smart...",
+      price: 49900,
+      quantity: 2,
+      image: null,
+    },
+  ] as OrderProduct[],
+  currentStatus: "enviada" as TimelineStatus,
+  timeline: [
+    { status: "pagada", label: "Pagada", date: "12/03 08:51" },
+    { status: "confirmada", label: "Confirmada", date: "12/03 09:00" },
+    { status: "en_preparacion", label: "En preparación", date: "12/03 14:30" },
+    {
+      status: "enviada",
+      label: "Enviada",
+      date: "13/03 10:00",
+      trackingCode: "AR1234567",
+    },
+    { status: "entregada", label: "Entregada", date: null },
+  ] as TimelineEntry[],
+};
+
+export const OrderDetailScreen = () => {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+
+  // TODO: fetch order by id from API
+  void id;
+
+  const canConfirmDelivery = MOCK_ORDER.currentStatus === "enviada";
+
+  return (
+    <View style={styles.container}>
+      <StatusBar style="light" backgroundColor="#c2410c" />
+
+      {/* Header */}
+      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.headerBack}
+            onPress={() => router.back()}
+          >
+            <Ionicons name="arrow-back" size={22} color="#ffffff" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Detalle de orden</Text>
+          <TouchableOpacity style={styles.headerBell}>
+            <Ionicons
+              name="notifications-outline"
+              size={22}
+              color="#fef3c7"
+            />
+            <View style={styles.bellBadge}>
+              <Text style={styles.bellBadgeText}>3</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Order number */}
+        <View style={styles.card}>
+          <Text style={styles.orderNumber}>
+            Orden #{MOCK_ORDER.orderNumber}
+          </Text>
+        </View>
+
+        {/* Products */}
+        <View style={styles.card}>
+          <Text style={styles.sectionLabel}>Productos</Text>
+          {MOCK_ORDER.products.map((product, index) => (
+            <View key={index}>
+              <View style={styles.productRow}>
+                <View style={styles.productImage}>
+                  <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                </View>
+                <View style={styles.productInfo}>
+                  <Text style={styles.productName} numberOfLines={1}>
+                    {product.name}
+                  </Text>
+                  <Text style={styles.productPrice}>
+                    ${product.price.toLocaleString("es-AR")}
+                  </Text>
+                  <Text style={styles.productQty}>
+                    {product.quantity}{" "}
+                    {product.quantity === 1 ? "unidad" : "unidades"}
+                  </Text>
+                </View>
+              </View>
+              {index < MOCK_ORDER.products.length - 1 && (
+                <View style={styles.productDivider} />
+              )}
+            </View>
+          ))}
+        </View>
+
+        {/* Timeline */}
+        <View style={styles.card}>
+          <Text style={styles.sectionLabel}>Estado</Text>
+          <View style={styles.timeline}>
+            {MOCK_ORDER.timeline.map((entry, index) => {
+              const config = TIMELINE_CONFIG[entry.status];
+              const isReached = entry.date !== null;
+              const isLast = index === MOCK_ORDER.timeline.length - 1;
+              const isCurrent = entry.status === MOCK_ORDER.currentStatus;
+
+              return (
+                <View key={entry.status} style={styles.timelineItem}>
+                  {/* Vertical line */}
+                  {!isLast && (
+                    <View
+                      style={[
+                        styles.timelineLine,
+                        {
+                          backgroundColor: isReached ? "#c2410c" : "#e7e5e4",
+                        },
+                      ]}
+                    />
+                  )}
+
+                  {/* Icon */}
+                  <View
+                    style={[
+                      styles.timelineIcon,
+                      {
+                        backgroundColor: isReached
+                          ? config.activeColor
+                          : "#e7e5e4",
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={config.icon}
+                      size={16}
+                      color={isReached ? "#ffffff" : "#a8a29e"}
+                    />
+                  </View>
+
+                  {/* Content */}
+                  <View style={styles.timelineContent}>
+                    <Text
+                      style={[
+                        styles.timelineLabel,
+                        isCurrent && styles.timelineLabelCurrent,
+                        !isReached && styles.timelineLabelPending,
+                      ]}
+                    >
+                      {entry.label}
+                    </Text>
+                    <Text style={styles.timelineDate}>
+                      {entry.date ?? "—"}
+                    </Text>
+
+                    {/* Tracking code */}
+                    {entry.trackingCode && (
+                      <TouchableOpacity
+                        style={styles.trackingBadge}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={styles.trackingText}>
+                          Código: {entry.trackingCode}
+                        </Text>
+                        <Ionicons
+                          name="copy-outline"
+                          size={13}
+                          color="#c2410c"
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* Confirm delivery button */}
+      {canConfirmDelivery && (
+        <SafeAreaView edges={["bottom"]} style={styles.bottomBar}>
+          <TouchableOpacity
+            style={styles.confirmButton}
+            activeOpacity={0.8}
+            onPress={() => {
+              // TODO: confirmar entrega via API
+            }}
+          >
+            <Text style={styles.confirmButtonText}>Ya lo recibí</Text>
+          </TouchableOpacity>
+        </SafeAreaView>
+      )}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#fef3c7",
+  },
+  topSafeArea: {
+    backgroundColor: "#c2410c",
+  },
+  header: {
+    backgroundColor: "#c2410c",
+    paddingTop: 12,
+    paddingBottom: 10,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  headerBack: {
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  headerBell: {
+    position: "relative",
+  },
+  bellBadge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    backgroundColor: "#F59E0B",
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  bellBadgeText: {
+    color: "#ffffff",
+    fontSize: 9,
+    fontWeight: "700",
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 30,
+  },
+  card: {
+    backgroundColor: "#ffffff",
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e7e5e4",
+  },
+  orderNumber: {
+    color: "#1c1917",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  sectionLabel: {
+    color: "#78716c",
+    fontSize: 12,
+    fontWeight: "500",
+    marginBottom: 10,
+  },
+  productRow: {
+    flexDirection: "row",
+    gap: 12,
+    paddingVertical: 8,
+  },
+  productImage: {
+    width: 64,
+    height: 64,
+    backgroundColor: "#f5f5f4",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  productInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  productName: {
+    color: "#1c1917",
+    fontSize: 14,
+    fontWeight: "400",
+  },
+  productPrice: {
+    color: "#1c1917",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  productQty: {
+    color: "#78716c",
+    fontSize: 12,
+  },
+  productDivider: {
+    height: 1,
+    backgroundColor: "#f5f5f4",
+    marginVertical: 4,
+  },
+  timeline: {
+    paddingLeft: 4,
+    gap: 0,
+  },
+  timelineItem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    minHeight: 56,
+    position: "relative",
+  },
+  timelineLine: {
+    position: "absolute",
+    left: 14,
+    top: 30,
+    bottom: -2,
+    width: 2,
+  },
+  timelineIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
+  },
+  timelineContent: {
+    flex: 1,
+    marginLeft: 12,
+    paddingBottom: 16,
+  },
+  timelineLabel: {
+    color: "#1c1917",
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  timelineLabelCurrent: {
+    color: "#c2410c",
+    fontWeight: "600",
+  },
+  timelineLabelPending: {
+    color: "#a8a29e",
+  },
+  timelineDate: {
+    color: "#78716c",
+    fontSize: 12,
+    marginTop: 2,
+  },
+  trackingBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#fff7ed",
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    alignSelf: "flex-start",
+    marginTop: 6,
+    borderWidth: 1,
+    borderColor: "#fed7aa",
+  },
+  trackingText: {
+    color: "#c2410c",
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  bottomBar: {
+    backgroundColor: "#fef3c7",
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#e7e5e4",
+  },
+  confirmButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 8,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
+  confirmButtonText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+});
