@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type Step = 1 | 2 | 3;
+type CheckoutState = "form" | "error";
 
 const PROVINCIAS = [
   "Buenos Aires",
@@ -79,6 +80,7 @@ interface PaymentData {
 export const CheckoutScreen = () => {
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
+  const [checkoutState, setCheckoutState] = useState<CheckoutState>("form");
 
   const [address, setAddress] = useState<AddressData>({
     direccion: "",
@@ -129,8 +131,12 @@ export const CheckoutScreen = () => {
     return cleaned;
   };
 
+  const hasPaymentData =
+    payment.tipoTarjeta.length > 0 && payment.numero.length > 0;
+
   const handleConfirm = () => {
     // TODO: enviar orden a la API
+    // En caso de error de la API, llamar setCheckoutState("error")
     router.replace("/(tabs)");
   };
 
@@ -147,8 +153,13 @@ export const CheckoutScreen = () => {
           <TouchableOpacity
             style={styles.backButton}
             onPress={() => {
-              if (step === 1) router.back();
-              else setStep((step - 1) as Step);
+              if (checkoutState === "error") {
+                router.replace("/(tabs)");
+              } else if (step === 1) {
+                router.back();
+              } else {
+                setStep((step - 1) as Step);
+              }
             }}
           >
             <Ionicons name="chevron-back" size={20} color="#ffffff" />
@@ -163,14 +174,16 @@ export const CheckoutScreen = () => {
         </View>
       </SafeAreaView>
 
-      {/* Step Indicator */}
-      <View style={styles.stepIndicator}>
-        <StepDot number={1} currentStep={step} label="Dirección" />
-        <View style={styles.stepLine} />
-        <StepDot number={2} currentStep={step} label="Datos de pago" />
-        <View style={styles.stepLine} />
-        <StepDot number={3} currentStep={step} label="Comprar" />
-      </View>
+      {/* Step Indicator - hidden on error */}
+      {checkoutState === "form" && (
+        <View style={styles.stepIndicator}>
+          <StepDot number={1} currentStep={step} label="Dirección" />
+          <StepLine completed={step > 1} />
+          <StepDot number={2} currentStep={step} label="Datos de pago" />
+          <StepLine completed={step > 2} />
+          <StepDot number={3} currentStep={step} label="Comprar" />
+        </View>
+      )}
 
       <ScrollView
         style={styles.scroll}
@@ -468,80 +481,124 @@ export const CheckoutScreen = () => {
           </View>
         )}
 
-        {step === 3 && (
+        {step === 3 && checkoutState === "form" && (
           <View style={styles.confirmContainer}>
+            <Text style={styles.confirmTitle}>Revisá y confirmá</Text>
+
             {/* Order summary */}
-            <View style={styles.confirmCard}>
-              <Text style={styles.confirmSectionTitle}>Resumen del pedido</Text>
-              <View style={styles.confirmRow}>
-                <Text style={styles.confirmLabel}>
-                  Productos ({MOCK_ORDER.itemCount})
-                </Text>
-                <Text style={styles.confirmValue}>
-                  ${MOCK_ORDER.total.toLocaleString("es-AR")}
-                </Text>
-              </View>
+            <View style={styles.confirmRow}>
+              <Text style={styles.confirmLabel}>
+                Productos ({MOCK_ORDER.itemCount})
+              </Text>
+              <Text style={styles.confirmValue}>
+                ${MOCK_ORDER.total.toLocaleString("es-AR")}
+              </Text>
             </View>
 
             {/* Address summary */}
+            <Text style={styles.confirmSectionLabel}>Detalle de la entrega</Text>
             <View style={styles.confirmCard}>
-              <View style={styles.confirmCardHeader}>
-                <Text style={styles.confirmSectionTitle}>Dirección de entrega</Text>
+              <View style={styles.confirmCardContent}>
+                <View style={styles.confirmIconRow}>
+                  <Ionicons name="location-outline" size={24} color="#c2410c" />
+                  <View style={styles.confirmCardTextGroup}>
+                    <Text style={styles.confirmDetail}>{address.direccion}</Text>
+                    <Text style={styles.confirmDetailSmall}>
+                      {address.localidad}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.confirmDivider} />
                 <TouchableOpacity onPress={() => setStep(1)}>
                   <Text style={styles.modifyLink}>Modificar dirección</Text>
                 </TouchableOpacity>
               </View>
-              <Text style={styles.confirmDetail}>{address.direccion}</Text>
-              {address.pisoDepto ? (
-                <Text style={styles.confirmDetail}>{address.pisoDepto}</Text>
-              ) : null}
-              <Text style={styles.confirmDetail}>
-                {address.localidad}, {address.provincia}
-              </Text>
-              <Text style={styles.confirmDetail}>CP: {address.codigoPostal}</Text>
-              {address.indicaciones ? (
-                <Text style={styles.confirmDetailMuted}>
-                  {address.indicaciones}
-                </Text>
-              ) : null}
             </View>
 
             {/* Payment summary */}
+            <Text style={styles.confirmSectionLabel}>Detalle del pago</Text>
             <View style={styles.confirmCard}>
-              <View style={styles.confirmCardHeader}>
-                <Text style={styles.confirmSectionTitle}>Forma de pago</Text>
+              <View style={styles.confirmCardContent}>
+                {hasPaymentData ? (
+                  <View style={styles.confirmIconRow}>
+                    <Ionicons name="card-outline" size={24} color="#c2410c" />
+                    <View style={styles.confirmCardTextGroup}>
+                      <Text style={styles.confirmDetail}>
+                        {payment.tipoTarjeta} •••• {payment.numero.slice(-4)}
+                      </Text>
+                      <Text style={styles.confirmDetailSmall}>
+                        {payment.titular}
+                      </Text>
+                    </View>
+                  </View>
+                ) : (
+                  <View style={styles.confirmIconRow}>
+                    <Ionicons name="alert-circle-outline" size={24} color="#F59E0B" />
+                    <Text style={styles.confirmDetail}>Pendiente de pago</Text>
+                  </View>
+                )}
+                <View
+                  style={[
+                    styles.confirmDivider,
+                    !hasPaymentData && styles.confirmDividerWarning,
+                  ]}
+                />
                 <TouchableOpacity onPress={() => setStep(2)}>
-                  <Text style={styles.modifyLink}>Modificar forma de pago</Text>
+                  <Text style={styles.modifyLink}>
+                    {hasPaymentData ? "Modificar forma de pago" : "Añadir forma de pago"}
+                  </Text>
                 </TouchableOpacity>
               </View>
-              <Text style={styles.confirmDetail}>
-                {payment.tipoTarjeta} •••• {payment.numero.slice(-4)}
-              </Text>
-              <Text style={styles.confirmDetail}>{payment.titular}</Text>
             </View>
 
             {/* Total + confirm */}
-            <View style={styles.confirmCard}>
-              <View style={styles.confirmTotalRow}>
-                <Text style={styles.confirmTotalLabel}>Total</Text>
-                <Text style={styles.confirmTotalValue}>
-                  ${MOCK_ORDER.total.toLocaleString("es-AR")}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={styles.confirmButton}
-                activeOpacity={0.8}
-                onPress={handleConfirm}
-              >
-                <Text style={styles.confirmButtonText}>Confirmar compra</Text>
-              </TouchableOpacity>
+            <View style={styles.confirmTotalRow}>
+              <Text style={styles.confirmTotalLabel}>Total</Text>
+              <Text style={styles.confirmTotalValue}>
+                ${MOCK_ORDER.total.toLocaleString("es-AR")}
+              </Text>
             </View>
+
+            <View style={styles.confirmDividerFull} />
+
+            <TouchableOpacity
+              style={styles.confirmButton}
+              activeOpacity={0.8}
+              onPress={handleConfirm}
+            >
+              <Text style={styles.confirmButtonText}>Confirmar compra</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Error state */}
+        {checkoutState === "error" && (
+          <View style={styles.errorContainer}>
+            <Ionicons name="close-circle-outline" size={162} color="#c2410c" />
+            <Text style={styles.errorText}>Ha ocurrido un error.</Text>
+            <Text style={styles.errorText}>Intentalo de nuevo más tarde.</Text>
+            <TouchableOpacity
+              style={styles.errorButton}
+              activeOpacity={0.8}
+              onPress={() => router.replace("/(tabs)")}
+            >
+              <Text style={styles.errorButtonText}>Volver al inicio</Text>
+            </TouchableOpacity>
           </View>
         )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
 };
+
+const StepLine = ({ completed }: { completed: boolean }) => (
+  <View
+    style={[
+      styles.stepLine,
+      completed && styles.stepLineCompleted,
+    ]}
+  />
+);
 
 const StepDot = ({
   number,
@@ -674,6 +731,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
     marginBottom: 18,
   },
+  stepLineCompleted: {
+    backgroundColor: "#2e7820",
+  },
   // Form
   scroll: {
     flex: 1,
@@ -792,30 +852,18 @@ const styles = StyleSheet.create({
   // Confirmation step
   confirmContainer: {
     paddingHorizontal: 16,
-    gap: 14,
+    gap: 12,
   },
-  confirmCard: {
-    backgroundColor: "#ffffff",
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    borderRadius: 10,
-    padding: 16,
-  },
-  confirmCardHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  confirmSectionTitle: {
+  confirmTitle: {
     color: "#1c1917",
-    fontSize: 14,
-    fontWeight: "700",
+    fontSize: 20,
+    fontWeight: "600",
+    marginTop: 8,
+    marginBottom: 4,
   },
   confirmRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 8,
   },
   confirmLabel: {
     color: "#78716c",
@@ -824,38 +872,72 @@ const styles = StyleSheet.create({
   confirmValue: {
     color: "#1c1917",
     fontSize: 13,
+  },
+  confirmSectionLabel: {
+    color: "#1c1917",
+    fontSize: 11,
     fontWeight: "600",
+    marginTop: 10,
+  },
+  confirmCard: {
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  confirmCardContent: {
+    padding: 14,
+    gap: 10,
+  },
+  confirmIconRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  confirmCardTextGroup: {
+    flex: 1,
+    gap: 2,
   },
   confirmDetail: {
     color: "#1c1917",
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 20,
   },
-  confirmDetailMuted: {
-    color: "#78716c",
+  confirmDetailSmall: {
+    color: "#1c1917",
     fontSize: 12,
-    fontStyle: "italic",
-    marginTop: 4,
+    lineHeight: 17,
+  },
+  confirmDivider: {
+    height: 1,
+    backgroundColor: "#d9d9d9",
+  },
+  confirmDividerWarning: {
+    backgroundColor: "#F59E0B",
+  },
+  confirmDividerFull: {
+    height: 1,
+    backgroundColor: "#e7e5e4",
   },
   modifyLink: {
     color: "#c2410c",
-    fontSize: 12,
-    fontWeight: "600",
+    fontSize: 10,
   },
   confirmTotalRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 14,
+    marginTop: 20,
   },
   confirmTotalLabel: {
     color: "#1c1917",
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "700",
   },
   confirmTotalValue: {
     color: "#1c1917",
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "700",
   },
   confirmButton: {
@@ -866,6 +948,37 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   confirmButtonText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  // Error state
+  errorContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 120,
+    paddingHorizontal: 16,
+    gap: 5,
+  },
+  errorText: {
+    color: "#c2410c",
+    fontSize: 20,
+    fontWeight: "600",
+    textAlign: "center",
+    lineHeight: 26,
+  },
+  errorButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 6,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "stretch",
+    marginTop: 80,
+    marginHorizontal: 16,
+  },
+  errorButtonText: {
     color: "#ffffff",
     fontSize: 15,
     fontWeight: "700",
