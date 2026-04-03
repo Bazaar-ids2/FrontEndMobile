@@ -6,7 +6,6 @@ import {
   StyleSheet,
   FlatList,
   ScrollView,
-  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -191,15 +190,6 @@ export const OrdersScreen = () => {
               activeOpacity={0.7}
               onPress={() => router.push(`/product/${item.id}`)}
             >
-              {/* Image */}
-              <View style={styles.orderImage}>
-                {item.image ? (
-                  <Image source={{ uri: item.image }} style={styles.orderImageAsset} />
-                ) : (
-                  <Ionicons name="image-outline" size={28} color="#d6d3d1" />
-                )}
-              </View>
-
               {/* Info */}
               <View style={styles.orderInfo}>
                 <View style={styles.orderTopRow}>
@@ -222,12 +212,36 @@ export const OrdersScreen = () => {
 
                 <Text style={styles.orderDate}>{item.date}</Text>
 
-                <Text style={styles.orderPrice}>
-                  ${item.price.toLocaleString("es-AR")}
-                  {item.quantity > 1 && (
-                    <Text style={styles.orderQty}> x{item.quantity}</Text>
+                <View style={styles.orderBottomRow}>
+                  <Text style={styles.orderPrice}>
+                    ${item.price.toLocaleString("es-AR")}
+                    {item.quantity > 1 && (
+                      <Text style={styles.orderQty}> x{item.quantity}</Text>
+                    )}
+                  </Text>
+
+                  {item.status === "pending" && (
+                    <TouchableOpacity
+                      style={styles.actionButton}
+                      activeOpacity={0.8}
+                      onPress={() => router.push("/checkout")}
+                    >
+                      <Text style={styles.actionButtonText}>Pagar</Text>
+                    </TouchableOpacity>
                   )}
-                </Text>
+                  {item.status === "shipped" && (
+                    <TouchableOpacity
+                      style={styles.actionButton}
+                      activeOpacity={0.8}
+                      onPress={() => router.push(`/product/${item.id}`)}
+                    >
+                      <Text style={styles.actionButtonText}>Ya lo recibí</Text>
+                    </TouchableOpacity>
+                  )}
+                  {item.status !== "pending" && item.status !== "shipped" && (
+                    <View style={styles.actionButtonPlaceholder} />
+                  )}
+                </View>
               </View>
             </TouchableOpacity>
           );
@@ -308,37 +322,21 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "#e7e5e4",
-    flexDirection: "row",
     padding: 12,
-    gap: 12,
-  },
-  orderImage: {
-    width: 64,
-    height: 64,
-    backgroundColor: "#f5f5f4",
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  orderImageAsset: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 8,
   },
   orderInfo: {
     flex: 1,
     justifyContent: "flex-start",
-    gap: 6,
   },
   orderTopRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 8,
   },
   orderName: {
     color: "#1c1917",
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     flex: 1,
   },
@@ -350,6 +348,32 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 10,
     fontWeight: "600",
+  },
+  actionButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 6,
+    height: 36,
+    width: 128,
+    paddingHorizontal: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  actionButtonPlaceholder: {
+    height: 36,
+    width: 128,
+  },
+  actionButtonText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  orderBottomRow: {
+    marginTop: 6,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    minHeight: 36,
+    gap: 12,
   },
   orderPrice: {
     color: "#1c1917",
@@ -365,6 +389,7 @@ const styles = StyleSheet.create({
     color: "#78716c",
     fontSize: 11,
     fontWeight: "400",
+    marginTop: 2,
   },
   emptyState: {
     alignItems: "center",
