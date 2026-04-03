@@ -22,6 +22,8 @@ jobs:
     name: Build Production APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN || secrets.EAS_TOKEN }}
     permissions:
       contents: read
       id-token: write
@@ -85,14 +87,12 @@ jobs:
         run: npm install -g eas-cli@latest
         
       - name: Authenticate with EAS
-        env:
-          EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
         run: |
-          if [ -z "${EAS_TOKEN}" ]; then
-            echo "::error title=Missing Credential::EAS_TOKEN secret not configured. See PRODUCTION_RELEASE_RUNBOOK.md"
+          if [ -z "${EXPO_TOKEN}" ]; then
+            echo "::error title=Missing Credential::EXPO_TOKEN (or legacy EAS_TOKEN) secret not configured. See PRODUCTION_RELEASE_RUNBOOK.md"
             exit 1
           fi
-          # EAS CLI reads EAS_TOKEN from environment
+          # EAS CLI reads EXPO_TOKEN from environment.
           eas whoami || (echo "::error title=EAS Auth Failed::Could not authenticate with EAS" && exit 1)
           
       - name: Create environment file for build
