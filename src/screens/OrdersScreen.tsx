@@ -32,9 +32,9 @@ const STATUS_CONFIG: Record<
   { label: string; color: string; bg: string }
 > = {
   pending: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
-  shipped: { label: "Enviado", color: "#2563eb", bg: "#dbeafe" },
-  delivered: { label: "Entregado", color: "#2e7820", bg: "#dcfce7" },
-  cancelled: { label: "Cancelado", color: "#b91c1c", bg: "#fee2e2" },
+  shipped: { label: "Enviado", color: "#2E7820", bg: "rgba(22, 163, 74, 0.12)" },
+  delivered: { label: "Entregado", color: "#2E7820", bg: "rgba(22, 163, 74, 0.12)" },
+  cancelled: { label: "Cancelado", color: "#2E7820", bg: "rgba(22, 163, 74, 0.12)" },
 };
 
 const FILTERS: { key: OrderStatusFilter; label: string }[] = [
