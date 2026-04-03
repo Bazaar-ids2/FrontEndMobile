@@ -6,6 +6,7 @@ import {
   StyleSheet,
   FlatList,
   ScrollView,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -192,7 +193,11 @@ export const OrdersScreen = () => {
             >
               {/* Image */}
               <View style={styles.orderImage}>
-                <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                {item.image ? (
+                  <Image source={{ uri: item.image }} style={styles.orderImageAsset} />
+                ) : (
+                  <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                )}
               </View>
 
               {/* Info */}
@@ -215,17 +220,14 @@ export const OrdersScreen = () => {
                   </View>
                 </View>
 
+                <Text style={styles.orderDate}>{item.date}</Text>
+
                 <Text style={styles.orderPrice}>
                   ${item.price.toLocaleString("es-AR")}
                   {item.quantity > 1 && (
                     <Text style={styles.orderQty}> x{item.quantity}</Text>
                   )}
                 </Text>
-
-                <View style={styles.orderBottomRow}>
-                  <Text style={styles.orderSeller}>{item.seller}</Text>
-                  <Text style={styles.orderDate}>{item.date}</Text>
-                </View>
               </View>
             </TouchableOpacity>
           );
@@ -318,9 +320,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  orderImageAsset: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 8,
+  },
   orderInfo: {
     flex: 1,
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
+    gap: 6,
   },
   orderTopRow: {
     flexDirection: "row",
@@ -347,22 +355,10 @@ const styles = StyleSheet.create({
     color: "#1c1917",
     fontSize: 15,
     fontWeight: "700",
-    marginTop: 2,
   },
   orderQty: {
     color: "#78716c",
     fontSize: 12,
-    fontWeight: "400",
-  },
-  orderBottomRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 4,
-  },
-  orderSeller: {
-    color: "#78716c",
-    fontSize: 11,
     fontWeight: "400",
   },
   orderDate: {
