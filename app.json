@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Bazaar",
+    "slug": "bazaar-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./src/assets/images/bazar-logo.jpeg",
+    "scheme": "bazaar",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.bazaar.mobile"
+    },
+    "android": {
+      "package": "com.bazaar.mobile"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-notifications",
+      "expo-asset"
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "6932716d-0112-412e-b2df-9daaa4849d32"
+      }
+    }
+  }
+}
