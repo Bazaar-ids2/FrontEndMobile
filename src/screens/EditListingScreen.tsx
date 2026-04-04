@@ -71,7 +71,20 @@ export const EditListingScreen = () => {
     setForm({ ...form, [field]: value });
   };
 
+  const priceNum = parseFloat(form.price) || 0;
+  const stockNum = parseInt(form.stock, 10);
+
   const handleSave = () => {
+    if (
+      form.name.trim().length === 0 ||
+      form.category.length === 0 ||
+      priceNum <= 0 ||
+      isNaN(stockNum) ||
+      stockNum < 0 ||
+      form.images.length === 0
+    ) {
+      return;
+    }
     // TODO: enviar cambios a la API para listing.id
     router.back();
   };
@@ -83,6 +96,7 @@ export const EditListingScreen = () => {
   };
 
   const handleRemoveImage = (index: number) => {
+    if (form.images.length <= 1) return;
     setForm({ ...form, images: form.images.filter((_, i) => i !== index) });
   };
 

@@ -13,7 +13,14 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-type OrderStatus = "pending" | "shipped" | "delivered" | "cancelled";
+type OrderStatus =
+  | "pending"
+  | "shipped"
+  | "delivered"
+  | "cancelled"
+  | "payment_rejected"
+  | "refund_in_progress"
+  | "refunded";
 type OrderStatusFilter = OrderStatus;
 
 interface Order {
@@ -35,6 +42,9 @@ const STATUS_CONFIG: Record<
   shipped: { label: "Enviado", color: "#2563eb", bg: "#dbeafe" },
   delivered: { label: "Entregado", color: "#2e7820", bg: "#dcfce7" },
   cancelled: { label: "Cancelado", color: "#b91c1c", bg: "#fee2e2" },
+  payment_rejected: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
+  refund_in_progress: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
+  refunded: { label: "Reembolsado", color: "#6b7280", bg: "#f3f4f6" },
 };
 
 const FILTERS: { key: OrderStatusFilter; label: string }[] = [
@@ -42,6 +52,9 @@ const FILTERS: { key: OrderStatusFilter; label: string }[] = [
   { key: "shipped", label: "Enviadas" },
   { key: "delivered", label: "Entregadas" },
   { key: "cancelled", label: "Canceladas" },
+  { key: "payment_rejected", label: "Rechazadas" },
+  { key: "refund_in_progress", label: "Reembolsos" },
+  { key: "refunded", label: "Reembolsados" },
 ];
 
 // TODO: reemplazar con datos de la API

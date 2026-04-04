@@ -22,7 +22,11 @@ type TimelineStatus =
   | "confirmada"
   | "en_preparacion"
   | "enviada"
-  | "entregada";
+  | "entregada"
+  | "pago_rechazado"
+  | "cancelada"
+  | "reembolso_en_proceso"
+  | "reembolso_procesado";
 
 interface TimelineEntry {
   status: TimelineStatus;
@@ -39,7 +43,11 @@ const TIMELINE_CONFIG: Record<
   confirmada: { icon: "checkmark-circle-outline", activeColor: "#2e7820" },
   en_preparacion: { icon: "sync-circle", activeColor: "#c2410c" },
   enviada: { icon: "airplane-outline", activeColor: "#c2410c" },
-  entregada: { icon: "checkmark-done-circle-outline", activeColor: "#78716c" },
+  entregada: { icon: "checkmark-done-circle-outline", activeColor: "#2e7820" },
+  pago_rechazado: { icon: "close-circle-outline", activeColor: "#b91c1c" },
+  cancelada: { icon: "ban-outline", activeColor: "#b91c1c" },
+  reembolso_en_proceso: { icon: "time-outline", activeColor: "#9333ea" },
+  reembolso_procesado: { icon: "checkmark-done-outline", activeColor: "#6b7280" },
 };
 
 // TODO: reemplazar con datos de la API

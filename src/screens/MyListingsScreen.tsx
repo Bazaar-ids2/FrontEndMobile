@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
+  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -41,14 +42,39 @@ const TABS: { key: ListingStatus; label: (count: number) => string }[] = [
 export const MyListingsScreen = () => {
   const router = useRouter();
   const [selectedTab, setSelectedTab] = useState<ListingStatus>("active");
+  const [listings, setListings] = useState<Listing[]>(MOCK_LISTINGS);
 
-  const counts: Record<ListingStatus, number> = {
-    active: MOCK_LISTINGS.filter((l) => l.status === "active").length,
-    no_stock: MOCK_LISTINGS.filter((l) => l.status === "no_stock").length,
-    disabled: MOCK_LISTINGS.filter((l) => l.status === "disabled").length,
+  const handleToggleStatus = (item: Listing) => {
+    const newStatus: ListingStatus =
+      item.status === "disabled" ? "active" : "disabled";
+    const actionLabel = newStatus === "disabled" ? "deshabilitar" : "habilitar";
+
+    Alert.alert(
+      `¿${newStatus === "disabled" ? "Deshabilitar" : "Habilitar"} publicación?`,
+      `¿Estás seguro de que querés ${actionLabel} "${item.name}"?`,
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Confirmar",
+          onPress: () => {
+            setListings((prev) =>
+              prev.map((l) =>
+                l.id === item.id ? { ...l, status: newStatus } : l
+              )
+            );
+          },
+        },
+      ]
+    );
   };
 
-  const filteredListings = MOCK_LISTINGS.filter((l) => l.status === selectedTab);
+  const counts: Record<ListingStatus, number> = {
+    active: listings.filter((l) => l.status === "active").length,
+    no_stock: listings.filter((l) => l.status === "no_stock").length,
+    disabled: listings.filter((l) => l.status === "disabled").length,
+  };
+
+  const filteredListings = listings.filter((l) => l.status === selectedTab);
 
   return (
     <View style={styles.container}>
@@ -159,7 +185,26 @@ export const MyListingsScreen = () => {
                 </Text>
               </View>
 
-              <Ionicons name="chevron-forward" size={16} color="#78716c" />
+              <View style={styles.listingActions}>
+                {item.status !== "no_stock" && (
+                  <TouchableOpacity
+                    style={styles.toggleButton}
+                    onPress={() => handleToggleStatus(item)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons
+                      name={
+                        item.status === "disabled"
+                          ? "eye-outline"
+                          : "eye-off-outline"
+                      }
+                      size={20}
+                      color={item.status === "disabled" ? "#2e7820" : "#78716c"}
+                    />
+                  </TouchableOpacity>
+                )}
+                <Ionicons name="chevron-forward" size={16} color="#78716c" />
+              </View>
             </TouchableOpacity>
           );
         }}
@@ -299,6 +344,14 @@ const styles = StyleSheet.create({
   },
   stockTextDisabled: {
     color: "#2e7820",
+  },
+  listingActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  toggleButton: {
+    padding: 4,
   },
   emptyState: {
     alignItems: "center",

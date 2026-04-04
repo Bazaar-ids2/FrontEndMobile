@@ -19,6 +19,7 @@ type PasswordStrength = "none" | "low" | "medium" | "high";
 const getPasswordChecks = (password: string) => ({
   minLength: password.length >= 8,
   hasUppercase: /[A-Z]/.test(password),
+  hasLowercase: /[a-z]/.test(password),
   hasNumber: /\d/.test(password),
   hasSpecial: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password),
 });
@@ -41,26 +42,41 @@ const strengthConfig: Record<
   high: { label: "Alta", color: "#2e7820", progress: 1 },
 };
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export const RegisterScreen = () => {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [registerError, setRegisterError] = useState<string | null>(null);
 
   const strength = getStrength(password);
   const checks = getPasswordChecks(password);
+  const isEmailValid = EMAIL_REGEX.test(email.trim());
 
   const isFormValid =
     name.trim().length > 0 &&
-    email.trim().length > 0 &&
+    isEmailValid &&
     checks.minLength &&
     checks.hasUppercase &&
+    checks.hasLowercase &&
     checks.hasNumber;
 
+  const errors = {
+    name: submitted && name.trim().length === 0,
+    email: submitted && (!isEmailValid || email.trim().length === 0),
+  };
+
   const handleRegister = () => {
+    setSubmitted(true);
+    setRegisterError(null);
     if (!isFormValid) return;
     // TODO: llamar API de registro
+    // Si la API devuelve 409 (email ya existe):
+    // setRegisterError("Ya existe una cuenta con este correo electrónico");
   };
 
   return (
@@ -90,9 +106,16 @@ export const RegisterScreen = () => {
       >
         {/* Form card */}
         <View style={styles.card}>
+          {registerError && (
+            <View style={styles.errorBanner}>
+              <Ionicons name="alert-circle" size={16} color="#b91c1c" />
+              <Text style={styles.errorBannerText}>{registerError}</Text>
+            </View>
+          )}
+
           <Text style={styles.label}>Nombre completo</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, errors.name && styles.inputError]}
             placeholder="Juan García"
             placeholderTextColor="#78716c"
             value={name}
@@ -100,10 +123,13 @@ export const RegisterScreen = () => {
             autoComplete="name"
             autoCapitalize="words"
           />
+          {errors.name && (
+            <Text style={styles.fieldError}>El nombre es obligatorio</Text>
+          )}
 
           <Text style={styles.label}>Correo electrónico</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, errors.email && styles.inputError]}
             placeholder="tu@email.com"
             placeholderTextColor="#78716c"
             value={email}
@@ -112,6 +138,13 @@ export const RegisterScreen = () => {
             autoCapitalize="none"
             autoComplete="email"
           />
+          {errors.email && (
+            <Text style={styles.fieldError}>
+              {email.trim().length === 0
+                ? "El correo es obligatorio"
+                : "Ingresá un correo válido"}
+            </Text>
+          )}
 
           <Text style={styles.label}>Contraseña</Text>
           <View style={styles.passwordContainer}>
@@ -168,9 +201,10 @@ export const RegisterScreen = () => {
               <Text style={styles.checksRow}>
                 <CheckMark passed={checks.minLength} /> 8+ caracteres{"  "}
                 <CheckMark passed={checks.hasUppercase} /> Mayúscula{"  "}
-                <CheckMark passed={checks.hasNumber} /> Número
+                <CheckMark passed={checks.hasLowercase} /> Minúscula
               </Text>
               <Text style={styles.checksRowCenter}>
+                <CheckMark passed={checks.hasNumber} /> Número{"  "}
                 <CheckMark passed={checks.hasSpecial} /> Símbolo especial
               </Text>
             </View>
@@ -325,6 +359,29 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: "#78716c",
     textAlign: "center",
+  },
+  inputError: {
+    borderColor: "#c2410c",
+  },
+  fieldError: {
+    color: "#c2410c",
+    fontSize: 11,
+    marginTop: 4,
+  },
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#fee2e2",
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 10,
+  },
+  errorBannerText: {
+    color: "#b91c1c",
+    fontSize: 13,
+    fontWeight: "500",
+    flex: 1,
   },
   submitButton: {
     backgroundColor: "#c2410c",
