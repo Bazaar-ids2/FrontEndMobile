@@ -9,6 +9,7 @@ import {
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 
 // TODO: reemplazar con datos de la API
@@ -61,8 +62,9 @@ export const HomeScreen = () => {
       <StatusBar style="light" backgroundColor="#c2410c" />
 
       {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
+      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
+        <View style={styles.header}>
+          <View style={styles.headerTop}>
           {isAuthenticated ? (
             <TouchableOpacity
               style={styles.avatarButton}
@@ -92,7 +94,7 @@ export const HomeScreen = () => {
           </TouchableOpacity>
           
           {isAuthenticated ? (
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push("/notifications")}>
               <Ionicons name="notifications-outline" size={22} color="#ffffff" />
             </TouchableOpacity>
           ) : (
@@ -106,7 +108,8 @@ export const HomeScreen = () => {
         </View>
 
         {/* Search bar */}
-      </View>
+        </View>
+      </SafeAreaView>
 
       <ScrollView
         style={styles.scroll}
@@ -139,6 +142,7 @@ export const HomeScreen = () => {
 
         {isAuthenticated ? (
           <View style={styles.recommendedSection}>
+            <Text style={styles.recommendedTitle}>Recomendados para vos</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -216,9 +220,12 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
     backgroundColor: "#c2410c",
   },
+  topSafeArea: {
+    backgroundColor: "#c2410c",
+  },
   header: {
     backgroundColor: "#c2410c",
-    paddingTop: 50,
+    paddingTop: 8,
     paddingBottom: 16,
     paddingHorizontal: 16,
     gap: 12,
@@ -298,6 +305,12 @@ const styles = StyleSheet.create({
   recommendedSection: {
     marginTop: 16,
     paddingLeft: 16,
+  },
+  recommendedTitle: {
+    color: "#1c1917",
+    fontSize: 15,
+    fontWeight: "700",
+    marginBottom: 12,
   },
   recommendedRow: {
     gap: 12,

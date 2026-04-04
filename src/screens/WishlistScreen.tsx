@@ -30,10 +30,12 @@ export const WishlistScreen = () => {
   const router = useRouter();
 
   const renderItem = ({ item }: { item: WishlistItem }) => (
-    <View style={styles.card}>
+    <View style={[styles.card, !item.inStock && styles.cardUnavailable]}>
       <View style={styles.cardContent}>
         {/* Image */}
-        <View style={styles.itemImage}>
+        <View
+          style={[styles.itemImage, !item.inStock && styles.itemImageUnavailable]}
+        >
           <Ionicons name="image-outline" size={28} color="#d6d3d1" />
         </View>
 
@@ -129,6 +131,13 @@ export const WishlistScreen = () => {
             <Text style={styles.emptyText}>
               No tenés productos guardados
             </Text>
+            <TouchableOpacity
+              style={styles.exploreButton}
+              activeOpacity={0.8}
+              onPress={() => router.push("/(tabs)")}
+            >
+              <Text style={styles.exploreButtonText}>Explorá productos</Text>
+            </TouchableOpacity>
           </View>
         }
       />
@@ -246,6 +255,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "500",
   },
+  cardUnavailable: {
+    opacity: 0.6,
+  },
+  itemImageUnavailable: {
+    opacity: 0.5,
+  },
   heartButton: {
     paddingTop: 2,
   },
@@ -257,5 +272,17 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#78716c",
     fontSize: 14,
+  },
+  exploreButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 6,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    marginTop: 8,
+  },
+  exploreButtonText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "700",
   },
 });

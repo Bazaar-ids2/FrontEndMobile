@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
+  Modal,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -41,14 +42,56 @@ const TABS: { key: ListingStatus; label: (count: number) => string }[] = [
 export const MyListingsScreen = () => {
   const router = useRouter();
   const [selectedTab, setSelectedTab] = useState<ListingStatus>("active");
+  const [listings, setListings] = useState<Listing[]>(MOCK_LISTINGS);
+  const [showToggleModal, setShowToggleModal] = useState(false);
+  const [pendingToggle, setPendingToggle] = useState<{
+    listingId: string;
+    listingName: string;
+    newStatus: ListingStatus;
+  } | null>(null);
 
-  const counts: Record<ListingStatus, number> = {
-    active: MOCK_LISTINGS.filter((l) => l.status === "active").length,
-    no_stock: MOCK_LISTINGS.filter((l) => l.status === "no_stock").length,
-    disabled: MOCK_LISTINGS.filter((l) => l.status === "disabled").length,
+  const getDisplayStatus = (listing: Listing): ListingStatus => {
+    if (listing.stock === 0) return "no_stock";
+    return listing.status === "disabled" ? "disabled" : "active";
   };
 
-  const filteredListings = MOCK_LISTINGS.filter((l) => l.status === selectedTab);
+  const handleToggleStatus = (item: Listing) => {
+    const newStatus: ListingStatus =
+      item.status === "disabled" ? "active" : "disabled";
+    setPendingToggle({
+      listingId: item.id,
+      listingName: item.name,
+      newStatus,
+    });
+    setShowToggleModal(true);
+  };
+
+  const closeToggleModal = () => {
+    setShowToggleModal(false);
+    setPendingToggle(null);
+  };
+
+  const confirmToggleStatus = () => {
+    if (!pendingToggle) return;
+
+    setListings((prev) =>
+      prev.map((l) =>
+        l.id === pendingToggle.listingId
+          ? { ...l, status: pendingToggle.newStatus }
+          : l
+      )
+    );
+
+    closeToggleModal();
+  };
+
+  const counts: Record<ListingStatus, number> = {
+    active: listings.filter((l) => getDisplayStatus(l) === "active").length,
+    no_stock: listings.filter((l) => getDisplayStatus(l) === "no_stock").length,
+    disabled: listings.filter((l) => getDisplayStatus(l) === "disabled").length,
+  };
+
+  const filteredListings = listings.filter((l) => getDisplayStatus(l) === selectedTab);
 
   return (
     <View style={styles.container}>
@@ -64,7 +107,7 @@ export const MyListingsScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Mis Publicaciones</Text>
-          <TouchableOpacity style={styles.headerBell}>
+          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
             <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
             <View style={styles.bellBadge}>
               <Text style={styles.bellBadgeText}>3</Text>
@@ -105,9 +148,11 @@ export const MyListingsScreen = () => {
         }
         ItemSeparatorComponent={() => <View style={styles.divider} />}
         renderItem={({ item }) => {
+          const displayStatus = getDisplayStatus(item);
           const isLowStock = item.stock > 0 && item.stock <= LOW_STOCK_THRESHOLD;
           const isNoStock = item.stock === 0;
-          const isDisabled = item.status === "disabled";
+          const isDisabled = displayStatus === "disabled";
+          const isEnabled = item.status !== "disabled";
 
           return (
             <TouchableOpacity
@@ -159,11 +204,68 @@ export const MyListingsScreen = () => {
                 </Text>
               </View>
 
-              <Ionicons name="chevron-forward" size={16} color="#78716c" />
+              <View style={styles.listingActions}>
+                <TouchableOpacity
+                  style={[
+                    styles.toggleSwitch,
+                    isEnabled && styles.toggleSwitchOn,
+                  ]}
+                  onPress={() => handleToggleStatus(item)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  activeOpacity={0.8}
+                >
+                  <View
+                    style={[
+                      styles.toggleThumb,
+                      isEnabled && styles.toggleThumbOn,
+                    ]}
+                  />
+                </TouchableOpacity>
+              </View>
             </TouchableOpacity>
           );
         }}
       />
+
+      <Modal
+        visible={showToggleModal}
+        transparent
+        animationType="fade"
+        onRequestClose={closeToggleModal}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>
+              {pendingToggle?.newStatus === "disabled"
+                ? "¿Deshabilitar publicación?"
+                : "¿Habilitar publicación?"}
+            </Text>
+            <Text style={styles.modalSubtitle}>
+              {pendingToggle
+                ? `¿Estás seguro de que querés ${pendingToggle.newStatus === "disabled" ? "deshabilitar" : "habilitar"} "${pendingToggle.listingName}"?`
+                : ""}
+            </Text>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalSecondaryButton}
+                activeOpacity={0.8}
+                onPress={closeToggleModal}
+              >
+                <Text style={styles.modalSecondaryButtonText}>Cancelar</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.modalPrimaryButton}
+                activeOpacity={0.8}
+                onPress={confirmToggleStatus}
+              >
+                <Text style={styles.modalPrimaryButtonText}>Confirmar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -171,18 +273,19 @@ export const MyListingsScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: "#fef3c7",
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
   },
   header: {
     backgroundColor: "#c2410c",
-    height: 34,
+    paddingTop: 12,
+    paddingBottom: 10,
+    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 10,
   },
   headerBack: {
     width: 22,
@@ -247,14 +350,18 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   divider: {
-    height: 1,
-    backgroundColor: "#d9d9d9",
+    height: 10,
   },
   listingRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
     gap: 12,
+    backgroundColor: "#ffffff",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
   },
   listingImage: {
     width: 72,
@@ -300,6 +407,35 @@ const styles = StyleSheet.create({
   stockTextDisabled: {
     color: "#2e7820",
   },
+  listingActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  toggleSwitch: {
+    width: 40,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "#d6d3d1",
+    paddingHorizontal: 3,
+    justifyContent: "center",
+  },
+  toggleSwitchOn: {
+    backgroundColor: "#c2410c",
+  },
+  toggleThumb: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#a8a29e",
+    alignSelf: "flex-start",
+  },
+  toggleThumbOn: {
+    alignSelf: "flex-end",
+    backgroundColor: "#fef3c7",
+  },
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
@@ -309,5 +445,64 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#78716c",
     fontSize: 14,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.35)",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  modalCard: {
+    backgroundColor: "#f5ebc1",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#e6d6a8",
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+  },
+  modalTitle: {
+    color: "#1c1917",
+    fontSize: 20,
+    fontWeight: "700",
+    lineHeight: 28,
+  },
+  modalSubtitle: {
+    color: "#57534e",
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 16,
+  },
+  modalSecondaryButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#f5ebc1",
+  },
+  modalSecondaryButtonText: {
+    color: "#1c1917",
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  modalPrimaryButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    backgroundColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalPrimaryButtonText: {
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "700",
   },
 });

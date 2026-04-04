@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   View,
   Text,
@@ -17,14 +17,43 @@ export const ForgotPasswordScreen = () => {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const isValidEmail = email.trim().length > 0 && email.includes("@");
 
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, []);
+
+  const startCooldown = useCallback(() => {
+    setCooldown(60);
+    timerRef.current = setInterval(() => {
+      setCooldown((prev) => {
+        if (prev <= 1) {
+          if (timerRef.current) clearInterval(timerRef.current);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  }, []);
+
   const handleSend = () => {
-    if (!isValidEmail) return;
+    if (!isValidEmail || cooldown > 0) return;
     // TODO: llamar API de recupero de contraseña
     // El TP pide respuesta generica (no revelar si el email existe)
     setSent(true);
+    startCooldown();
+  };
+
+  const handleResend = () => {
+    if (cooldown > 0) return;
+    // TODO: reenviar enlace
+    startCooldown();
   };
 
   return (
@@ -89,6 +118,21 @@ export const ForgotPasswordScreen = () => {
             <Text style={styles.sentText}>
               ¡Listo! Revisá tu correo para cambiar tu contraseña
             </Text>
+            <TouchableOpacity
+              style={[
+                styles.resendButton,
+                cooldown > 0 && styles.resendButtonDisabled,
+              ]}
+              activeOpacity={0.8}
+              onPress={handleResend}
+              disabled={cooldown > 0}
+            >
+              <Text style={styles.resendButtonText}>
+                {cooldown > 0
+                  ? `Reenviar en ${cooldown}s`
+                  : "Reenviar enlace"}
+              </Text>
+            </TouchableOpacity>
           </View>
         )}
 
@@ -204,6 +248,22 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     textAlign: "center",
     lineHeight: 20,
+  },
+  resendButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 6,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 16,
+  },
+  resendButtonDisabled: {
+    opacity: 0.5,
+  },
+  resendButtonText: {
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "600",
   },
   backLink: {
     color: "#c2410c",

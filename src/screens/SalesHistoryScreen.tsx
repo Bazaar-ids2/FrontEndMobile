@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
+  ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -12,11 +13,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type OrderStatus =
+  | "pending"
   | "confirmed"
-  | "preparing"
   | "shipped"
   | "delivered"
-  | "cancelled";
+  | "cancelled"
+  | "payment_rejected"
+  | "refund_in_progress"
+  | "refunded";
 
 interface SaleOrder {
   id: string;
@@ -30,28 +34,33 @@ const ORDER_STATUS_CONFIG: Record<
   OrderStatus,
   { label: string; color: string; bg: string }
 > = {
-  confirmed: { label: "Confirmada", color: "#2e7820", bg: "#dcfce7" },
-  preparing: { label: "En preparación", color: "#92400e", bg: "#fef3c7" },
-  shipped: { label: "Enviada", color: "#d97706", bg: "#fff7ed" },
+  pending: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
+  confirmed: { label: "Confirmada", color: "#2e7820", bg: "#d9f99d" },
+  shipped: { label: "Enviada", color: "#2563eb", bg: "#dbeafe" },
   delivered: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
   cancelled: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
+  payment_rejected: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
+  refund_in_progress: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
+  refunded: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
 };
 
-type FilterOption = "all" | OrderStatus;
+type OrderStatusFilter = OrderStatus;
 
-const FILTER_OPTIONS: { value: FilterOption; label: string }[] = [
-  { value: "all", label: "Filtrar estado" },
-  { value: "confirmed", label: "Confirmada" },
-  { value: "preparing", label: "En preparación" },
-  { value: "shipped", label: "Enviada" },
-  { value: "delivered", label: "Entregada" },
-  { value: "cancelled", label: "Cancelada" },
+const FILTERS: { key: OrderStatusFilter; label: string }[] = [
+  { key: "pending", label: "Pendientes" },
+  { key: "confirmed", label: "Confirmadas" },
+  { key: "shipped", label: "Enviadas" },
+  { key: "delivered", label: "Entregadas" },
+  { key: "cancelled", label: "Canceladas" },
+  { key: "payment_rejected", label: "Pago rechazado" },
+  { key: "refund_in_progress", label: "Reembolsando" },
+  { key: "refunded", label: "Reembolsadas" },
 ];
 
 // TODO: reemplazar con datos de la API
 const MOCK_ORDERS: SaleOrder[] = [
   { id: "1", orderNumber: "FGA-2547", date: "Ayer", status: "confirmed", total: 151412 },
-  { id: "2", orderNumber: "HTQ-7216", date: "Ayer", status: "preparing", total: 623156 },
+  { id: "2", orderNumber: "HTQ-7216", date: "Ayer", status: "pending", total: 623156 },
   { id: "3", orderNumber: "JOA-8219", date: "30/03/2026", status: "shipped", total: 59847 },
   { id: "4", orderNumber: "CAV-2484", date: "30/03/2026", status: "delivered", total: 113953 },
   { id: "5", orderNumber: "CPA-7864", date: "30/03/2026", status: "delivered", total: 231582 },
@@ -59,44 +68,37 @@ const MOCK_ORDERS: SaleOrder[] = [
 
 export const SalesHistoryScreen = () => {
   const router = useRouter();
-  const [filter, setFilter] = useState<FilterOption>("all");
-  const [showDropdown, setShowDropdown] = useState(false);
+  const [selectedFilter, setSelectedFilter] = useState<OrderStatusFilter | null>(
+    null
+  );
 
-  const filteredOrders =
-    filter === "all"
-      ? MOCK_ORDERS
-      : MOCK_ORDERS.filter((o) => o.status === filter);
+  const filteredOrders = MOCK_ORDERS.filter((o) =>
+    selectedFilter ? o.status === selectedFilter : true
+  );
 
-  const currentFilterLabel =
-    FILTER_OPTIONS.find((f) => f.value === filter)?.label ?? "Filtrar estado";
-
-  const renderOrder = ({ item, index }: { item: SaleOrder; index: number }) => {
+  const renderOrder = ({ item }: { item: SaleOrder }) => {
     const conf = ORDER_STATUS_CONFIG[item.status];
     return (
-      <View>
-        <TouchableOpacity
-          style={styles.orderRow}
-          activeOpacity={0.7}
-          onPress={() => router.push(`/sale-detail/${item.id}`)}
-        >
-          <View style={styles.orderMain}>
-            <View style={styles.orderTopLine}>
-              <Text style={styles.orderNumber}>Orden #{item.orderNumber}</Text>
-              <View style={[styles.statusBadge, { backgroundColor: conf.bg }]}>
-                <Text style={[styles.statusText, { color: conf.color }]}>
-                  {conf.label}
-                </Text>
-              </View>
-            </View>
-            <Text style={styles.orderDate}>{item.date}</Text>
-            <Text style={styles.orderTotal}>
-              ${item.total.toLocaleString("es-AR")}
+      <TouchableOpacity
+        style={styles.orderCard}
+        activeOpacity={0.7}
+        onPress={() => router.push(`/sale-detail/${item.id}`)}
+      >
+        <View style={styles.orderTopRow}>
+          <Text style={styles.orderNumber}>Orden #{item.orderNumber}</Text>
+          <View style={[styles.statusBadge, { backgroundColor: conf.bg }]}> 
+            <Text style={[styles.statusText, { color: conf.color }]}> 
+              {conf.label}
             </Text>
           </View>
-          <Ionicons name="chevron-forward" size={16} color="#78716c" />
-        </TouchableOpacity>
-        {index < filteredOrders.length - 1 && <View style={styles.divider} />}
-      </View>
+        </View>
+
+        <Text style={styles.orderDate}>{item.date}</Text>
+
+        <View style={styles.orderBottomRow}>
+          <Text style={styles.orderTotal}>${item.total.toLocaleString("es-AR")}</Text>
+        </View>
+      </TouchableOpacity>
     );
   };
 
@@ -114,7 +116,7 @@ export const SalesHistoryScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Historial de ventas</Text>
-          <TouchableOpacity style={styles.headerBell}>
+          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
             <Ionicons
               name="notifications-outline"
               size={22}
@@ -128,58 +130,36 @@ export const SalesHistoryScreen = () => {
       </SafeAreaView>
 
       <View style={styles.content}>
-        {/* Filter dropdown */}
-        <View style={styles.filterContainer}>
-          <TouchableOpacity
-            style={styles.filterButton}
-            activeOpacity={0.7}
-            onPress={() => setShowDropdown(!showDropdown)}
+        {/* Filters */}
+        <View style={styles.filtersContainer}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filtersRow}
           >
-            <Text
-              style={[
-                styles.filterText,
-                filter !== "all" && styles.filterTextActive,
-              ]}
-            >
-              {currentFilterLabel}
-            </Text>
-            <Ionicons
-              name={showDropdown ? "chevron-up" : "chevron-down"}
-              size={16}
-              color="#78716c"
-            />
-          </TouchableOpacity>
-
-          {showDropdown && (
-            <View style={styles.dropdown}>
-              {FILTER_OPTIONS.map((option) => (
-                <TouchableOpacity
-                  key={option.value}
+            {FILTERS.map((f) => (
+              <TouchableOpacity
+                key={f.key}
+                style={[
+                  styles.filterChip,
+                  selectedFilter === f.key && styles.filterChipActive,
+                ]}
+                onPress={() =>
+                  setSelectedFilter((prev) => (prev === f.key ? null : f.key))
+                }
+              >
+                <Text
                   style={[
-                    styles.dropdownItem,
-                    filter === option.value && styles.dropdownItemActive,
+                    styles.filterChipText,
+                    selectedFilter === f.key && styles.filterChipTextActive,
                   ]}
-                  onPress={() => {
-                    setFilter(option.value);
-                    setShowDropdown(false);
-                  }}
                 >
-                  <Text
-                    style={[
-                      styles.dropdownText,
-                      filter === option.value && styles.dropdownTextActive,
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
+                  {f.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
         </View>
-
-        {/* Section title */}
-        <Text style={styles.sectionTitle}>Historial de ventas</Text>
 
         {/* Orders list */}
         <FlatList
@@ -203,7 +183,7 @@ export const SalesHistoryScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: "#fef3c7",
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
@@ -250,62 +230,38 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingHorizontal: 14,
   },
-  filterContainer: {
-    marginTop: 16,
-    marginBottom: 16,
-    zIndex: 10,
-  },
-  filterButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderWidth: 1,
-    borderColor: "#d6d3d1",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: "#ffffff",
-  },
-  filterText: {
-    color: "#78716c",
-    fontSize: 13,
-    fontWeight: "400",
-  },
-  filterTextActive: {
-    color: "#1c1917",
-    fontWeight: "500",
-  },
-  dropdown: {
-    position: "absolute",
-    top: 44,
-    left: 0,
-    right: 0,
-    backgroundColor: "#ffffff",
-    borderWidth: 1,
-    borderColor: "#d6d3d1",
-    borderRadius: 8,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 4,
-  },
-  dropdownItem: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  dropdownItemActive: {
+  filtersContainer: {
     backgroundColor: "#fef3c7",
+    paddingTop: 10,
+    paddingBottom: 8,
+    paddingLeft: 10,
   },
-  dropdownText: {
-    color: "#1c1917",
-    fontSize: 13,
+  filtersRow: {
+    flexGrow: 1,
+    justifyContent: "center",
+    gap: 8,
+    paddingRight: 16,
   },
-  dropdownTextActive: {
-    color: "#c2410c",
-    fontWeight: "500",
+  filterChip: {
+    backgroundColor: "#ffffff",
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+  },
+  filterChipActive: {
+    backgroundColor: "#c2410c",
+    borderColor: "#c2410c",
+  },
+  filterChipText: {
+    color: "#868686",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  filterChipTextActive: {
+    color: "#ffffff",
   },
   sectionTitle: {
     color: "#1c1917",
@@ -314,31 +270,34 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   listContent: {
+    paddingHorizontal: 14,
     paddingBottom: 20,
-  },
-  orderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
+    paddingTop: 10,
     gap: 8,
   },
-  orderMain: {
-    flex: 1,
-    gap: 2,
+  orderCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    paddingHorizontal: 10,
+    paddingVertical: 9,
   },
-  orderTopLine: {
+  orderTopRow: {
     flexDirection: "row",
-    alignItems: "center",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     gap: 8,
   },
   orderNumber: {
     color: "#1c1917",
-    fontSize: 13,
-    fontWeight: "500",
+    fontSize: 12,
+    fontWeight: "600",
+    flex: 1,
   },
   statusBadge: {
     borderRadius: 10,
-    paddingHorizontal: 8,
+    paddingHorizontal: 7,
     paddingVertical: 2,
   },
   statusText: {
@@ -348,17 +307,18 @@ const styles = StyleSheet.create({
   orderDate: {
     color: "#78716c",
     fontSize: 11,
-    marginTop: 1,
+    marginTop: 3,
+  },
+  orderBottomRow: {
+    marginTop: 4,
+    flexDirection: "row",
+    justifyContent: "flex-start",
+    alignItems: "center",
   },
   orderTotal: {
     color: "#1c1917",
-    fontSize: 14,
-    fontWeight: "600",
-    marginTop: 2,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: "#e7e5e4",
+    fontSize: 13,
+    fontWeight: "700",
   },
   emptyState: {
     alignItems: "center",

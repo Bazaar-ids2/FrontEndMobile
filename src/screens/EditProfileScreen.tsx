@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -25,8 +25,16 @@ export const EditProfileScreen = () => {
   const router = useRouter();
   const [name, setName] = useState(MOCK_PROFILE.name);
   const [description, setDescription] = useState(MOCK_PROFILE.description);
+  const [showNameError, setShowNameError] = useState(false);
+
+  const isNameValid = useMemo(() => name.trim().length > 0, [name]);
 
   const handleSave = () => {
+    if (!isNameValid) {
+      setShowNameError(true);
+      return;
+    }
+    setShowNameError(false);
     // TODO: guardar cambios via API
     router.back();
   };
@@ -75,12 +83,21 @@ export const EditProfileScreen = () => {
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel}>Nombre</Text>
           <TextInput
-            style={styles.textInput}
+            style={[
+              styles.textInput,
+              showNameError && !isNameValid && styles.textInputError,
+            ]}
             value={name}
-            onChangeText={setName}
+            onChangeText={(t) => {
+              setName(t);
+              if (showNameError && t.trim().length > 0) setShowNameError(false);
+            }}
             placeholder="Tu nombre"
             placeholderTextColor="#a8a29e"
           />
+          {showNameError && !isNameValid && (
+            <Text style={styles.fieldError}>El nombre no puede estar vacío</Text>
+          )}
         </View>
 
         {/* Description */}
@@ -186,6 +203,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     marginBottom: 8,
+  },
+  textInputError: {
+    borderColor: "#c2410c",
+  },
+  fieldError: {
+    color: "#c2410c",
+    fontSize: 12,
+    marginTop: 4,
   },
   textInput: {
     borderWidth: 1,

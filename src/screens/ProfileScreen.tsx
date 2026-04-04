@@ -56,7 +56,7 @@ export const ProfileScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Mi perfil</Text>
-          <TouchableOpacity style={styles.headerBell}>
+          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
             <Ionicons
               name="notifications-outline"
               size={22}
@@ -137,6 +137,18 @@ export const ProfileScreen = () => {
             <Text style={styles.verTodoText}>Ver todo</Text>
           </TouchableOpacity>
         </View>
+
+        <View style={styles.dividerFull} />
+
+        {/* Mi Wishlist */}
+        <TouchableOpacity
+          style={styles.menuItem}
+          activeOpacity={0.7}
+          onPress={() => router.push("/wishlist")}
+        >
+          <Ionicons name="heart-outline" size={22} color="#1c1917" />
+          <Text style={styles.menuItemText}>Mi Wishlist</Text>
+        </TouchableOpacity>
 
         <View style={styles.dividerFull} />
 

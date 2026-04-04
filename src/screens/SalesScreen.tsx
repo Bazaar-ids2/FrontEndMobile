@@ -66,7 +66,7 @@ export const SalesScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Mis ventas</Text>
-          <TouchableOpacity style={styles.headerBell}>
+          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
             <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
             <View style={styles.bellBadge}>
               <Text style={styles.bellBadgeText}>3</Text>
@@ -135,7 +135,7 @@ export const SalesScreen = () => {
                 <TouchableOpacity
                   style={styles.listingRow}
                   activeOpacity={0.7}
-                  onPress={() => router.push(`/product/${listing.id}`)}
+                  onPress={() => router.push(`/listing-detail/${listing.id}`)}
                 >
                   <View style={styles.listingImage}>
                     <Ionicons name="image-outline" size={32} color="#d6d3d1" />

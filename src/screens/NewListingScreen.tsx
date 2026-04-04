@@ -62,7 +62,7 @@ export const NewListingScreen = () => {
     name: submitted && form.name.trim().length === 0,
     category: submitted && form.category.length === 0,
     price: submitted && priceNum <= 0,
-    stock: submitted && stockNum <= 0,
+    stock: submitted && (form.stock.trim().length === 0 || stockNum < 0),
     description: submitted && form.description.trim().length === 0,
     images: submitted && form.images.length === 0,
   };
@@ -71,7 +71,8 @@ export const NewListingScreen = () => {
     form.name.trim().length > 0 &&
     form.category.length > 0 &&
     priceNum > 0 &&
-    stockNum > 0 &&
+    form.stock.trim().length > 0 &&
+    stockNum >= 0 &&
     form.description.trim().length > 0;
 
   const handlePublish = () => {

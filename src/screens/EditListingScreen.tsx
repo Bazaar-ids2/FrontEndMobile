@@ -55,15 +55,15 @@ export const EditListingScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   // TODO: fetch listing data by id from API
-  const listingId = id ?? MOCK_LISTING.id;
+  const listing = { ...MOCK_LISTING, id: id ?? MOCK_LISTING.id };
 
   const [form, setForm] = useState<ListingForm>({
-    name: MOCK_LISTING.name,
-    category: MOCK_LISTING.category,
-    price: MOCK_LISTING.price,
-    stock: MOCK_LISTING.stock,
-    description: MOCK_LISTING.description,
-    images: MOCK_LISTING.images,
+    name: listing.name,
+    category: listing.category,
+    price: listing.price,
+    stock: listing.stock,
+    description: listing.description,
+    images: listing.images,
   });
   const [showCategories, setShowCategories] = useState(false);
 
@@ -71,9 +71,21 @@ export const EditListingScreen = () => {
     setForm({ ...form, [field]: value });
   };
 
+  const priceNum = parseFloat(form.price) || 0;
+  const stockNum = parseInt(form.stock, 10);
+
   const handleSave = () => {
-    // TODO: enviar cambios a la API para listing ${listingId}
-    void listingId;
+    if (
+      form.name.trim().length === 0 ||
+      form.category.length === 0 ||
+      priceNum <= 0 ||
+      isNaN(stockNum) ||
+      stockNum < 0 ||
+      form.images.length === 0
+    ) {
+      return;
+    }
+    // TODO: enviar cambios a la API para listing.id
     router.back();
   };
 
@@ -84,6 +96,7 @@ export const EditListingScreen = () => {
   };
 
   const handleRemoveImage = (index: number) => {
+    if (form.images.length <= 1) return;
     setForm({ ...form, images: form.images.filter((_, i) => i !== index) });
   };
 

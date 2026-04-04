@@ -52,13 +52,17 @@ export const CartScreen = () => {
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
-  const totalPrice = items.reduce(
+  const availableItems = items.filter((item) => item.stock > 0);
+  const hasUnavailable = items.some((item) => item.stock === 0);
+  const totalItems = availableItems.reduce((sum, item) => sum + item.quantity, 0);
+  const totalPrice = availableItems.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
   );
 
   const handleCheckout = () => {
+    if (hasUnavailable) return;
+    if (availableItems.length === 0) return;
     router.push("/checkout");
   };
 
@@ -73,7 +77,7 @@ export const CartScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Mi carrito ({totalItems})</Text>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push("/notifications")}>
             <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
           </TouchableOpacity>
         </View>
@@ -98,80 +102,105 @@ export const CartScreen = () => {
         >
           {/* Items */}
           <View style={styles.itemsList}>
-            {items.map((item, index) => (
-              <View
-                key={item.id}
-                style={[
-                  styles.itemRow,
-                  index < items.length - 1 && styles.itemRowBorder,
-                ]}
-              >
-                {/* Imagen */}
-                <View style={styles.itemImage}>
-                  {item.image ? (
-                    <Image
-                      source={{ uri: item.image }}
-                      style={styles.itemImageInner}
-                    />
-                  ) : (
-                    <Ionicons name="image-outline" size={28} color="#d6d3d1" />
-                  )}
-                </View>
+            {items.map((item, index) => {
+              const isUnavailable = item.stock === 0;
+              return (
+                <View
+                  key={item.id}
+                  style={[
+                    styles.itemRow,
+                    index < items.length - 1 && styles.itemRowBorder,
+                    isUnavailable && styles.itemRowUnavailable,
+                  ]}
+                >
+                  {/* Imagen */}
+                  <View
+                    style={[
+                      styles.itemImage,
+                      isUnavailable && styles.itemImageUnavailable,
+                    ]}
+                  >
+                    {item.image ? (
+                      <Image
+                        source={{ uri: item.image }}
+                        style={styles.itemImageInner}
+                      />
+                    ) : (
+                      <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                    )}
+                  </View>
 
-                {/* Info */}
-                <View style={styles.itemInfo}>
-                  <Text style={styles.itemName} numberOfLines={1}>
-                    {item.name}
-                  </Text>
-                  <Text style={styles.itemPrice}>
-                    ${item.price.toLocaleString("es-AR")}
-                  </Text>
+                  {/* Info */}
+                  <View style={styles.itemInfo}>
+                    <Text
+                      style={[
+                        styles.itemName,
+                        isUnavailable && styles.itemNameUnavailable,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {item.name}
+                    </Text>
+                    {isUnavailable ? (
+                      <Text style={styles.unavailableText}>No disponible</Text>
+                    ) : (
+                      <Text style={styles.itemPrice}>
+                        ${item.price.toLocaleString("es-AR")}
+                      </Text>
+                    )}
 
-                  {/* Quantity + Delete row */}
-                  <View style={styles.itemActions}>
-                    <View style={styles.quantitySelector}>
-                      <TouchableOpacity
-                        onPress={() => updateQuantity(item.id, -1)}
-                        disabled={item.quantity <= 1}
-                      >
+                    {/* Quantity + Delete row */}
+                    <View style={styles.itemActions}>
+                      {!isUnavailable ? (
+                        <View style={styles.quantitySelector}>
+                          <TouchableOpacity
+                            onPress={() => updateQuantity(item.id, -1)}
+                            disabled={item.quantity <= 1}
+                          >
+                            <Ionicons
+                              name="remove-outline"
+                              size={14}
+                              color={item.quantity <= 1 ? "#d6d3d1" : "#1c1917"}
+                            />
+                          </TouchableOpacity>
+
+                          <View style={styles.quantityDivider}>
+                            <Text style={styles.quantityText}>
+                              {item.quantity}
+                            </Text>
+                          </View>
+
+                          <TouchableOpacity
+                            onPress={() => updateQuantity(item.id, 1)}
+                            disabled={item.quantity >= item.stock}
+                          >
+                            <Ionicons
+                              name="add-outline"
+                              size={14}
+                              color={
+                                item.quantity >= item.stock
+                                  ? "#d6d3d1"
+                                  : "#1c1917"
+                              }
+                            />
+                          </TouchableOpacity>
+                        </View>
+                      ) : (
+                        <View />
+                      )}
+
+                      <TouchableOpacity onPress={() => removeItem(item.id)}>
                         <Ionicons
-                          name="remove-outline"
-                          size={14}
-                          color={item.quantity <= 1 ? "#d6d3d1" : "#1c1917"}
-                        />
-                      </TouchableOpacity>
-
-                      <View style={styles.quantityDivider}>
-                        <Text style={styles.quantityText}>
-                          {item.quantity}
-                        </Text>
-                      </View>
-
-                      <TouchableOpacity
-                        onPress={() => updateQuantity(item.id, 1)}
-                        disabled={item.quantity >= item.stock}
-                      >
-                        <Ionicons
-                          name="add-outline"
-                          size={14}
-                          color={
-                            item.quantity >= item.stock ? "#d6d3d1" : "#1c1917"
-                          }
+                          name="trash-outline"
+                          size={20}
+                          color="#78716c"
                         />
                       </TouchableOpacity>
                     </View>
-
-                    <TouchableOpacity onPress={() => removeItem(item.id)}>
-                      <Ionicons
-                        name="trash-outline"
-                        size={20}
-                        color="#78716c"
-                      />
-                    </TouchableOpacity>
                   </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
 
           {/* Divider */}
@@ -199,10 +228,20 @@ export const CartScreen = () => {
 
             <View style={styles.summaryDivider} />
 
+            {hasUnavailable && (
+              <Text style={styles.unavailableWarning}>
+                Eliminá los productos no disponibles para continuar
+              </Text>
+            )}
+
             <TouchableOpacity
-              style={styles.checkoutButton}
+              style={[
+                styles.checkoutButton,
+                hasUnavailable && styles.checkoutButtonDisabled,
+              ]}
               activeOpacity={0.8}
               onPress={handleCheckout}
+              disabled={hasUnavailable}
             >
               <Text style={styles.checkoutButtonText}>Continuar compra</Text>
             </TouchableOpacity>
@@ -386,6 +425,30 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: "#e7e5e4",
     marginTop: 7,
+  },
+  itemRowUnavailable: {
+    opacity: 0.5,
+  },
+  itemImageUnavailable: {
+    opacity: 0.5,
+  },
+  itemNameUnavailable: {
+    color: "#a8a29e",
+  },
+  unavailableText: {
+    color: "#b91c1c",
+    fontSize: 13,
+    fontWeight: "600",
+    marginTop: 2,
+  },
+  unavailableWarning: {
+    color: "#b91c1c",
+    fontSize: 12,
+    textAlign: "center",
+    marginTop: 8,
+  },
+  checkoutButtonDisabled: {
+    opacity: 0.5,
   },
   checkoutButton: {
     backgroundColor: "#c2410c",

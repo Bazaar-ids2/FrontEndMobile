@@ -21,6 +21,7 @@ export const LoginScreen = () => {
   const { login } = useAuth();
   const [email, setEmail] = useState("demo@bazaar.app");
   const [password, setPassword] = useState("123456");
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   const isProtectedRedirect = useMemo(() => {
     if (Array.isArray(fromProtected)) {
@@ -44,8 +45,14 @@ export const LoginScreen = () => {
   }, [isProtectedRedirect, router]);
 
   const handleLogin = async () => {
-    await login(email.trim() || "demo@bazaar.app", password);
-    router.replace("/(tabs)");
+    setLoginError(null);
+    try {
+      await login(email.trim() || "demo@bazaar.app", password);
+      router.replace("/(tabs)");
+    } catch {
+      // Error genérico: no revelar qué campo es incorrecto
+      setLoginError("Credenciales inválidas. Verificá tu correo y contraseña.");
+    }
   };
 
   const handleBackPress = () => {
@@ -98,6 +105,13 @@ export const LoginScreen = () => {
       >
         {/* Card del formulario */}
         <View style={styles.card}>
+          {loginError && (
+            <View style={styles.errorBanner}>
+              <Ionicons name="alert-circle" size={16} color="#b91c1c" />
+              <Text style={styles.errorBannerText}>{loginError}</Text>
+            </View>
+          )}
+
           <Text style={styles.label}>Correo electrónico</Text>
           <TextInput
             style={styles.input}
@@ -228,6 +242,21 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: "#1c1917",
     marginBottom: 14,
+  },
+  errorBanner: {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 8,
+    backgroundColor: "#fee2e2",
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 14,
+  },
+  errorBannerText: {
+    color: "#b91c1c",
+    fontSize: 13,
+    fontWeight: "500" as const,
+    flex: 1,
   },
   forgotButton: {
     alignSelf: "flex-end",
