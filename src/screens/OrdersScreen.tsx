@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 type OrderStatus =
   | "pending"
+  | "confirmed"
   | "shipped"
   | "delivered"
   | "cancelled"
@@ -39,22 +40,24 @@ const STATUS_CONFIG: Record<
   { label: string; color: string; bg: string }
 > = {
   pending: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
-  shipped: { label: "Enviado", color: "#2563eb", bg: "#dbeafe" },
-  delivered: { label: "Entregado", color: "#2e7820", bg: "#dcfce7" },
-  cancelled: { label: "Cancelado", color: "#b91c1c", bg: "#fee2e2" },
+  confirmed: { label: "Confirmada", color: "#2e7820", bg: "#d9f99d" },
+  shipped: { label: "Enviada", color: "#2563eb", bg: "#dbeafe" },
+  delivered: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
+  cancelled: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
   payment_rejected: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
   refund_in_progress: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
-  refunded: { label: "Reembolsado", color: "#6b7280", bg: "#f3f4f6" },
+  refunded: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
 };
 
 const FILTERS: { key: OrderStatusFilter; label: string }[] = [
   { key: "pending", label: "Pendientes" },
+  { key: "confirmed", label: "Confirmadas" },
   { key: "shipped", label: "Enviadas" },
   { key: "delivered", label: "Entregadas" },
   { key: "cancelled", label: "Canceladas" },
-  { key: "payment_rejected", label: "Rechazadas" },
-  { key: "refund_in_progress", label: "Reembolsos" },
-  { key: "refunded", label: "Reembolsados" },
+  { key: "payment_rejected", label: "Pago rechazado" },
+  { key: "refund_in_progress", label: "Reembolsando" },
+  { key: "refunded", label: "Reembolsadas" },
 ];
 
 // TODO: reemplazar con datos de la API
@@ -64,8 +67,8 @@ const MOCK_ORDERS: Order[] = [
     productName: "Auriculares Bluetooth",
     price: 15000,
     quantity: 1,
-    status: "delivered",
-    date: "28 Mar 2026",
+    status: "confirmed",
+    date: "Ayer",
     seller: "TechStore",
     image: null,
   },
@@ -75,7 +78,7 @@ const MOCK_ORDERS: Order[] = [
     price: 45000,
     quantity: 1,
     status: "shipped",
-    date: "30 Mar 2026",
+    date: "03 Abr 2026",
     seller: "SportMax",
     image: null,
   },
@@ -95,7 +98,7 @@ const MOCK_ORDERS: Order[] = [
     price: 8500,
     quantity: 2,
     status: "cancelled",
-    date: "25 Mar 2026",
+    date: "30 Mar 2026",
     seller: "ModaBA",
     image: null,
   },
@@ -105,20 +108,40 @@ const MOCK_ORDERS: Order[] = [
     price: 12000,
     quantity: 1,
     status: "delivered",
-    date: "20 Mar 2026",
+    date: "29 Mar 2026",
     seller: "DecoHome",
     image: null,
   },
   {
     id: "1006",
-    productName: "Mochila Urbana",
-    price: 22000,
+    productName: "Set de Ollas",
+    price: 28000,
     quantity: 1,
-    status: "shipped",
-    date: "31 Mar 2026",
-    seller: "UrbanGear",
+    status: "payment_rejected",
+    date: "27 Mar 2026",
+    seller: "CocinaPlus",
     image: null,
   },
+  {
+    id: "1007",
+    productName: "Silla Gamer",
+    price: 48000,
+    quantity: 1,
+    status: "refund_in_progress",
+    date: "25 Mar 2026",
+    seller: "TechStore",
+    image: null,
+  },
+  {
+    id: "1008",
+    productName: "Gafas de Sol",
+    price: 9000,
+    quantity: 1,
+    status: "refunded",
+    date: "22 Mar 2026",
+    seller: "ModaBA",
+    image: null,
+  }
 ];
 
 export const OrdersScreen = () => {
