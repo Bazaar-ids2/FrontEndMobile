@@ -56,7 +56,7 @@ export const ProfileScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Mi perfil</Text>
-          <TouchableOpacity style={styles.headerBell}>
+          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
             <Ionicons
               name="notifications-outline"
               size={22}

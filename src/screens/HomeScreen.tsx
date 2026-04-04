@@ -92,7 +92,7 @@ export const HomeScreen = () => {
           </TouchableOpacity>
           
           {isAuthenticated ? (
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => router.push("/notifications")}>
               <Ionicons name="notifications-outline" size={22} color="#ffffff" />
             </TouchableOpacity>
           ) : (

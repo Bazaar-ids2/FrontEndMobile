@@ -135,7 +135,7 @@ export const OrdersScreen = () => {
 
           <Text style={styles.headerTitle}>Mis órdenes</Text>
 
-          <TouchableOpacity style={styles.headerSideAction}>
+          <TouchableOpacity style={styles.headerSideAction} onPress={() => router.push("/notifications")}>
             <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
           </TouchableOpacity>
         </View>
