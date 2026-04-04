@@ -9,6 +9,7 @@ import {
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 
 // TODO: reemplazar con datos de la API
@@ -61,8 +62,9 @@ export const HomeScreen = () => {
       <StatusBar style="light" backgroundColor="#c2410c" />
 
       {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
+      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
+        <View style={styles.header}>
+          <View style={styles.headerTop}>
           {isAuthenticated ? (
             <TouchableOpacity
               style={styles.avatarButton}
@@ -106,7 +108,8 @@ export const HomeScreen = () => {
         </View>
 
         {/* Search bar */}
-      </View>
+        </View>
+      </SafeAreaView>
 
       <ScrollView
         style={styles.scroll}
@@ -216,9 +219,12 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
     backgroundColor: "#c2410c",
   },
+  topSafeArea: {
+    backgroundColor: "#c2410c",
+  },
   header: {
     backgroundColor: "#c2410c",
-    paddingTop: 50,
+    paddingTop: 8,
     paddingBottom: 16,
     paddingHorizontal: 16,
     gap: 12,

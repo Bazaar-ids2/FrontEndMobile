@@ -1,6 +1,6 @@
 # Bazaar Mobile — Seguimiento de Historias de Usuario
 
-**Última actualización:** 2026-04-03
+**Última actualización:** 2026-04-04
 
 Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/backoffice)
 
@@ -53,8 +53,8 @@ Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/
 | 26 | Productos populares en home | 3 | ❌ | ❌ | ❌ | Sección en HomeScreen con productos más vendidos (últimos 30 días) |
 | 27 | Filtros avanzados de búsqueda | 3 | ❌ | ❌ | ❌ | Filtrar por categoría + rango de precio. Combinar filtros |
 | 28 | Ordenamiento de resultados | 2 | ❌ | ❌ | ❌ | Ordenar por precio asc/desc, más reciente |
-| 29 | Agregar/quitar de wishlist | 2 | ✅ | ❌ | 🔧 | `WishlistScreen` + corazón en cards. Falta: API, persistencia, indicador en catálogo |
-| 30 | Visualización de wishlist | 2 | ✅ | ❌ | 🔧 | `WishlistScreen` — Lista con stock/sin stock, agregar al carrito, quitar. Falta: datos reales |
+| 29 | Agregar/quitar de wishlist | 2 | ✅ | ❌ | 🔧 | `WishlistScreen` + corazón en ProductDetailScreen + acceso desde ProfileScreen. Falta: API, persistencia |
+| 30 | Visualización de wishlist | 2 | ✅ | ❌ | 🔧 | `WishlistScreen` — Lista con stock/sin stock, agregar al carrito, quitar. Accesible desde perfil. Falta: datos reales |
 | 31 | Calificar producto y vendedor | 5 | ❌ | ❌ | ❌ | Review post-entrega (1-5 estrellas, comentario) |
 | 32 | Reputación del vendedor en perfil público | 3 | ❌ | ❌ | ❌ | Promedio + detalle de calificaciones en perfil público |
 | 33 | Crear y gestionar cupones de descuento | 5 | ❌ | ❌ | ❌ | CRUD de cupones para el vendedor |

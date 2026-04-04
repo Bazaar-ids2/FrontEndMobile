@@ -135,7 +135,7 @@ export const SalesScreen = () => {
                 <TouchableOpacity
                   style={styles.listingRow}
                   activeOpacity={0.7}
-                  onPress={() => router.push(`/product/${listing.id}`)}
+                  onPress={() => router.push(`/listing-detail/${listing.id}`)}
                 >
                   <View style={styles.listingImage}>
                     <Ionicons name="image-outline" size={32} color="#d6d3d1" />

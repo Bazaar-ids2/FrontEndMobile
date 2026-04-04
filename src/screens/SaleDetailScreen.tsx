@@ -39,8 +39,8 @@ export const SaleDetailScreen = () => {
   const canStartShipment = skipTracking || trackingCode.trim().length > 0;
 
   // TODO: fetch order data by id from API
-  const orderId = id ?? "1";
-  const total = MOCK_ORDER.product.price * MOCK_ORDER.product.quantity;
+  const saleOrder = { ...MOCK_ORDER, id: id ?? "1" };
+  const total = saleOrder.product.price * saleOrder.product.quantity;
 
   return (
     <View style={styles.container}>
@@ -77,7 +77,7 @@ export const SaleDetailScreen = () => {
         {/* Order number */}
         <View style={styles.card}>
           <Text style={styles.orderNumber}>
-            Orden #{MOCK_ORDER.orderNumber}
+            Orden #{saleOrder.orderNumber}
           </Text>
         </View>
 
@@ -86,19 +86,19 @@ export const SaleDetailScreen = () => {
           <Text style={styles.sectionLabel}>Productos</Text>
           <View style={styles.productRow}>
             <View style={styles.productImage}>
-              {MOCK_ORDER.product.image ? null : (
+              {saleOrder.product.image ? null : (
                 <Ionicons name="image-outline" size={28} color="#d6d3d1" />
               )}
             </View>
             <View style={styles.productInfo}>
               <Text style={styles.productName}>
-                {MOCK_ORDER.product.name}
+                {saleOrder.product.name}
               </Text>
               <Text style={styles.productPrice}>
-                ${MOCK_ORDER.product.price.toLocaleString("es-AR")}
+                ${saleOrder.product.price.toLocaleString("es-AR")}
               </Text>
               <Text style={styles.productQty}>
-                {MOCK_ORDER.product.quantity} unidad
+                {saleOrder.product.quantity} unidad
               </Text>
             </View>
           </View>
@@ -113,7 +113,7 @@ export const SaleDetailScreen = () => {
           <Text style={styles.sectionLabel}>Comprador</Text>
           <View style={styles.infoRow}>
             <Ionicons name="person-outline" size={24} color="#78716c" />
-            <Text style={styles.infoText}>{MOCK_ORDER.buyer}</Text>
+            <Text style={styles.infoText}>{saleOrder.buyer}</Text>
           </View>
         </View>
 
@@ -123,8 +123,8 @@ export const SaleDetailScreen = () => {
           <View style={styles.infoRow}>
             <Ionicons name="location-outline" size={24} color="#78716c" />
             <View>
-              <Text style={styles.infoText}>{MOCK_ORDER.address.street}</Text>
-              <Text style={styles.infoSubtext}>{MOCK_ORDER.address.city}</Text>
+              <Text style={styles.infoText}>{saleOrder.address.street}</Text>
+              <Text style={styles.infoSubtext}>{saleOrder.address.city}</Text>
             </View>
           </View>
         </View>
@@ -137,8 +137,8 @@ export const SaleDetailScreen = () => {
               <Ionicons name="sync-circle" size={28} color="#c2410c" />
             </View>
             <View>
-              <Text style={styles.statusText}>{MOCK_ORDER.status}</Text>
-              <Text style={styles.statusDate}>{MOCK_ORDER.statusDate}</Text>
+              <Text style={styles.statusText}>{saleOrder.status}</Text>
+              <Text style={styles.statusDate}>{saleOrder.statusDate}</Text>
             </View>
           </View>
         </View>
@@ -165,8 +165,7 @@ export const SaleDetailScreen = () => {
               activeOpacity={0.8}
               disabled={!canStartShipment}
               onPress={() => {
-                // TODO: comenzar envío para orderId
-                void orderId;
+                // TODO: comenzar envío via API para orden saleOrder.id
               }}
             >
               <Text

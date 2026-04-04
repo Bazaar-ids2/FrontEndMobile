@@ -74,9 +74,9 @@ export const OrderDetailScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   // TODO: fetch order by id from API
-  void id;
+  const order = { ...MOCK_ORDER, id: id ?? "1" };
 
-  const canConfirmDelivery = MOCK_ORDER.currentStatus === "enviada";
+  const canConfirmDelivery = order.currentStatus === "enviada";
 
   return (
     <View style={styles.container}>
@@ -113,14 +113,14 @@ export const OrderDetailScreen = () => {
         {/* Order number */}
         <View style={styles.card}>
           <Text style={styles.orderNumber}>
-            Orden #{MOCK_ORDER.orderNumber}
+            Orden #{order.orderNumber}
           </Text>
         </View>
 
         {/* Products */}
         <View style={styles.card}>
           <Text style={styles.sectionLabel}>Productos</Text>
-          {MOCK_ORDER.products.map((product, index) => (
+          {order.products.map((product, index) => (
             <View key={index}>
               <View style={styles.productRow}>
                 <View style={styles.productImage}>
@@ -139,7 +139,7 @@ export const OrderDetailScreen = () => {
                   </Text>
                 </View>
               </View>
-              {index < MOCK_ORDER.products.length - 1 && (
+              {index < order.products.length - 1 && (
                 <View style={styles.productDivider} />
               )}
             </View>
@@ -150,11 +150,11 @@ export const OrderDetailScreen = () => {
         <View style={styles.card}>
           <Text style={styles.sectionLabel}>Estado</Text>
           <View style={styles.timeline}>
-            {MOCK_ORDER.timeline.map((entry, index) => {
+            {order.timeline.map((entry, index) => {
               const config = TIMELINE_CONFIG[entry.status];
               const isReached = entry.date !== null;
-              const isLast = index === MOCK_ORDER.timeline.length - 1;
-              const isCurrent = entry.status === MOCK_ORDER.currentStatus;
+              const isLast = index === order.timeline.length - 1;
+              const isCurrent = entry.status === order.currentStatus;
 
               return (
                 <View key={entry.status} style={styles.timelineItem}>

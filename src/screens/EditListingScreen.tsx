@@ -55,15 +55,15 @@ export const EditListingScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   // TODO: fetch listing data by id from API
-  const listingId = id ?? MOCK_LISTING.id;
+  const listing = { ...MOCK_LISTING, id: id ?? MOCK_LISTING.id };
 
   const [form, setForm] = useState<ListingForm>({
-    name: MOCK_LISTING.name,
-    category: MOCK_LISTING.category,
-    price: MOCK_LISTING.price,
-    stock: MOCK_LISTING.stock,
-    description: MOCK_LISTING.description,
-    images: MOCK_LISTING.images,
+    name: listing.name,
+    category: listing.category,
+    price: listing.price,
+    stock: listing.stock,
+    description: listing.description,
+    images: listing.images,
   });
   const [showCategories, setShowCategories] = useState(false);
 
@@ -72,8 +72,7 @@ export const EditListingScreen = () => {
   };
 
   const handleSave = () => {
-    // TODO: enviar cambios a la API para listing ${listingId}
-    void listingId;
+    // TODO: enviar cambios a la API para listing.id
     router.back();
   };
 

@@ -140,6 +140,18 @@ export const ProfileScreen = () => {
 
         <View style={styles.dividerFull} />
 
+        {/* Mi Wishlist */}
+        <TouchableOpacity
+          style={styles.menuItem}
+          activeOpacity={0.7}
+          onPress={() => router.push("/wishlist")}
+        >
+          <Ionicons name="heart-outline" size={22} color="#1c1917" />
+          <Text style={styles.menuItemText}>Mi Wishlist</Text>
+        </TouchableOpacity>
+
+        <View style={styles.dividerFull} />
+
         {/* Editar perfil */}
         <TouchableOpacity
           style={styles.menuItem}
