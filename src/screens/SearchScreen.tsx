@@ -160,6 +160,22 @@ export const SearchScreen = () => {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filtersRow}
         >
+          <TouchableOpacity
+            style={[
+              styles.filterChip,
+              selectedCategory === "all" && styles.filterChipActive,
+            ]}
+            onPress={() => setSelectedCategory("all")}
+          >
+            <Text
+              style={[
+                styles.filterChipText,
+                selectedCategory === "all" && styles.filterChipTextActive,
+              ]}
+            >
+              Todos
+            </Text>
+          </TouchableOpacity>
           {CATEGORIES.map((cat) => (
             <TouchableOpacity
               key={cat.id}

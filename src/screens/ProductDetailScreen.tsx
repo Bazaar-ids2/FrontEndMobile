@@ -193,27 +193,34 @@ export const ProductDetailScreen = () => {
 
       {/* Bottom bar: cantidad + agregar al carrito */}
       <SafeAreaView edges={["bottom"]} style={styles.bottomBarSafeArea}>
+        {quantity >= product.stock && !isOutOfStock && (
+          <Text style={styles.maxStockMessage}>
+            Máximo disponible: {product.stock} {product.stock === 1 ? "unidad" : "unidades"}
+          </Text>
+        )}
         <View style={styles.bottomBar}>
-          <View style={styles.quantitySelector}>
-            <TouchableOpacity onPress={handleDecrement} disabled={quantity <= 1}>
-              <Ionicons
-                name="remove-outline"
-                size={18}
-                color={quantity <= 1 ? "#d6d3d1" : "#1c1917"}
-              />
-            </TouchableOpacity>
-            <Text style={styles.quantityText}>{quantity}</Text>
-            <TouchableOpacity
-              onPress={handleIncrement}
-              disabled={quantity >= product.stock}
-            >
-              <Ionicons
-                name="add-outline"
-                size={18}
-                color={quantity >= product.stock ? "#d6d3d1" : "#1c1917"}
-              />
-            </TouchableOpacity>
-          </View>
+          {!isOutOfStock && (
+            <View style={styles.quantitySelector}>
+              <TouchableOpacity onPress={handleDecrement} disabled={quantity <= 1}>
+                <Ionicons
+                  name="remove-outline"
+                  size={18}
+                  color={quantity <= 1 ? "#d6d3d1" : "#1c1917"}
+                />
+              </TouchableOpacity>
+              <Text style={styles.quantityText}>{quantity}</Text>
+              <TouchableOpacity
+                onPress={handleIncrement}
+                disabled={quantity >= product.stock}
+              >
+                <Ionicons
+                  name="add-outline"
+                  size={18}
+                  color={quantity >= product.stock ? "#d6d3d1" : "#1c1917"}
+                />
+              </TouchableOpacity>
+            </View>
+          )}
 
           <TouchableOpacity
             style={[
@@ -224,7 +231,9 @@ export const ProductDetailScreen = () => {
             onPress={handleAddToCart}
             disabled={isOutOfStock}
           >
-            <Text style={styles.addToCartText}>Agregar al carrito</Text>
+            <Text style={styles.addToCartText}>
+              {isOutOfStock ? "Sin stock" : "Agregar al carrito"}
+            </Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -400,6 +409,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "400",
     letterSpacing: -0.28,
+  },
+  maxStockMessage: {
+    color: "#d97706",
+    fontSize: 12,
+    fontWeight: "500",
+    textAlign: "center",
+    paddingVertical: 4,
+    backgroundColor: "#fff7ed",
   },
   bottomBar: {
     position: "absolute",

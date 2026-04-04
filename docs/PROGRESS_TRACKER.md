@@ -1,6 +1,6 @@
 # Bazaar Mobile — Seguimiento de Historias de Usuario
 
-**Última actualización:** 2026-04-04
+**Última actualización:** 2026-04-04 (v2 - post audit)
 
 Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/backoffice)
 
@@ -10,22 +10,22 @@ Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/
 
 | # | Historia | Pts | Vista | Conexión Backend | Funcionalidad Total | Notas |
 |---|---------|-----|-------|-----------------|---------------------|-------|
-| 1 | Registro de usuarios | 2 | ✅ | ❌ | 🔧 | `RegisterScreen` — Validación de contraseña (8+ chars, mayúscula, número, especial). Falta: llamada a API, manejo de email duplicado |
-| 2 | Login con email y contraseña | 2 | ✅ | ❌ | 🔧 | `LoginScreen` — Formulario con email/password, redirect desde tabs protegidos. Falta: API real, JWT, manejo sesión expirada |
-| 3 | Recupero de contraseña | 3 | ✅ | ❌ | 🔧 | `ForgotPasswordScreen` — Formulario de email. Falta: API de envío de email, pantalla de nueva contraseña |
-| 4 | Edición de perfil | 3 | ✅ | ❌ | 🔧 | `EditProfileScreen` — Nombre, descripción (250 chars), foto placeholder. Falta: API, subida de foto real |
-| 5 | Visualización de perfil propio | 1 | ✅ | ❌ | 🔧 | `ProfileScreen` — Avatar, nombre, bio, publicaciones, editar perfil, cerrar sesión. Falta: datos reales de API |
-| 6 | Home | 3 | ✅ | ❌ | 🔧 | `HomeScreen` — Categorías, productos recientes, búsqueda. Falta: datos de API, sección de recomendaciones (CA4) |
-| 7 | Listado y búsqueda de productos | 3 | ✅ | ❌ | 🔧 | `SearchScreen` — Búsqueda por nombre, filtro por categoría, listado paginado. Falta: API, paginación real |
-| 8 | Detalle de producto | 2 | ✅ | ❌ | 🔧 | `ProductDetailScreen` — Nombre, precio, stock, imágenes, vendedor, descripción. Falta: datos reales, manejo de producto deshabilitado |
-| 9 | Agregar producto al carrito | 2 | ✅ | ❌ | 🔧 | `ProductDetailScreen` — Botón "Agregar al carrito" con selector de cantidad, valida stock. Falta: persistencia de carrito, API |
-| 10 | Gestión del carrito | 3 | ✅ | ❌ | 🔧 | `CartScreen` — Lista de items, modificar cantidad, eliminar, total. Falta: persistencia entre sesiones, validación stock en tiempo real |
-| 11 | Checkout e inicio de pago | 8 | ✅ | ❌ | 🔧 | `CheckoutScreen` — 3 pasos (datos, pago, confirmación), dirección de entrega, estado de error. Falta: integración pasarela de pago, API de órdenes |
-| 12 | Estado y seguimiento de orden | 5 | ✅ | ❌ | 🔧 | `OrderDetailScreen` — Timeline con 5 estados, código de seguimiento con copiar, botón "Ya lo recibí". Falta: API, transiciones reales, timestamps reales |
-| 13 | Historial de compras | 2 | ✅ | ❌ | 🔧 | `OrdersScreen` — Lista con filtros por estado, badges de color, botones de acción (Pagar/Ya lo recibí), modal de confirmación. Falta: API, filtrado real |
-| 14 | Publicar producto | 3 | ✅ | ❌ | 🔧 | `NewListingScreen` — Formulario completo (nombre, categoría, precio, stock, descripción 500 chars, hasta 6 imágenes, portada). Validación en submit. Falta: API, subida de imágenes real |
-| 15 | Gestión de stock y publicaciones | 3 | ✅ | ❌ | 🔧 | `MyListingsScreen` + `EditListingScreen` + `ListingDetailScreen` — Tabs (Activas/Sin stock/Deshabilitadas), editar datos, gestión de imágenes. Falta: API, deshabilitar/habilitar real |
-| 16 | Historial de ventas | 3 | ✅ | ❌ | 🔧 | `SalesScreen` + `SalesHistoryScreen` + `SaleDetailScreen` — Resumen, historial completo con filtro, detalle con tracking + envío. Falta: API, actualización de estados real |
+| 1 | Registro de usuarios | 2 | ✅ | ❌ | 🔧 | `RegisterScreen` — Validación completa (8+ chars, mayúscula, minúscula, número, especial), regex email, estados de error, banner "email ya en uso". Falta: API |
+| 2 | Login con email y contraseña | 2 | ✅ | ❌ | 🔧 | `LoginScreen` — Formulario, redirect protegido, error genérico "Credenciales inválidas" (no revela campo). Falta: API, JWT |
+| 3 | Recupero de contraseña | 3 | ✅ | ❌ | 🔧 | `ForgotPasswordScreen` — Email, respuesta genérica, cooldown 60s anti-abuse, reenvío. Falta: API, pantalla nueva contraseña |
+| 4 | Edición de perfil | 3 | ✅ | ❌ | 🔧 | `EditProfileScreen` — Nombre (validación no vacío), descripción 250 chars, foto placeholder. Falta: API, subida foto |
+| 5 | Visualización de perfil propio | 1 | ✅ | ❌ | 🔧 | `ProfileScreen` — Avatar, nombre, bio, publicaciones, wishlist, editar, cerrar sesión. Falta: datos API |
+| 6 | Home | 3 | ✅ | ❌ | 🔧 | `HomeScreen` — Categorías, productos recientes, búsqueda, sección "Recomendados para vos" (auth). Falta: datos API |
+| 7 | Listado y búsqueda de productos | 3 | ✅ | ❌ | 🔧 | `SearchScreen` — Búsqueda por nombre, filtro categoría con chip "Todos", paginación. Falta: API |
+| 8 | Detalle de producto | 2 | ✅ | ❌ | 🔧 | `ProductDetailScreen` — Info completa, sin stock oculta selector cantidad, mensaje máximo stock. Falta: datos API |
+| 9 | Agregar producto al carrito | 2 | ✅ | ❌ | 🔧 | `ProductDetailScreen` — Agregar con cantidad, valida stock, auth-guard. Falta: persistencia carrito, API |
+| 10 | Gestión del carrito | 3 | ✅ | ❌ | 🔧 | `CartScreen` — Items, cantidad, eliminar, total, items no disponibles grises, checkout bloqueado si hay no disponibles. Falta: persistencia, API |
+| 11 | Checkout e inicio de pago | 8 | ✅ | ❌ | 🔧 | `CheckoutScreen` — 3 pasos, dirección validada, estado "pago rechazado" con reintento + error genérico. Falta: pasarela pago, API |
+| 12 | Estado y seguimiento de orden | 5 | ✅ | ❌ | 🔧 | `OrderDetailScreen` — Timeline 9 estados (incl. excepciones: rechazado, cancelada, reembolso), tracking con copiar, "Ya lo recibí". Falta: API |
+| 13 | Historial de compras | 2 | ✅ | ❌ | 🔧 | `OrdersScreen` — Lista con 7 filtros (incl. rechazado, reembolso), badges, acciones, modal confirmación. Falta: API |
+| 14 | Publicar producto | 3 | ✅ | ❌ | 🔧 | `NewListingScreen` — Formulario completo, stock >= 0, precio > 0, >= 1 imagen, portada. Falta: API |
+| 15 | Gestión de stock y publicaciones | 3 | ✅ | ❌ | 🔧 | `MyListingsScreen` — Tabs, toggle habilitar/deshabilitar con confirmación, editar protege última imagen. Falta: API |
+| 16 | Historial de ventas | 3 | ✅ | ❌ | 🔧 | `SalesHistoryScreen` + `SaleDetailScreen` — Historial con 8 estados, detalle con acciones dinámicas por estado (preparar/enviar/esperando). Falta: API |
 | 17 | Listar usuarios del sistema | 1 | ➖ | ➖ | ➖ | Backoffice web — No aplica a mobile |
 | 18 | Bloquear y desbloquear usuario | 2 | ➖ | ➖ | ➖ | Backoffice web — No aplica a mobile |
 | 19 | Listar y moderar productos | 5 | ➖ | ➖ | ➖ | Backoffice web — No aplica a mobile |

@@ -142,6 +142,7 @@ export const HomeScreen = () => {
 
         {isAuthenticated ? (
           <View style={styles.recommendedSection}>
+            <Text style={styles.recommendedTitle}>Recomendados para vos</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -304,6 +305,12 @@ const styles = StyleSheet.create({
   recommendedSection: {
     marginTop: 16,
     paddingLeft: 16,
+  },
+  recommendedTitle: {
+    color: "#1c1917",
+    fontSize: 15,
+    fontWeight: "700",
+    marginBottom: 12,
   },
   recommendedRow: {
     gap: 12,

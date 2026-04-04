@@ -12,6 +12,30 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+type SaleStatus =
+  | "confirmed"
+  | "preparing"
+  | "shipped"
+  | "delivered"
+  | "cancelled"
+  | "payment_rejected"
+  | "refund_in_progress"
+  | "refunded";
+
+const SALE_STATUS_CONFIG: Record<
+  SaleStatus,
+  { label: string; color: string; icon: keyof typeof Ionicons.glyphMap }
+> = {
+  confirmed: { label: "Confirmada", color: "#2e7820", icon: "checkmark-circle-outline" },
+  preparing: { label: "En preparación", color: "#c2410c", icon: "sync-circle" },
+  shipped: { label: "Enviada", color: "#2563eb", icon: "airplane-outline" },
+  delivered: { label: "Entregada", color: "#2e7820", icon: "checkmark-done-circle-outline" },
+  cancelled: { label: "Cancelada", color: "#b91c1c", icon: "ban-outline" },
+  payment_rejected: { label: "Pago rechazado", color: "#b91c1c", icon: "close-circle-outline" },
+  refund_in_progress: { label: "Reembolso en proceso", color: "#9333ea", icon: "time-outline" },
+  refunded: { label: "Reembolsado", color: "#6b7280", icon: "checkmark-done-outline" },
+};
+
 // TODO: reemplazar con datos de la API
 const MOCK_ORDER = {
   orderNumber: "SAK-3251",
@@ -26,7 +50,7 @@ const MOCK_ORDER = {
     street: "Av. Corrientes 4321",
     city: "Capital Federal",
   },
-  status: "En preparación",
+  status: "preparing" as SaleStatus,
   statusDate: "12/03 14:30",
 };
 
@@ -134,71 +158,104 @@ export const SaleDetailScreen = () => {
           <Text style={styles.sectionLabel}>Estado</Text>
           <View style={styles.infoRow}>
             <View style={styles.statusIcon}>
-              <Ionicons name="sync-circle" size={28} color="#c2410c" />
+              <Ionicons
+                name={SALE_STATUS_CONFIG[saleOrder.status].icon}
+                size={28}
+                color={SALE_STATUS_CONFIG[saleOrder.status].color}
+              />
             </View>
             <View>
-              <Text style={styles.statusText}>{saleOrder.status}</Text>
+              <Text style={[styles.statusText, { color: SALE_STATUS_CONFIG[saleOrder.status].color }]}>
+                {SALE_STATUS_CONFIG[saleOrder.status].label}
+              </Text>
               <Text style={styles.statusDate}>{saleOrder.statusDate}</Text>
             </View>
           </View>
         </View>
 
-        {/* Tracking + Ship */}
-        <View style={styles.card}>
-          <View style={styles.actionRow}>
-            <TextInput
-              style={[
-                styles.trackingInput,
-                skipTracking && styles.trackingInputDisabled,
-              ]}
-              placeholder="Código de seguimiento"
-              placeholderTextColor="#a8a29e"
-              value={trackingCode}
-              onChangeText={setTrackingCode}
-              editable={!skipTracking}
-            />
+        {/* Seller actions based on status */}
+        {saleOrder.status === "confirmed" && (
+          <View style={styles.card}>
             <TouchableOpacity
-              style={[
-                styles.shipButton,
-                canStartShipment && styles.shipButtonActive,
-              ]}
+              style={[styles.shipButton, styles.shipButtonActive]}
               activeOpacity={0.8}
-              disabled={!canStartShipment}
               onPress={() => {
-                // TODO: comenzar envío via API para orden saleOrder.id
+                // TODO: avanzar a "en preparación" via API
               }}
             >
-              <Text
-                style={[
-                  styles.shipButtonText,
-                  canStartShipment && styles.shipButtonTextActive,
-                ]}
-              >
-                Comenzar envío
+              <Text style={[styles.shipButtonText, styles.shipButtonTextActive]}>
+                Comenzar preparación
               </Text>
             </TouchableOpacity>
           </View>
+        )}
 
-          <TouchableOpacity
-            style={styles.checkboxRow}
-            activeOpacity={0.7}
-            onPress={() => setSkipTracking(!skipTracking)}
-          >
-            <View
-              style={[
-                styles.checkbox,
-                skipTracking && styles.checkboxChecked,
-              ]}
-            >
-              {skipTracking && (
-                <Ionicons name="checkmark" size={14} color="#ffffff" />
-              )}
+        {saleOrder.status === "preparing" && (
+          <View style={styles.card}>
+            <View style={styles.actionRow}>
+              <TextInput
+                style={[
+                  styles.trackingInput,
+                  skipTracking && styles.trackingInputDisabled,
+                ]}
+                placeholder="Código de seguimiento"
+                placeholderTextColor="#a8a29e"
+                value={trackingCode}
+                onChangeText={setTrackingCode}
+                editable={!skipTracking}
+              />
+              <TouchableOpacity
+                style={[
+                  styles.shipButton,
+                  canStartShipment && styles.shipButtonActive,
+                ]}
+                activeOpacity={0.8}
+                disabled={!canStartShipment}
+                onPress={() => {
+                  // TODO: comenzar envío via API para orden saleOrder.id
+                }}
+              >
+                <Text
+                  style={[
+                    styles.shipButtonText,
+                    canStartShipment && styles.shipButtonTextActive,
+                  ]}
+                >
+                  Comenzar envío
+                </Text>
+              </TouchableOpacity>
             </View>
-            <Text style={styles.checkboxLabel}>
-              No ingresar código de seguimiento
-            </Text>
-          </TouchableOpacity>
-        </View>
+
+            <TouchableOpacity
+              style={styles.checkboxRow}
+              activeOpacity={0.7}
+              onPress={() => setSkipTracking(!skipTracking)}
+            >
+              <View
+                style={[
+                  styles.checkbox,
+                  skipTracking && styles.checkboxChecked,
+                ]}
+              >
+                {skipTracking && (
+                  <Ionicons name="checkmark" size={14} color="#ffffff" />
+                )}
+              </View>
+              <Text style={styles.checkboxLabel}>
+                No ingresar código de seguimiento
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {saleOrder.status === "shipped" && (
+          <View style={styles.card}>
+            <View style={styles.infoRow}>
+              <Ionicons name="time-outline" size={22} color="#2563eb" />
+              <Text style={styles.infoText}>Esperando confirmación de entrega del comprador</Text>
+            </View>
+          </View>
+        )}
       </ScrollView>
     </View>
   );

@@ -15,7 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type Step = 1 | 2 | 3;
-type CheckoutState = "form" | "error";
+type CheckoutState = "form" | "error" | "payment_rejected";
 
 const PROVINCIAS = [
   "Buenos Aires",
@@ -153,7 +153,7 @@ export const CheckoutScreen = () => {
           <TouchableOpacity
             style={styles.backButton}
             onPress={() => {
-              if (checkoutState === "error") {
+              if (checkoutState === "error" || checkoutState === "payment_rejected") {
                 router.replace("/(tabs)");
               } else if (step === 1) {
                 router.back();
@@ -174,7 +174,7 @@ export const CheckoutScreen = () => {
         </View>
       </SafeAreaView>
 
-      {/* Step Indicator - hidden on error */}
+      {/* Step Indicator - hidden on error/rejection */}
       {checkoutState === "form" && (
         <View style={styles.stepIndicator}>
           <StepDot number={1} currentStep={step} label="Dirección" />
@@ -571,7 +571,35 @@ export const CheckoutScreen = () => {
           </View>
         )}
 
-        {/* Error state */}
+        {/* Payment rejected state */}
+        {checkoutState === "payment_rejected" && (
+          <View style={styles.errorContainer}>
+            <Ionicons name="card-outline" size={120} color="#b91c1c" />
+            <Text style={styles.errorText}>Pago rechazado</Text>
+            <Text style={styles.errorSubtext}>
+              Tu pago no pudo ser procesado. Verificá los datos de tu tarjeta o intentá con otro medio de pago.
+            </Text>
+            <TouchableOpacity
+              style={styles.errorButton}
+              activeOpacity={0.8}
+              onPress={() => {
+                setCheckoutState("form");
+                setStep(2);
+              }}
+            >
+              <Text style={styles.errorButtonText}>Modificar datos de pago</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.errorSecondaryButton}
+              activeOpacity={0.8}
+              onPress={() => router.replace("/(tabs)")}
+            >
+              <Text style={styles.errorSecondaryButtonText}>Volver al inicio</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Generic error state */}
         {checkoutState === "error" && (
           <View style={styles.errorContainer}>
             <Ionicons name="close-circle-outline" size={162} color="#c2410c" />
@@ -967,6 +995,30 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     textAlign: "center",
     lineHeight: 26,
+  },
+  errorSubtext: {
+    color: "#78716c",
+    fontSize: 14,
+    textAlign: "center",
+    lineHeight: 20,
+    marginTop: 8,
+    paddingHorizontal: 16,
+  },
+  errorSecondaryButton: {
+    borderWidth: 1,
+    borderColor: "#c2410c",
+    borderRadius: 6,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "stretch",
+    marginTop: 12,
+    marginHorizontal: 16,
+  },
+  errorSecondaryButtonText: {
+    color: "#c2410c",
+    fontSize: 15,
+    fontWeight: "600",
   },
   errorButton: {
     backgroundColor: "#c2410c",

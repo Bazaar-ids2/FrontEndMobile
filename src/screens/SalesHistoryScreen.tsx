@@ -16,7 +16,10 @@ type OrderStatus =
   | "preparing"
   | "shipped"
   | "delivered"
-  | "cancelled";
+  | "cancelled"
+  | "payment_rejected"
+  | "refund_in_progress"
+  | "refunded";
 
 interface SaleOrder {
   id: string;
@@ -35,6 +38,9 @@ const ORDER_STATUS_CONFIG: Record<
   shipped: { label: "Enviada", color: "#d97706", bg: "#fff7ed" },
   delivered: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
   cancelled: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
+  payment_rejected: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
+  refund_in_progress: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
+  refunded: { label: "Reembolsado", color: "#6b7280", bg: "#f3f4f6" },
 };
 
 type FilterOption = "all" | OrderStatus;
@@ -46,6 +52,9 @@ const FILTER_OPTIONS: { value: FilterOption; label: string }[] = [
   { value: "shipped", label: "Enviada" },
   { value: "delivered", label: "Entregada" },
   { value: "cancelled", label: "Cancelada" },
+  { value: "payment_rejected", label: "Pago rechazado" },
+  { value: "refund_in_progress", label: "Reembolso en proceso" },
+  { value: "refunded", label: "Reembolsado" },
 ];
 
 // TODO: reemplazar con datos de la API
