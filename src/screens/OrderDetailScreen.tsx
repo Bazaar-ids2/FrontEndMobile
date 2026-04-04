@@ -1,10 +1,12 @@
 import {
+  Modal,
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
 } from "react-native";
+import { useState } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -80,6 +82,7 @@ const MOCK_ORDER = {
 export const OrderDetailScreen = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const [showReceivedModal, setShowReceivedModal] = useState(false);
 
   // TODO: fetch order by id from API
   const order = { ...MOCK_ORDER, id: id ?? "1" };
@@ -163,6 +166,17 @@ export const OrderDetailScreen = () => {
               const isReached = entry.date !== null;
               const isLast = index === order.timeline.length - 1;
               const isCurrent = entry.status === order.currentStatus;
+              const isFinalConnector = index === order.timeline.length - 2;
+              const lineColor = isReached
+                ? isFinalConnector
+                  ? "#c2410c"
+                  : "#2e7820"
+                : "#e7e5e4";
+              const iconBackgroundColor = isReached
+                ? entry.status === "enviada"
+                  ? config.activeColor
+                  : "#2e7820"
+                : "#e7e5e4";
 
               return (
                 <View key={entry.status} style={styles.timelineItem}>
@@ -172,7 +186,7 @@ export const OrderDetailScreen = () => {
                       style={[
                         styles.timelineLine,
                         {
-                          backgroundColor: isReached ? "#c2410c" : "#e7e5e4",
+                          backgroundColor: lineColor,
                         },
                       ]}
                     />
@@ -183,9 +197,7 @@ export const OrderDetailScreen = () => {
                     style={[
                       styles.timelineIcon,
                       {
-                        backgroundColor: isReached
-                          ? config.activeColor
-                          : "#e7e5e4",
+                        backgroundColor: iconBackgroundColor,
                       },
                     ]}
                   >
@@ -241,14 +253,46 @@ export const OrderDetailScreen = () => {
           <TouchableOpacity
             style={styles.confirmButton}
             activeOpacity={0.8}
-            onPress={() => {
-              // TODO: confirmar entrega via API
-            }}
+            onPress={() => setShowReceivedModal(true)}
           >
             <Text style={styles.confirmButtonText}>Ya lo recibí</Text>
           </TouchableOpacity>
         </SafeAreaView>
       )}
+
+      <Modal
+        visible={showReceivedModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowReceivedModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>¿Recibiste tu pedido?</Text>
+            <Text style={styles.modalSubtitle}>
+              Confirmá el recibo sólo si tenés el producto en tus manos
+            </Text>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalSecondaryButton}
+                activeOpacity={0.8}
+                onPress={() => setShowReceivedModal(false)}
+              >
+                <Text style={styles.modalSecondaryButtonText}>Todavía no</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.modalPrimaryButton}
+                activeOpacity={0.8}
+                onPress={() => setShowReceivedModal(false)}
+              >
+                <Text style={styles.modalPrimaryButtonText}>Sí, lo recibí</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -446,6 +490,65 @@ const styles = StyleSheet.create({
   confirmButtonText: {
     color: "#ffffff",
     fontSize: 15,
+    fontWeight: "700",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.35)",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  modalCard: {
+    backgroundColor: "#f5ebc1",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#e6d6a8",
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+  },
+  modalTitle: {
+    color: "#1c1917",
+    fontSize: 20,
+    fontWeight: "700",
+    lineHeight: 28,
+  },
+  modalSubtitle: {
+    color: "#57534e",
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 16,
+  },
+  modalSecondaryButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#f5ebc1",
+  },
+  modalSecondaryButtonText: {
+    color: "#1c1917",
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  modalPrimaryButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    backgroundColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalPrimaryButtonText: {
+    color: "#ffffff",
+    fontSize: 14,
     fontWeight: "700",
   },
 });
