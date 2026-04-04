@@ -44,6 +44,11 @@ export const MyListingsScreen = () => {
   const [selectedTab, setSelectedTab] = useState<ListingStatus>("active");
   const [listings, setListings] = useState<Listing[]>(MOCK_LISTINGS);
 
+  const getDisplayStatus = (listing: Listing): ListingStatus => {
+    if (listing.stock === 0) return "no_stock";
+    return listing.status === "disabled" ? "disabled" : "active";
+  };
+
   const handleToggleStatus = (item: Listing) => {
     const newStatus: ListingStatus =
       item.status === "disabled" ? "active" : "disabled";
@@ -69,12 +74,12 @@ export const MyListingsScreen = () => {
   };
 
   const counts: Record<ListingStatus, number> = {
-    active: listings.filter((l) => l.status === "active").length,
-    no_stock: listings.filter((l) => l.status === "no_stock").length,
-    disabled: listings.filter((l) => l.status === "disabled").length,
+    active: listings.filter((l) => getDisplayStatus(l) === "active").length,
+    no_stock: listings.filter((l) => getDisplayStatus(l) === "no_stock").length,
+    disabled: listings.filter((l) => getDisplayStatus(l) === "disabled").length,
   };
 
-  const filteredListings = listings.filter((l) => l.status === selectedTab);
+  const filteredListings = listings.filter((l) => getDisplayStatus(l) === selectedTab);
 
   return (
     <View style={styles.container}>
@@ -131,9 +136,11 @@ export const MyListingsScreen = () => {
         }
         ItemSeparatorComponent={() => <View style={styles.divider} />}
         renderItem={({ item }) => {
+          const displayStatus = getDisplayStatus(item);
           const isLowStock = item.stock > 0 && item.stock <= LOW_STOCK_THRESHOLD;
           const isNoStock = item.stock === 0;
-          const isDisabled = item.status === "disabled";
+          const isDisabled = displayStatus === "disabled";
+          const isEnabled = item.status !== "disabled";
 
           return (
             <TouchableOpacity
@@ -186,24 +193,22 @@ export const MyListingsScreen = () => {
               </View>
 
               <View style={styles.listingActions}>
-                {item.status !== "no_stock" && (
-                  <TouchableOpacity
-                    style={styles.toggleButton}
-                    onPress={() => handleToggleStatus(item)}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  >
-                    <Ionicons
-                      name={
-                        item.status === "disabled"
-                          ? "eye-outline"
-                          : "eye-off-outline"
-                      }
-                      size={20}
-                      color={item.status === "disabled" ? "#2e7820" : "#78716c"}
-                    />
-                  </TouchableOpacity>
-                )}
-                <Ionicons name="chevron-forward" size={16} color="#78716c" />
+                <TouchableOpacity
+                  style={[
+                    styles.toggleSwitch,
+                    isEnabled && styles.toggleSwitchOn,
+                  ]}
+                  onPress={() => handleToggleStatus(item)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  activeOpacity={0.8}
+                >
+                  <View
+                    style={[
+                      styles.toggleThumb,
+                      isEnabled && styles.toggleThumbOn,
+                    ]}
+                  />
+                </TouchableOpacity>
               </View>
             </TouchableOpacity>
           );
@@ -216,18 +221,19 @@ export const MyListingsScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: "#fef3c7",
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
   },
   header: {
     backgroundColor: "#c2410c",
-    height: 34,
+    paddingTop: 12,
+    paddingBottom: 10,
+    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 10,
   },
   headerBack: {
     width: 22,
@@ -292,14 +298,18 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   divider: {
-    height: 1,
-    backgroundColor: "#d9d9d9",
+    height: 10,
   },
   listingRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
     gap: 12,
+    backgroundColor: "#ffffff",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
   },
   listingImage: {
     width: 72,
@@ -350,8 +360,29 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  toggleButton: {
-    padding: 4,
+  toggleSwitch: {
+    width: 40,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "#d6d3d1",
+    paddingHorizontal: 3,
+    justifyContent: "center",
+  },
+  toggleSwitchOn: {
+    backgroundColor: "#c2410c",
+  },
+  toggleThumb: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#a8a29e",
+    alignSelf: "flex-start",
+  },
+  toggleThumbOn: {
+    alignSelf: "flex-end",
+    backgroundColor: "#fef3c7",
   },
   emptyState: {
     alignItems: "center",
