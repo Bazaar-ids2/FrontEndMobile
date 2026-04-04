@@ -5,7 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  Alert,
+  Modal,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -43,6 +43,12 @@ export const MyListingsScreen = () => {
   const router = useRouter();
   const [selectedTab, setSelectedTab] = useState<ListingStatus>("active");
   const [listings, setListings] = useState<Listing[]>(MOCK_LISTINGS);
+  const [showToggleModal, setShowToggleModal] = useState(false);
+  const [pendingToggle, setPendingToggle] = useState<{
+    listingId: string;
+    listingName: string;
+    newStatus: ListingStatus;
+  } | null>(null);
 
   const getDisplayStatus = (listing: Listing): ListingStatus => {
     if (listing.stock === 0) return "no_stock";
@@ -52,25 +58,31 @@ export const MyListingsScreen = () => {
   const handleToggleStatus = (item: Listing) => {
     const newStatus: ListingStatus =
       item.status === "disabled" ? "active" : "disabled";
-    const actionLabel = newStatus === "disabled" ? "deshabilitar" : "habilitar";
+    setPendingToggle({
+      listingId: item.id,
+      listingName: item.name,
+      newStatus,
+    });
+    setShowToggleModal(true);
+  };
 
-    Alert.alert(
-      `¿${newStatus === "disabled" ? "Deshabilitar" : "Habilitar"} publicación?`,
-      `¿Estás seguro de que querés ${actionLabel} "${item.name}"?`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Confirmar",
-          onPress: () => {
-            setListings((prev) =>
-              prev.map((l) =>
-                l.id === item.id ? { ...l, status: newStatus } : l
-              )
-            );
-          },
-        },
-      ]
+  const closeToggleModal = () => {
+    setShowToggleModal(false);
+    setPendingToggle(null);
+  };
+
+  const confirmToggleStatus = () => {
+    if (!pendingToggle) return;
+
+    setListings((prev) =>
+      prev.map((l) =>
+        l.id === pendingToggle.listingId
+          ? { ...l, status: pendingToggle.newStatus }
+          : l
+      )
     );
+
+    closeToggleModal();
   };
 
   const counts: Record<ListingStatus, number> = {
@@ -214,6 +226,46 @@ export const MyListingsScreen = () => {
           );
         }}
       />
+
+      <Modal
+        visible={showToggleModal}
+        transparent
+        animationType="fade"
+        onRequestClose={closeToggleModal}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>
+              {pendingToggle?.newStatus === "disabled"
+                ? "¿Deshabilitar publicación?"
+                : "¿Habilitar publicación?"}
+            </Text>
+            <Text style={styles.modalSubtitle}>
+              {pendingToggle
+                ? `¿Estás seguro de que querés ${pendingToggle.newStatus === "disabled" ? "deshabilitar" : "habilitar"} "${pendingToggle.listingName}"?`
+                : ""}
+            </Text>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalSecondaryButton}
+                activeOpacity={0.8}
+                onPress={closeToggleModal}
+              >
+                <Text style={styles.modalSecondaryButtonText}>Cancelar</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.modalPrimaryButton}
+                activeOpacity={0.8}
+                onPress={confirmToggleStatus}
+              >
+                <Text style={styles.modalPrimaryButtonText}>Confirmar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -393,5 +445,64 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#78716c",
     fontSize: 14,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.35)",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  modalCard: {
+    backgroundColor: "#f5ebc1",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#e6d6a8",
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+  },
+  modalTitle: {
+    color: "#1c1917",
+    fontSize: 20,
+    fontWeight: "700",
+    lineHeight: 28,
+  },
+  modalSubtitle: {
+    color: "#57534e",
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 16,
+  },
+  modalSecondaryButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#f5ebc1",
+  },
+  modalSecondaryButtonText: {
+    color: "#1c1917",
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  modalPrimaryButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    backgroundColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalPrimaryButtonText: {
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "700",
   },
 });
