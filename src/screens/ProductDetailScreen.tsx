@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   View,
   Text,
+  Image,
+  ActivityIndicator,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -11,41 +13,54 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
-
-// TODO: reemplazar con datos de la API
-const MOCK_PRODUCT = {
-  id: "1",
-  name: "Zapatillas Nike Sb Malor Te Para Hombre Marrón",
-  price: 169999,
-  stock: 201,
-  description:
-    "¡Rompe estas zapatillas! Diseñado para patinadores principiantes, los SB Malor están hechos para soportar largas horas de práctica mientras perfeccionas tus habilidades. Las capas de gamuza y lona ayudan a hacer que sean duraderos y la suela combina un patrón de espiguilla con el patrón circular de los Air Force 1 para ayudar a resaltar tanto el agarre como el movimiento. Póntelos, los Malor están listos para que los destroces.",
-  category: "Moda",
-  seller: {
-    name: "Nike",
-    avatar: null,
-  },
-  images: [null, null, null, null, null, null, null, null, null], // 9 imagenes placeholder
-};
+import { getProductById } from "@services/products";
+import type { ProductDetailItem } from "@/types";
 
 export const ProductDetailScreen = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isAuthenticated } = useAuth();
+  const [product, setProduct] = useState<ProductDetailItem | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [currentImageIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
 
-  // TODO: fetch producto por id desde la API usando `id`
-  const product = { ...MOCK_PRODUCT, id: id ?? MOCK_PRODUCT.id };
-  const isOutOfStock = product.stock === 0;
+  const loadProduct = async () => {
+    if (!id) {
+      setError("Producto invalido");
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const productResponse = await getProductById(id);
+      setProduct(productResponse);
+      setQuantity(1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo cargar el producto");
+      setProduct(null);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadProduct();
+  }, [id]);
+
+  const isOutOfStock = product?.stock === 0;
 
   const handleDecrement = () => {
     if (quantity > 1) setQuantity(quantity - 1);
   };
 
   const handleIncrement = () => {
-    if (quantity < product.stock) setQuantity(quantity + 1);
+    if (product && quantity < product.stock) setQuantity(quantity + 1);
   };
 
   const handleAddToCart = () => {
@@ -61,22 +76,114 @@ export const ProductDetailScreen = () => {
       router.push("/login");
       return;
     }
-    setIsFavorite(!isFavorite);
+    setIsFavorite((prev) => !prev);
     // TODO: agregar/quitar de wishlist via API
+  };
+
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <View style={styles.feedbackState}>
+          <ActivityIndicator size="small" color="#c2410c" />
+          <Text style={styles.feedbackText}>Cargando producto...</Text>
+        </View>
+      );
+    }
+
+    if (error || !product) {
+      return (
+        <View style={styles.feedbackState}>
+          <Text style={styles.feedbackText}>{error ?? "Producto no encontrado"}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={loadProduct}>
+            <Text style={styles.retryButtonText}>Reintentar</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
+    return (
+      <>
+        <View style={styles.section}>
+          <Text style={styles.productName}>{product.name}</Text>
+        </View>
+
+        <View style={styles.imageContainer}>
+          {product.images[currentImageIndex] ? (
+            <Image
+              source={{ uri: product.images[currentImageIndex] }}
+              style={styles.productImage}
+            />
+          ) : (
+            <View style={styles.imagePlaceholder}>
+              <Ionicons name="image-outline" size={64} color="#d6d3d1" />
+            </View>
+          )}
+          <View style={styles.imageCounter}>
+            <Text style={styles.imageCounterText}>
+              {product.images.length > 0
+                ? `${currentImageIndex + 1}/${product.images.length}`
+                : "0/0"}
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={styles.heartButton}
+            activeOpacity={0.7}
+            onPress={handleToggleFavorite}
+          >
+            <Ionicons
+              name={isFavorite ? "heart" : "heart-outline"}
+              size={24}
+              color={isFavorite ? "#dc2626" : "#78716c"}
+            />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.productPrice}>$ {product.price.toLocaleString("es-AR")}</Text>
+          <Text style={[styles.stockText, isOutOfStock ? styles.stockTextOut : undefined]}>
+            {isOutOfStock ? "Sin stock" : `Stock disponible: ${product.stock}`}
+          </Text>
+        </View>
+
+        <View style={styles.divider} />
+
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Vendedor</Text>
+          <View style={styles.sellerRow}>
+            <View style={styles.sellerAvatar}>
+              <Ionicons name="person-outline" size={16} color="#78716c" />
+            </View>
+            <Text style={styles.sellerName}>{product.seller.name}</Text>
+          </View>
+        </View>
+
+        <View style={styles.divider} />
+
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Descripcion</Text>
+          <Text style={styles.descriptionText}>{product.description}</Text>
+        </View>
+
+        <View style={styles.divider} />
+
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Categoria</Text>
+          <Text style={styles.categoryText}>{product.category}</Text>
+        </View>
+
+        <View style={{ height: 90 }} />
+      </>
+    );
   };
 
   return (
     <View style={styles.container}>
       <StatusBar style="light" backgroundColor="#c2410c" />
 
-      {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
           <View style={styles.headerRow}>
-            <TouchableOpacity
-              style={styles.backButton}
-              onPress={() => router.back()}
-            >
+            <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
               <Ionicons name="arrow-back" size={22} color="#ffffff" />
             </TouchableOpacity>
 
@@ -94,11 +201,8 @@ export const ProductDetailScreen = () => {
                 <Ionicons name="notifications-outline" size={22} color="#ffffff" />
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity
-                style={styles.loginChip}
-                onPress={() => router.push("/login")}
-              >
-                <Text style={styles.loginChipText}>Ingresá</Text>
+              <TouchableOpacity style={styles.loginChip} onPress={() => router.push("/login")}>
+                <Text style={styles.loginChipText}>Ingresa</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -110,133 +214,56 @@ export const ProductDetailScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Nombre */}
-        <View style={styles.section}>
-          <Text style={styles.productName}>{product.name}</Text>
-        </View>
-
-        {/* Imagen del producto */}
-        <View style={styles.imageContainer}>
-          <View style={styles.imagePlaceholder}>
-            <Ionicons name="image-outline" size={64} color="#d6d3d1" />
-          </View>
-          <View style={styles.imageCounter}>
-            <Text style={styles.imageCounterText}>
-              {currentImageIndex + 1}/{product.images.length}
-            </Text>
-          </View>
-          <TouchableOpacity
-            style={styles.heartButton}
-            activeOpacity={0.7}
-            onPress={handleToggleFavorite}
-          >
-            <Ionicons
-              name={isFavorite ? "heart" : "heart-outline"}
-              size={24}
-              color={isFavorite ? "#dc2626" : "#78716c"}
-            />
-          </TouchableOpacity>
-        </View>
-
-        {/* Precio y stock */}
-        <View style={styles.section}>
-          <Text style={styles.productPrice}>
-            $ {product.price.toLocaleString("es-AR")}
-          </Text>
-          <Text
-            style={[
-              styles.stockText,
-              isOutOfStock && styles.stockTextOut,
-            ]}
-          >
-            {isOutOfStock
-              ? "Sin stock"
-              : `Stock disponible: ${product.stock}`}
-          </Text>
-        </View>
-
-        {/* Divider */}
-        <View style={styles.divider} />
-
-        {/* Vendedor */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Vendedor</Text>
-          <View style={styles.sellerRow}>
-            <View style={styles.sellerAvatar}>
-              <Ionicons name="person-outline" size={16} color="#78716c" />
-            </View>
-            <Text style={styles.sellerName}>{product.seller.name}</Text>
-          </View>
-        </View>
-
-        {/* Divider */}
-        <View style={styles.divider} />
-
-        {/* Descripcion */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Descripción</Text>
-          <Text style={styles.descriptionText}>{product.description}</Text>
-        </View>
-
-        {/* Divider */}
-        <View style={styles.divider} />
-
-        {/* Categoria */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Categoría</Text>
-          <Text style={styles.categoryText}>{product.category}</Text>
-        </View>
-
-        {/* Spacer para el bottom bar */}
-        <View style={{ height: 90 }} />
+        {renderContent()}
       </ScrollView>
 
-      {/* Bottom bar: cantidad + agregar al carrito */}
-      <SafeAreaView edges={["bottom"]} style={styles.bottomBarSafeArea}>
-        {quantity >= product.stock && !isOutOfStock && (
-          <Text style={styles.maxStockMessage}>
-            Máximo disponible: {product.stock} {product.stock === 1 ? "unidad" : "unidades"}
-          </Text>
-        )}
-        <View style={styles.bottomBar}>
-          {!isOutOfStock && (
-            <View style={styles.quantitySelector}>
-              <TouchableOpacity onPress={handleDecrement} disabled={quantity <= 1}>
-                <Ionicons
-                  name="remove-outline"
-                  size={18}
-                  color={quantity <= 1 ? "#d6d3d1" : "#1c1917"}
-                />
-              </TouchableOpacity>
-              <Text style={styles.quantityText}>{quantity}</Text>
-              <TouchableOpacity
-                onPress={handleIncrement}
-                disabled={quantity >= product.stock}
-              >
-                <Ionicons
-                  name="add-outline"
-                  size={18}
-                  color={quantity >= product.stock ? "#d6d3d1" : "#1c1917"}
-                />
-              </TouchableOpacity>
-            </View>
-          )}
-
-          <TouchableOpacity
-            style={[
-              styles.addToCartButton,
-              isOutOfStock && styles.addToCartButtonDisabled,
-            ]}
-            activeOpacity={0.8}
-            onPress={handleAddToCart}
-            disabled={isOutOfStock}
-          >
-            <Text style={styles.addToCartText}>
-              {isOutOfStock ? "Sin stock" : "Agregar al carrito"}
+      {product && !isLoading && !error ? (
+        <SafeAreaView edges={["bottom"]} style={styles.bottomBarSafeArea}>
+          {quantity >= product.stock && !isOutOfStock ? (
+            <Text style={styles.maxStockMessage}>
+              Maximo disponible: {product.stock} {product.stock === 1 ? "unidad" : "unidades"}
             </Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+          ) : null}
+          <View style={styles.bottomBar}>
+            {!isOutOfStock ? (
+              <View style={styles.quantitySelector}>
+                <TouchableOpacity onPress={handleDecrement} disabled={quantity <= 1}>
+                  <Ionicons
+                    name="remove-outline"
+                    size={18}
+                    color={quantity <= 1 ? "#d6d3d1" : "#1c1917"}
+                  />
+                </TouchableOpacity>
+                <Text style={styles.quantityText}>{quantity}</Text>
+                <TouchableOpacity
+                  onPress={handleIncrement}
+                  disabled={quantity >= product.stock}
+                >
+                  <Ionicons
+                    name="add-outline"
+                    size={18}
+                    color={quantity >= product.stock ? "#d6d3d1" : "#1c1917"}
+                  />
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
+            <TouchableOpacity
+              style={[
+                styles.addToCartButton,
+                isOutOfStock ? styles.addToCartButtonDisabled : undefined,
+              ]}
+              activeOpacity={0.8}
+              onPress={handleAddToCart}
+              disabled={Boolean(isOutOfStock)}
+            >
+              <Text style={styles.addToCartText}>
+                {isOutOfStock ? "Sin stock" : "Agregar al carrito"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      ) : null}
     </View>
   );
 };
@@ -311,6 +338,11 @@ const styles = StyleSheet.create({
     height: 207,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#f5f5f4",
+  },
+  productImage: {
+    height: 207,
+    width: "100%",
     backgroundColor: "#f5f5f4",
   },
   imageCounter: {
@@ -471,5 +503,27 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
+  },
+  feedbackState: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingTop: 60,
+  },
+  feedbackText: {
+    color: "#57534e",
+    fontSize: 13,
+    textAlign: "center",
+  },
+  retryButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  retryButtonText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "700",
   },
 });
