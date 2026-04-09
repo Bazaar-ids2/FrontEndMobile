@@ -1,2 +1,13 @@
-// App-wide constants
-// Add theme colors, API URLs, config values, etc.
+export const API_BASE_URL = "https://gateway-yuvr.onrender.com/api";
+
+export const API_TIMEOUT_MS = 15000;
+
+export const API_ENDPOINTS = {
+	products: "/products",
+	productById: (id: string | number) => `/products/${id}`,
+	recentProducts: "/products/recent",
+	productsByCategory: (categoryId: string | number) =>
+		`/products/category/${categoryId}`,
+	categories: "/category",
+	productImage: (filename: string) => `/products/images/${filename}`,
+} as const;
