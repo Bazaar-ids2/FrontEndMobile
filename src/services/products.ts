@@ -80,3 +80,49 @@ export const getProductById = async (productId: string | number) => {
 
   return mapProductToDetailItem(productResponse.data, categoriesById);
 };
+
+export interface CreateProductInput {
+  sellerId: number;
+  title: string;
+  description: string;
+  price: number;
+  stock: number;
+  categoryId: number;
+  pictures: Array<{ uri: string; name: string; type: string }>;
+}
+
+export const createProduct = async (input: CreateProductInput) => {
+  const formData = new FormData();
+
+  const dataPayload = {
+    sellerId: input.sellerId,
+    title: input.title,
+    description: input.description,
+    price: input.price,
+    stock: input.stock,
+    categoryId: input.categoryId,
+  };
+
+  formData.append("data", JSON.stringify(dataPayload));
+
+  input.pictures.forEach((pic, index) => {
+    const file = {
+      uri: pic.uri,
+      type: pic.type || "image/jpeg",
+      name: pic.name || `image-${index}.jpg`,
+    };
+    formData.append("pictures", file as any);
+  });
+
+  const response = await apiClient.post<ProductApi>(
+    API_ENDPOINTS.products,
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+
+  return mapProductToCardItem(response.data);
+};
