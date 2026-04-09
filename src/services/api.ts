@@ -21,15 +21,17 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.response.use(
 	(response) => response,
-	(error: AxiosError<{ message?: string }>) => {
+	(error: AxiosError<{ message?: string; detail?: string; title?: string }>) => {
 		const status = error.response?.status;
-		const apiMessage = error.response?.data?.message;
+		const responseData = error.response?.data;
+		const apiMessage = responseData?.message ?? responseData?.detail ?? responseData?.title;
+		const networkMessage = !error.response ? error.message : undefined;
 		const fallbackMessage =
 			status === 404
 				? "Recurso no encontrado"
 				: status === 500
 					? "Error interno del servidor"
-					: "No se pudo conectar con la API";
+					: networkMessage ?? "No se pudo conectar con la API";
 
 		return Promise.reject(new ApiRequestError(apiMessage ?? fallbackMessage, status));
 	}
