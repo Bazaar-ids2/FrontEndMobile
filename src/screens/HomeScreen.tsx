@@ -2,44 +2,19 @@ import {
   View,
   Text,
   Image,
+  ActivityIndicator,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
 } from "react-native";
+import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
-
-// TODO: reemplazar con datos de la API
-const MOCK_CATEGORIES = [
-  { id: "1", name: "Electrónica", icon: "laptop-outline" as const },
-  { id: "2", name: "Ropa", icon: "shirt-outline" as const },
-  { id: "3", name: "Hogar", icon: "home-outline" as const },
-  { id: "4", name: "Deportes", icon: "football-outline" as const },
-  { id: "5", name: "Libros", icon: "book-outline" as const },
-  { id: "6", name: "Juguetes", icon: "game-controller-outline" as const },
-];
-
-const MOCK_PRODUCTS = [
-  { id: "1", name: "Auriculares Bluetooth", price: 15000, image: null, seller: "TechStore" },
-  { id: "2", name: "Remera Oversize", price: 8500, image: null, seller: "ModaBA" },
-  { id: "3", name: "Lámpara LED", price: 12000, image: null, seller: "DecoHome" },
-  { id: "4", name: "Zapatillas Running", price: 45000, image: null, seller: "SportMax" },
-  { id: "5", name: "Mochila Urbana", price: 22000, image: null, seller: "UrbanGear" },
-  { id: "6", name: "Teclado Mecánico", price: 35000, image: null, seller: "TechStore" },
-  { id: "7", name: "Freidora de aire", price: 100000, image: null, seller: "TechStore" },
-  { id: "8", name: "Zapatillas deportivas", price: 83000, image: null, seller: "TechStore" },
-];
-
-const MOCK_RECOMMENDED_PRODUCTS = [
-  { id: "9", name: "Smartwatch Pro", price: 78000, image: null, seller: "TechStore" },
-  { id: "10", name: "Campera Rompeviento", price: 68000, image: null, seller: "ModaBA" },
-  { id: "11", name: "Silla Gamer", price: 145000, image: null, seller: "UrbanGear" },
-  { id: "12", name: "Cafetera Express", price: 96000, image: null, seller: "DecoHome" },
-  { id: "13", name: "Bicicleta Urbana", price: 210000, image: null, seller: "SportMax" },
-];
+import { getCategories, getRecentProducts } from "@services/products";
+import type { CategoryApi, ProductCardItem } from "@/types";
 
 const getInitials = (fullName?: string) => {
   if (!fullName) return "US";
@@ -56,6 +31,33 @@ const getInitials = (fullName?: string) => {
 export const HomeScreen = () => {
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
+  const [categories, setCategories] = useState<CategoryApi[]>([]);
+  const [recentProducts, setRecentProducts] = useState<ProductCardItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadHomeData = async () => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const [categoriesResponse, productsResponse] = await Promise.all([
+        getCategories(),
+        getRecentProducts(),
+      ]);
+
+      setCategories(categoriesResponse);
+      setRecentProducts(productsResponse);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudieron cargar los productos");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadHomeData();
+  }, []);
 
   return (
     <View style={styles.container}>
@@ -123,41 +125,58 @@ export const HomeScreen = () => {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.categoriesRow}
           >
-            {MOCK_CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <TouchableOpacity
-                key={cat.id}
+                key={String(cat.id)}
                 style={styles.categoryChip}
                 onPress={() =>
                   router.push({
                     pathname: "/(tabs)/search",
-                    params: { category: cat.id },
+                    params: { category: String(cat.id) },
                   })
                 }
               >
-                <Text style={styles.categoryText}>{cat.name}</Text>
+                <Text style={styles.categoryText}>{cat.title}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
         </View>
 
-        {isAuthenticated ? (
-          <View style={styles.recommendedSection}>
-            <Text style={styles.recommendedTitle}>Recomendados para vos</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.recommendedRow}
-            >
-              {MOCK_RECOMMENDED_PRODUCTS.map((product) => (
+        {/* Recent products */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Recién publicados</Text>
+          {isLoading ? (
+            <View style={styles.feedbackState}>
+              <ActivityIndicator size="small" color="#c2410c" />
+              <Text style={styles.feedbackText}>Cargando productos...</Text>
+            </View>
+          ) : error ? (
+            <View style={styles.feedbackState}>
+              <Text style={styles.feedbackText}>{error}</Text>
+              <TouchableOpacity style={styles.retryButton} onPress={loadHomeData}>
+                <Text style={styles.retryButtonText}>Reintentar</Text>
+              </TouchableOpacity>
+            </View>
+          ) : recentProducts.length === 0 ? (
+            <View style={styles.feedbackState}>
+              <Text style={styles.feedbackText}>Todavía no hay productos publicados</Text>
+            </View>
+          ) : (
+            <View style={styles.productsGrid}>
+              {recentProducts.map((product) => (
                 <TouchableOpacity
                   key={product.id}
-                  style={styles.recommendedCard}
+                  style={styles.productCard}
                   activeOpacity={0.7}
                   onPress={() => router.push(`/product/${product.id}`)}
                 >
-                  <View style={styles.recommendedImagePlaceholder}>
-                    <Ionicons name="image-outline" size={28} color="#d6d3d1" />
-                  </View>
+                  {product.image ? (
+                    <Image source={{ uri: product.image }} style={styles.productImage} />
+                  ) : (
+                    <View style={styles.productImagePlaceholder}>
+                      <Ionicons name="image-outline" size={32} color="#d6d3d1" />
+                    </View>
+                  )}
                   <View style={styles.productInfo}>
                     <Text style={styles.productName} numberOfLines={1}>
                       {product.name}
@@ -171,38 +190,8 @@ export const HomeScreen = () => {
                   </View>
                 </TouchableOpacity>
               ))}
-            </ScrollView>
-          </View>
-        ) : null}
-
-        {/* Recent products */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Recién publicados</Text>
-          <View style={styles.productsGrid}>
-            {MOCK_PRODUCTS.map((product) => (
-              <TouchableOpacity
-                key={product.id}
-                style={styles.productCard}
-                activeOpacity={0.7}
-                onPress={() => router.push(`/product/${product.id}`)}
-              >
-                <View style={styles.productImagePlaceholder}>
-                  <Ionicons name="image-outline" size={32} color="#d6d3d1" />
-                </View>
-                <View style={styles.productInfo}>
-                  <Text style={styles.productName} numberOfLines={1}>
-                    {product.name}
-                  </Text>
-                  <Text style={styles.productPrice}>
-                    ${product.price.toLocaleString("es-AR")}
-                  </Text>
-                  <Text style={styles.productSeller} numberOfLines={1}>
-                    {product.seller}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </View>
+            </View>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -302,34 +291,6 @@ const styles = StyleSheet.create({
     marginTop: 20,
     paddingHorizontal: 16,
   },
-  recommendedSection: {
-    marginTop: 16,
-    paddingLeft: 16,
-  },
-  recommendedTitle: {
-    color: "#1c1917",
-    fontSize: 15,
-    fontWeight: "700",
-    marginBottom: 12,
-  },
-  recommendedRow: {
-    gap: 12,
-    paddingRight: 16,
-  },
-  recommendedCard: {
-    backgroundColor: "#ffffff",
-    borderRadius: 10,
-    width: 170,
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    overflow: "hidden",
-  },
-  recommendedImagePlaceholder: {
-    height: 104,
-    backgroundColor: "#f5f5f4",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   sectionTitle: {
     color: "#1c1917",
     fontSize: 15,
@@ -375,6 +336,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  productImage: {
+    height: 120,
+    width: "100%",
+    backgroundColor: "#f5f5f4",
+  },
   productInfo: {
     padding: 10,
     gap: 3,
@@ -393,5 +359,26 @@ const styles = StyleSheet.create({
     color: "#78716c",
     fontSize: 11,
     fontWeight: "400",
+  },
+  feedbackState: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingVertical: 24,
+  },
+  feedbackText: {
+    color: "#57534e",
+    fontSize: 13,
+  },
+  retryButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  retryButtonText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "700",
   },
 });
