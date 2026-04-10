@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -8,41 +8,38 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
+  Alert,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-const CATEGORIES = [
-  "Electrónica",
-  "Ropa",
-  "Hogar",
-  "Deportes",
-  "Libros",
-  "Juguetes",
-  "Electro",
-  "Moda",
-  "Accesorios",
-];
+import * as ImagePicker from "expo-image-picker";
+import { useAuth } from "@context/AuthContext";
+import { getCategories, createProduct } from "@services/products";
+import type { CategoryApi } from "@/types";
 
 const MAX_DESCRIPTION = 500;
 const MAX_IMAGES = 6;
 
 interface ListingForm {
   name: string;
-  category: string;
+  categoryId: string;
   price: string;
   stock: string;
   description: string;
-  images: string[];
+  images: Array<{ uri: string; name: string; type: string }>;
 }
 
 export const NewListingScreen = () => {
   const router = useRouter();
+  const { user } = useAuth();
+  const [categories, setCategories] = useState<CategoryApi[]>([]);
   const [form, setForm] = useState<ListingForm>({
     name: "",
-    category: "",
+    categoryId: "",
     price: "",
     stock: "",
     description: "",
@@ -50,6 +47,25 @@ export const NewListingScreen = () => {
   });
   const [showCategories, setShowCategories] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadCategories();
+  }, []);
+
+  const loadCategories = async () => {
+    try {
+      const cats = await getCategories();
+      setCategories(cats);
+    } catch (err) {
+      console.error("Failed to load categories:", err);
+    }
+  };
+
+  const getCategoryName = (categoryId: string) => {
+    return categories.find((c) => String(c.id) === categoryId)?.title || "";
+  };
 
   const updateField = (field: keyof ListingForm, value: string) => {
     setForm({ ...form, [field]: value });
@@ -60,7 +76,7 @@ export const NewListingScreen = () => {
 
   const errors = {
     name: submitted && form.name.trim().length === 0,
-    category: submitted && form.category.length === 0,
+    category: submitted && form.categoryId.length === 0,
     price: submitted && priceNum <= 0,
     stock: submitted && (form.stock.trim().length === 0 || stockNum < 0),
     description: submitted && form.description.trim().length === 0,
@@ -69,24 +85,81 @@ export const NewListingScreen = () => {
 
   const isFormValid =
     form.name.trim().length > 0 &&
-    form.category.length > 0 &&
+    form.categoryId.length > 0 &&
     priceNum > 0 &&
     form.stock.trim().length > 0 &&
     stockNum >= 0 &&
-    form.description.trim().length > 0;
+    form.description.trim().length > 0 &&
+    form.images.length > 0;
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
     setSubmitted(true);
-    if (!isFormValid) return;
-    // TODO: enviar publicación a la API
-    router.back();
+    if (!isFormValid || !user) {
+      Alert.alert("Error", "Por favor completa todos los campos");
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      await createProduct({
+        sellerId: parseInt(user.id, 10),
+        title: form.name,
+        description: form.description,
+        price: parseFloat(form.price),
+        stock: parseInt(form.stock, 10),
+        categoryId: parseInt(form.categoryId, 10),
+        pictures: form.images,
+      });
+
+      Alert.alert("Éxito", "Publicación creada correctamente");
+      router.back();
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : "Error al crear la publicación";
+      setError(errorMsg);
+      Alert.alert("Error", errorMsg);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleAddImage = () => {
+  const handleAddImage = async () => {
     if (form.images.length >= MAX_IMAGES) return;
-    // TODO: abrir picker de imágenes
-    // Por ahora simula agregar un placeholder
-    setForm({ ...form, images: [...form.images, `img-${form.images.length + 1}`] });
+
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permisos", "Necesitamos acceso a la galería");
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsMultipleSelection: true,
+      orderedSelection: true,
+      selectionLimit: MAX_IMAGES - form.images.length,
+      allowsEditing: false,
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets.length > 0) {
+      const remainingSlots = MAX_IMAGES - form.images.length;
+      const selectedAssets = result.assets.slice(0, remainingSlots);
+      const mappedImages = selectedAssets.map((asset, index) => ({
+        uri: asset.uri,
+        name: asset.fileName || `image-${form.images.length + index}.jpg`,
+        type: asset.mimeType || "image/jpeg",
+      }));
+
+      setForm((prev) => ({
+        ...prev,
+        images: [...prev.images, ...mappedImages],
+      }));
+
+      if (result.assets.length > remainingSlots) {
+        Alert.alert("Límite alcanzado", `Solo podés subir hasta ${MAX_IMAGES} imágenes`);
+      }
+    }
   };
 
   const handleRemoveImage = (index: number) => {
@@ -106,15 +179,21 @@ export const NewListingScreen = () => {
           <TouchableOpacity
             style={styles.backButton}
             onPress={() => router.back()}
+            disabled={isLoading}
           >
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Nueva publicación</Text>
           <TouchableOpacity
-            style={styles.publishChip}
+            style={[styles.publishChip, isLoading && styles.publishChipDisabled]}
             onPress={handlePublish}
+            disabled={isLoading}
           >
-            <Text style={styles.publishChipText}>Publicar</Text>
+            {isLoading ? (
+              <ActivityIndicator size="small" color="#ffffff" />
+            ) : (
+              <Text style={styles.publishChipText}>Publicar</Text>
+            )}
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -142,11 +221,12 @@ export const NewListingScreen = () => {
 
             {/* Image previews */}
             {form.images.map((img, index) => (
-              <View key={img} style={styles.imagePreview}>
-                <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+              <View key={`${img.uri}-${index}`} style={styles.imagePreview}>
+                <Image source={{ uri: img.uri }} style={styles.previewImage} resizeMode="cover" />
                 <TouchableOpacity
                   style={styles.removeImageButton}
                   onPress={() => handleRemoveImage(index)}
+                  disabled={isLoading}
                 >
                   <Ionicons name="close-circle" size={18} color="#b91c1c" />
                 </TouchableOpacity>
@@ -163,6 +243,12 @@ export const NewListingScreen = () => {
           )}
         </View>
 
+        {error && (
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+
         {/* Form fields */}
         <View style={styles.section}>
           <Text style={styles.fieldLabel}>Nombre del producto</Text>
@@ -173,6 +259,7 @@ export const NewListingScreen = () => {
               placeholderTextColor="#78716c"
               value={form.name}
               onChangeText={(t) => updateField("name", t)}
+              editable={!isLoading}
             />
             {errors.name && (
               <Ionicons name="alert-circle" size={20} color="#c2410c" style={styles.inputIcon} />
@@ -183,14 +270,15 @@ export const NewListingScreen = () => {
           <TouchableOpacity
             style={[styles.selectContainer, errors.category && styles.inputError]}
             onPress={() => setShowCategories(!showCategories)}
+            disabled={isLoading}
           >
             <Text
               style={[
                 styles.selectText,
-                !form.category && styles.selectPlaceholder,
+                !form.categoryId && styles.selectPlaceholder,
               ]}
             >
-              {form.category || "Seleccioná una categoría"}
+              {form.categoryId ? getCategoryName(form.categoryId) : "Seleccioná una categoría"}
             </Text>
             <Ionicons
               name={showCategories ? "chevron-up" : "chevron-down"}
@@ -201,25 +289,25 @@ export const NewListingScreen = () => {
           {showCategories && (
             <View style={styles.dropdown}>
               <ScrollView style={styles.dropdownScroll} nestedScrollEnabled>
-                {CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                   <TouchableOpacity
-                    key={cat}
+                    key={String(cat.id)}
                     style={[
                       styles.dropdownItem,
-                      form.category === cat && styles.dropdownItemActive,
+                      form.categoryId === String(cat.id) && styles.dropdownItemActive,
                     ]}
                     onPress={() => {
-                      updateField("category", cat);
+                      setForm({ ...form, categoryId: String(cat.id) });
                       setShowCategories(false);
                     }}
                   >
                     <Text
                       style={[
                         styles.dropdownItemText,
-                        form.category === cat && styles.dropdownItemTextActive,
+                        form.categoryId === String(cat.id) && styles.dropdownItemTextActive,
                       ]}
                     >
-                      {cat}
+                      {cat.title}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -324,6 +412,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
+  publishChipDisabled: {
+    opacity: 0.6,
+  },
   publishChipText: {
     color: "#ffffff",
     fontSize: 14,
@@ -379,11 +470,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
+    overflow: "hidden",
+  },
+  previewImage: {
+    width: "100%",
+    height: "100%",
   },
   removeImageButton: {
     position: "absolute",
-    top: -6,
-    right: -6,
+    top: 4,
+    right: 4,
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
+    borderRadius: 999,
   },
   coverBadge: {
     position: "absolute",
@@ -405,6 +503,21 @@ const styles = StyleSheet.create({
     color: "#c2410c",
     fontSize: 11,
     marginTop: 8,
+  },
+  errorBanner: {
+    backgroundColor: "#fee2e2",
+    borderLeftWidth: 4,
+    borderLeftColor: "#c2410c",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginHorizontal: 14,
+    marginTop: 12,
+    borderRadius: 4,
+  },
+  errorText: {
+    color: "#991b1b",
+    fontSize: 12,
+    fontWeight: "500",
   },
   fieldLabel: {
     color: "#1c1917",

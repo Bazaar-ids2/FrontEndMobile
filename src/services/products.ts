@@ -1,0 +1,206 @@
+import { API_BASE_URL, API_ENDPOINTS } from "@constants/index";
+import * as FileSystem from "expo-file-system/legacy";
+import { ApiRequestError, apiClient } from "@services/api";
+import type {
+  CategoryApi,
+  ProductApi,
+  ProductCardItem,
+  ProductDetailItem,
+} from "@/types";
+
+const toSellerName = (sellerId: number) => `Vendedor #${sellerId}`;
+
+export const buildProductImageUrl = (filename?: string | null) => {
+  if (!filename) {
+    return null;
+  }
+
+  const safeFilename = encodeURIComponent(filename);
+  return `${API_BASE_URL}${API_ENDPOINTS.productImage(safeFilename)}`;
+};
+
+const mapProductToCardItem = (product: ProductApi): ProductCardItem => ({
+  id: String(product.id),
+  name: product.title,
+  price: product.price,
+  seller: toSellerName(product.sellerId),
+  image: buildProductImageUrl(product.pictures?.[0] ?? null),
+  categoryId: String(product.categoryId),
+});
+
+const mapProductToDetailItem = (
+  product: ProductApi,
+  categoriesById: Map<number, CategoryApi>
+): ProductDetailItem => ({
+  id: String(product.id),
+  name: product.title,
+  price: product.price,
+  stock: product.stock,
+  description: product.description,
+  category: categoriesById.get(product.categoryId)?.title ?? "Sin categoría",
+  seller: {
+    name: toSellerName(product.sellerId),
+    avatar: null,
+  },
+  images:
+    product.pictures
+      ?.map((filename) => buildProductImageUrl(filename))
+      .filter((imageUrl): imageUrl is string => Boolean(imageUrl)) ?? [],
+});
+
+export const getCategories = async () => {
+  const response = await apiClient.get<CategoryApi[]>(API_ENDPOINTS.categories);
+  return response.data;
+};
+
+export const getProducts = async () => {
+  const response = await apiClient.get<ProductApi[]>(API_ENDPOINTS.products);
+  return response.data.map(mapProductToCardItem);
+};
+
+export const getRecentProducts = async () => {
+  const response = await apiClient.get<ProductApi[]>(API_ENDPOINTS.recentProducts);
+  return response.data.map(mapProductToCardItem);
+};
+
+export const getProductsByCategory = async (categoryId: string | number) => {
+  const response = await apiClient.get<ProductApi[]>(
+    API_ENDPOINTS.productsByCategory(categoryId)
+  );
+
+  return response.data.map(mapProductToCardItem);
+};
+
+export const getProductById = async (productId: string | number) => {
+  const [productResponse, categories] = await Promise.all([
+    apiClient.get<ProductApi>(API_ENDPOINTS.productById(productId)),
+    getCategories(),
+  ]);
+
+  const categoriesById = new Map(categories.map((category) => [category.id, category]));
+
+  return mapProductToDetailItem(productResponse.data, categoriesById);
+};
+
+export interface CreateProductInput {
+  sellerId: number;
+  title: string;
+  description: string;
+  price: number;
+  stock: number;
+  categoryId: number;
+  pictures: Array<{ uri: string; name: string; type: string }>;
+}
+
+type FormDataFilePart = {
+  uri: string;
+  type: string;
+  name: string;
+};
+
+type CreatePayloadMode = "jsonDataUri" | "jsonString";
+
+const createMultipartJsonDataPart = async (dataPayload: {
+  sellerId: number;
+  title: string;
+  description: string;
+  price: number;
+  stock: number;
+  categoryId: number;
+}) => {
+  if (!FileSystem.cacheDirectory) {
+    throw new ApiRequestError("No se pudo acceder al almacenamiento temporal");
+  }
+
+  const jsonPath = `${FileSystem.cacheDirectory}create-product-data-${Date.now()}.json`;
+  await FileSystem.writeAsStringAsync(jsonPath, JSON.stringify(dataPayload), {
+    encoding: FileSystem.EncodingType.UTF8,
+  });
+
+  return {
+    uri: jsonPath,
+    type: "application/json",
+    name: "data.json",
+  };
+};
+
+const buildCreateProductFormData = async (
+  input: CreateProductInput,
+  mode: CreatePayloadMode
+) => {
+  const formData = new FormData();
+
+  const dataPayload = {
+    sellerId: input.sellerId,
+    title: input.title,
+    description: input.description,
+    price: input.price,
+    stock: input.stock,
+    categoryId: input.categoryId,
+  };
+
+  if (mode === "jsonDataUri") {
+    const dataJsonFile = await createMultipartJsonDataPart(dataPayload);
+    formData.append("data", dataJsonFile as unknown as Blob);
+  } else {
+    formData.append("data", JSON.stringify(dataPayload));
+  }
+
+  input.pictures.forEach((pic, index) => {
+    const file: FormDataFilePart = {
+      uri: pic.uri,
+      type: pic.type || "image/jpeg",
+      name: pic.name || `image-${index}.jpg`,
+    };
+    formData.append("pictures", file as unknown as Blob);
+  });
+
+  return formData;
+};
+
+const postCreateProduct = async (formData: FormData) => {
+  const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.products}`, {
+    method: "POST",
+    headers: {
+      Accept: "*/*",
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const textBody = await response.text();
+    let parsedBody: { message?: string; detail?: string; title?: string } | null = null;
+
+    try {
+      parsedBody = JSON.parse(textBody);
+    } catch {
+      parsedBody = null;
+    }
+
+    const apiMessage = parsedBody?.message ?? parsedBody?.detail ?? parsedBody?.title;
+    throw new ApiRequestError(apiMessage ?? "No se pudo conectar con la API", response.status);
+  }
+
+  return (await response.json()) as ProductApi;
+};
+
+export const createProduct = async (input: CreateProductInput) => {
+  try {
+    const createdProduct = await postCreateProduct(
+      await buildCreateProductFormData(input, "jsonDataUri")
+    );
+    return mapProductToCardItem(createdProduct);
+  } catch (error) {
+    const networkFailed =
+      error instanceof Error && /network request failed/i.test(error.message);
+
+    if (!networkFailed) {
+      throw error;
+    }
+
+    const createdProduct = await postCreateProduct(
+      await buildCreateProductFormData(input, "jsonString")
+    );
+    return mapProductToCardItem(createdProduct);
+  }
+};

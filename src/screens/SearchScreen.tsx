@@ -4,6 +4,7 @@ import {
   Text,
   Image,
   TextInput,
+  ActivityIndicator,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -14,27 +15,12 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
-
-// TODO: reemplazar con datos de la API
-const CATEGORIES = [
-  { id: "1", name: "Electrónica" },
-  { id: "2", name: "Ropa" },
-  { id: "3", name: "Hogar" },
-  { id: "4", name: "Deportes" },
-  { id: "5", name: "Libros" },
-  { id: "6", name: "Juguetes" },
-];
-
-const MOCK_PRODUCTS = [
-  { id: "1", name: "Auriculares Bluetooth", price: 15000, category: "1", seller: "TechStore" },
-  { id: "2", name: "Remera Oversize", price: 8500, category: "2", seller: "ModaBA" },
-  { id: "3", name: "Lámpara LED", price: 12000, category: "3", seller: "DecoHome" },
-  { id: "4", name: "Zapatillas Running", price: 45000, category: "4", seller: "SportMax" },
-  { id: "5", name: "Mochila Urbana", price: 2, seller: "UrbanGear" },
-  { id: "6", name: "Teclado Mecánico", price: 35000, category: "1", seller: "TechStore" },
-  { id: "7", name: "Jean Slim Fit", price: 18000, category: "2", seller: "ModaBA" },
-  { id: "8", name: "Pelota de Fútbol", price: 9500, category: "4", seller: "SportMax" },
-];
+import {
+  getCategories,
+  getProducts,
+  getProductsByCategory,
+} from "@services/products";
+import type { CategoryApi, ProductCardItem } from "@/types";
 
 const getInitials = (fullName?: string) => {
   if (!fullName) return "US";
@@ -53,10 +39,43 @@ export const SearchScreen = () => {
   const { isAuthenticated, user } = useAuth();
   const [query, setQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(0);
+  const [categories, setCategories] = useState<CategoryApi[]>([]);
+  const [products, setProducts] = useState<ProductCardItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const { category } = useLocalSearchParams<{ category?: string }>();
   const [selectedCategory, setSelectedCategory] = useState(() =>
     typeof category === "string" ? category : "all"
   );
+
+  const loadCategories = async () => {
+    try {
+      const categoriesResponse = await getCategories();
+      setCategories(categoriesResponse);
+    } catch {
+      // If categories fail, product list can still work.
+      setCategories([]);
+    }
+  };
+
+  const loadProducts = async (categoryFilter: string) => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const productsResponse =
+        categoryFilter === "all"
+          ? await getProducts()
+          : await getProductsByCategory(categoryFilter);
+
+      setProducts(productsResponse);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudieron cargar productos");
+      setProducts([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (typeof category === "string") {
@@ -64,12 +83,18 @@ export const SearchScreen = () => {
     }
   }, [category]);
 
-  const filteredProducts = MOCK_PRODUCTS.filter((p) => {
+  useEffect(() => {
+    loadCategories();
+  }, []);
+
+  useEffect(() => {
+    loadProducts(selectedCategory);
+  }, [selectedCategory]);
+
+  const filteredProducts = products.filter((p) => {
     const matchesQuery =
       !query || p.name.toLowerCase().includes(query.toLowerCase());
-    const matchesCategory =
-      selectedCategory === "all" || p.category === selectedCategory;
-    return matchesQuery && matchesCategory;
+    return matchesQuery;
   });
 
   const PRODUCTS_PER_PAGE = 6;
@@ -176,22 +201,22 @@ export const SearchScreen = () => {
               Todos
             </Text>
           </TouchableOpacity>
-          {CATEGORIES.map((cat) => (
+          {categories.map((cat) => (
             <TouchableOpacity
-              key={cat.id}
+              key={String(cat.id)}
               style={[
                 styles.filterChip,
-                selectedCategory === cat.id && styles.filterChipActive,
+                selectedCategory === String(cat.id) && styles.filterChipActive,
               ]}
-              onPress={() => setSelectedCategory(cat.id)}
+              onPress={() => setSelectedCategory(String(cat.id))}
             >
               <Text
                 style={[
                   styles.filterChipText,
-                  selectedCategory === cat.id && styles.filterChipTextActive,
+                  selectedCategory === String(cat.id) && styles.filterChipTextActive,
                 ]}
               >
-                {cat.name}
+                {cat.title}
               </Text>
             </TouchableOpacity>
           ))}
@@ -200,7 +225,22 @@ export const SearchScreen = () => {
 
       {/* Results */}
       <View style={styles.resultsContainer}>
-        {filteredProducts.length === 0 ? (
+        {isLoading ? (
+          <View style={styles.emptyState}>
+            <ActivityIndicator size="small" color="#c2410c" />
+            <Text style={styles.emptyText}>Cargando productos...</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyText}>{error}</Text>
+            <TouchableOpacity
+              style={styles.retryButton}
+              onPress={() => loadProducts(selectedCategory)}
+            >
+              <Text style={styles.retryButtonText}>Reintentar</Text>
+            </TouchableOpacity>
+          </View>
+        ) : filteredProducts.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="search-outline" size={48} color="#d6d3d1" />
             <Text style={styles.emptyText}>No se encontraron productos</Text>
@@ -217,9 +257,13 @@ export const SearchScreen = () => {
               scrollEnabled={false}
               renderItem={({ item }) => (
                 <TouchableOpacity style={styles.productCard} activeOpacity={0.7} onPress={() => router.push(`/product/${item.id}`)}>
-                  <View style={styles.productImagePlaceholder}>
-                    <Ionicons name="image-outline" size={32} color="#d6d3d1" />
-                  </View>
+                  {item.image ? (
+                    <Image source={{ uri: item.image }} style={styles.productImage} />
+                  ) : (
+                    <View style={styles.productImagePlaceholder}>
+                      <Ionicons name="image-outline" size={32} color="#d6d3d1" />
+                    </View>
+                  )}
                   <View style={styles.productInfo}>
                     <Text style={styles.productName} numberOfLines={1}>
                       {item.name}
@@ -399,6 +443,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  productImage: {
+    height: 120,
+    width: "100%",
+    backgroundColor: "#f5f5f4",
+  },
   productInfo: {
     padding: 10,
     gap: 3,
@@ -427,6 +476,19 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#78716c",
     fontSize: 14,
+    textAlign: "center",
+  },
+  retryButton: {
+    marginTop: 4,
+    backgroundColor: "#c2410c",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  retryButtonText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "700",
   },
   paginationControls: {
     marginTop: "auto",
