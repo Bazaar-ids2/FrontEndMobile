@@ -135,18 +135,30 @@ export const NewListingScreen = () => {
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsMultipleSelection: true,
+      orderedSelection: true,
+      selectionLimit: MAX_IMAGES - form.images.length,
       allowsEditing: false,
       quality: 0.8,
     });
 
-    if (!result.canceled && result.assets[0]) {
-      const asset = result.assets[0];
-      const imageObj = {
+    if (!result.canceled && result.assets.length > 0) {
+      const remainingSlots = MAX_IMAGES - form.images.length;
+      const selectedAssets = result.assets.slice(0, remainingSlots);
+      const mappedImages = selectedAssets.map((asset, index) => ({
         uri: asset.uri,
-        name: asset.fileName || `image-${form.images.length}.jpg`,
-        type: asset.type === "video" ? "image/jpeg" : "image/jpeg",
-      };
-      setForm({ ...form, images: [...form.images, imageObj] });
+        name: asset.fileName || `image-${form.images.length + index}.jpg`,
+        type: asset.mimeType || "image/jpeg",
+      }));
+
+      setForm((prev) => ({
+        ...prev,
+        images: [...prev.images, ...mappedImages],
+      }));
+
+      if (result.assets.length > remainingSlots) {
+        Alert.alert("Límite alcanzado", `Solo podés subir hasta ${MAX_IMAGES} imágenes`);
+      }
     }
   };
 
