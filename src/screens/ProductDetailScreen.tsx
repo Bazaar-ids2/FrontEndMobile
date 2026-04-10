@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
   Image,
+  Modal,
   ActivityIndicator,
   TouchableOpacity,
   StyleSheet,
@@ -26,8 +27,9 @@ export const ProductDetailScreen = () => {
   const [quantity, setQuantity] = useState(1);
   const [currentImageIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
 
-  const loadProduct = async () => {
+  const loadProduct = useCallback(async () => {
     if (!id) {
       setError("Producto invalido");
       setIsLoading(false);
@@ -47,13 +49,14 @@ export const ProductDetailScreen = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     loadProduct();
-  }, [id]);
+  }, [loadProduct]);
 
   const isOutOfStock = product?.stock === 0;
+  const currentImage = product?.images[currentImageIndex] ?? null;
 
   const handleDecrement = () => {
     if (quantity > 1) setQuantity(quantity - 1);
@@ -108,11 +111,17 @@ export const ProductDetailScreen = () => {
         </View>
 
         <View style={styles.imageContainer}>
-          {product.images[currentImageIndex] ? (
-            <Image
-              source={{ uri: product.images[currentImageIndex] }}
-              style={styles.productImage}
-            />
+          {currentImage ? (
+            <TouchableOpacity
+              activeOpacity={0.95}
+              onPress={() => setIsImageViewerOpen(true)}
+            >
+              <Image
+                source={{ uri: currentImage }}
+                style={styles.productImage}
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
           ) : (
             <View style={styles.imagePlaceholder}>
               <Ionicons name="image-outline" size={64} color="#d6d3d1" />
@@ -264,6 +273,36 @@ export const ProductDetailScreen = () => {
           </View>
         </SafeAreaView>
       ) : null}
+
+      <Modal
+        visible={isImageViewerOpen}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setIsImageViewerOpen(false)}
+      >
+        <View style={styles.imageViewerOverlay}>
+          <TouchableOpacity
+            style={styles.imageViewerCloseButton}
+            onPress={() => setIsImageViewerOpen(false)}
+          >
+            <Ionicons name="close" size={26} color="#ffffff" />
+          </TouchableOpacity>
+
+          {currentImage ? (
+            <TouchableOpacity
+              activeOpacity={1}
+              style={styles.imageViewerContent}
+              onPress={() => setIsImageViewerOpen(false)}
+            >
+              <Image
+                source={{ uri: currentImage }}
+                style={styles.imageViewerImage}
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -335,15 +374,15 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   imagePlaceholder: {
-    height: 207,
+    height: 300,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#f5f5f4",
+    backgroundColor: "#ffffff",
   },
   productImage: {
-    height: 207,
+    height: 300,
     width: "100%",
-    backgroundColor: "#f5f5f4",
+    backgroundColor: "#ffffff",
   },
   imageCounter: {
     position: "absolute",
@@ -525,5 +564,34 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontSize: 12,
     fontWeight: "700",
+  },
+  imageViewerOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.92)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  imageViewerContent: {
+    width: "100%",
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 16,
+  },
+  imageViewerImage: {
+    width: "100%",
+    height: "82%",
+  },
+  imageViewerCloseButton: {
+    position: "absolute",
+    top: 56,
+    right: 18,
+    zIndex: 2,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
