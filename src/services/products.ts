@@ -92,6 +92,12 @@ export interface CreateProductInput {
   pictures: Array<{ uri: string; name: string; type: string }>;
 }
 
+type FormDataFilePart = {
+  uri: string;
+  type: string;
+  name: string;
+};
+
 type CreatePayloadMode = "jsonDataUri" | "jsonString";
 
 const createMultipartJsonDataPart = async (dataPayload: {
@@ -135,18 +141,18 @@ const buildCreateProductFormData = async (
 
   if (mode === "jsonDataUri") {
     const dataJsonFile = await createMultipartJsonDataPart(dataPayload);
-    formData.append("data", dataJsonFile as any);
+    formData.append("data", dataJsonFile as unknown as Blob);
   } else {
     formData.append("data", JSON.stringify(dataPayload));
   }
 
   input.pictures.forEach((pic, index) => {
-    const file = {
+    const file: FormDataFilePart = {
       uri: pic.uri,
       type: pic.type || "image/jpeg",
       name: pic.name || `image-${index}.jpg`,
     };
-    formData.append("pictures", file as any);
+    formData.append("pictures", file as unknown as Blob);
   });
 
   return formData;
