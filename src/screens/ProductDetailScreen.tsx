@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  useWindowDimensions,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -21,11 +22,12 @@ export const ProductDetailScreen = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isAuthenticated } = useAuth();
+  const { width: screenWidth } = useWindowDimensions();
   const [product, setProduct] = useState<ProductDetailItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
-  const [currentImageIndex] = useState(0);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
 
@@ -43,6 +45,7 @@ export const ProductDetailScreen = () => {
       const productResponse = await getProductById(id);
       setProduct(productResponse);
       setQuantity(1);
+      setCurrentImageIndex(0);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo cargar el producto");
       setProduct(null);
@@ -57,6 +60,13 @@ export const ProductDetailScreen = () => {
 
   const isOutOfStock = product?.stock === 0;
   const currentImage = product?.images[currentImageIndex] ?? null;
+
+  const handleImageScrollEnd = (offsetX: number) => {
+    if (!product || product.images.length <= 1) return;
+    const rawIndex = Math.round(offsetX / screenWidth);
+    const boundedIndex = Math.max(0, Math.min(rawIndex, product.images.length - 1));
+    setCurrentImageIndex(boundedIndex);
+  };
 
   const handleDecrement = () => {
     if (quantity > 1) setQuantity(quantity - 1);
@@ -112,16 +122,33 @@ export const ProductDetailScreen = () => {
 
         <View style={styles.imageContainer}>
           {currentImage ? (
-            <TouchableOpacity
-              activeOpacity={0.95}
-              onPress={() => setIsImageViewerOpen(true)}
+            <ScrollView
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              decelerationRate="fast"
+              bounces={false}
+              onMomentumScrollEnd={(event) =>
+                handleImageScrollEnd(event.nativeEvent.contentOffset.x)
+              }
             >
-              <Image
-                source={{ uri: currentImage }}
-                style={styles.productImage}
-                resizeMode="contain"
-              />
-            </TouchableOpacity>
+              {product.images.map((imageUri, index) => (
+                <TouchableOpacity
+                  key={`${imageUri}-${index}`}
+                  activeOpacity={0.95}
+                  onPress={() => {
+                    setCurrentImageIndex(index);
+                    setIsImageViewerOpen(true);
+                  }}
+                >
+                  <Image
+                    source={{ uri: imageUri }}
+                    style={[styles.productImage, { width: screenWidth }]}
+                    resizeMode="contain"
+                  />
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           ) : (
             <View style={styles.imagePlaceholder}>
               <Ionicons name="image-outline" size={64} color="#d6d3d1" />
@@ -288,18 +315,37 @@ export const ProductDetailScreen = () => {
             <Ionicons name="close" size={26} color="#ffffff" />
           </TouchableOpacity>
 
-          {currentImage ? (
-            <TouchableOpacity
-              activeOpacity={1}
+          {product && product.images.length > 0 ? (
+            <View style={styles.imageViewerCounter}>
+              <Text style={styles.imageViewerCounterText}>
+                {`${currentImageIndex + 1}/${product.images.length}`}
+              </Text>
+            </View>
+          ) : null}
+
+          {product && product.images.length > 0 ? (
+            <ScrollView
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              decelerationRate="fast"
+              bounces={false}
+              contentOffset={{ x: screenWidth * currentImageIndex, y: 0 }}
+              onMomentumScrollEnd={(event) =>
+                handleImageScrollEnd(event.nativeEvent.contentOffset.x)
+              }
               style={styles.imageViewerContent}
-              onPress={() => setIsImageViewerOpen(false)}
             >
-              <Image
-                source={{ uri: currentImage }}
-                style={styles.imageViewerImage}
-                resizeMode="contain"
-              />
-            </TouchableOpacity>
+              {product.images.map((imageUri, index) => (
+                <View key={`${imageUri}-fullscreen-${index}`} style={{ width: screenWidth }}>
+                  <Image
+                    source={{ uri: imageUri }}
+                    style={styles.imageViewerImage}
+                    resizeMode="contain"
+                  />
+                </View>
+              ))}
+            </ScrollView>
           ) : null}
         </View>
       </Modal>
@@ -574,13 +620,10 @@ const styles = StyleSheet.create({
   imageViewerContent: {
     width: "100%",
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 16,
   },
   imageViewerImage: {
     width: "100%",
-    height: "82%",
+    height: "100%",
   },
   imageViewerCloseButton: {
     position: "absolute",
@@ -593,5 +636,20 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.2)",
     alignItems: "center",
     justifyContent: "center",
+  },
+  imageViewerCounter: {
+    position: "absolute",
+    top: 58,
+    left: 18,
+    zIndex: 2,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  imageViewerCounterText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "600",
   },
 });
