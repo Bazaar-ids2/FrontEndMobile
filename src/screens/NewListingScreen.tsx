@@ -10,6 +10,7 @@ import {
   Platform,
   ActivityIndicator,
   Alert,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -209,7 +210,7 @@ export const NewListingScreen = () => {
             {/* Image previews */}
             {form.images.map((img, index) => (
               <View key={`${img.uri}-${index}`} style={styles.imagePreview}>
-                <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                <Image source={{ uri: img.uri }} style={styles.previewImage} resizeMode="cover" />
                 <TouchableOpacity
                   style={styles.removeImageButton}
                   onPress={() => handleRemoveImage(index)}
@@ -457,11 +458,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
+    overflow: "hidden",
+  },
+  previewImage: {
+    width: "100%",
+    height: "100%",
   },
   removeImageButton: {
     position: "absolute",
-    top: -6,
-    right: -6,
+    top: 4,
+    right: 4,
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
+    borderRadius: 999,
   },
   coverBadge: {
     position: "absolute",
