@@ -12,6 +12,13 @@ Aplicacion mobile del marketplace **Bazaar**, desarrollada con React Native + Ex
 - **ESLint** para linting y reglas de seguridad
 - **GitHub Actions** para CI/CD
 
+## Estado de funcionalidades
+
+- **Catalogo de productos**: conectado al backend, consumiendo el **microservicio de productos** para listar y consultar publicaciones.
+- **Creacion de publicacion**: conectada al backend, enviando datos al **microservicio de productos** para crear nuevas publicaciones.
+
+Estas dos features no estan mockeadas en frontend: operan con integracion real via API.
+
 ## Requisitos previos
 
 - [Node.js](https://nodejs.org/) v20+
