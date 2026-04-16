@@ -1,0 +1,80 @@
+import { API_ENDPOINTS } from "@constants/index";
+import { apiClient } from "@services/api";
+import { buildProductImageUrl } from "@services/products";
+import type { CartApiResponse, CartItem, ProductApi } from "@/types";
+
+/**
+ * Fetches the cart for a given user from the gateway.
+ * Enriches each cart entry with product details (name, price, image, stock).
+ */
+export const getCart = async (userId: number): Promise<CartItem[]> => {
+	const cartResponse = await apiClient.get<CartApiResponse>(
+		API_ENDPOINTS.cart(userId)
+	);
+
+	const productEntries = Object.entries(cartResponse.data.products);
+
+	if (productEntries.length === 0) {
+		return [];
+	}
+
+	const productRequests = productEntries.map(([productId]) =>
+		apiClient
+			.get<ProductApi>(API_ENDPOINTS.productById(productId))
+			.then((res) => res.data)
+			.catch(() => null)
+	);
+
+	const products = await Promise.all(productRequests);
+
+	const items: CartItem[] = [];
+
+	for (let i = 0; i < productEntries.length; i++) {
+		const [productIdStr, quantity] = productEntries[i];
+		const product = products[i];
+
+		if (!product) continue;
+
+		items.push({
+			productId: Number(productIdStr),
+			name: product.title,
+			price: product.price,
+			quantity,
+			stock: product.stock,
+			sellerId: product.sellerId,
+			image: buildProductImageUrl(product.pictures?.[0] ?? null),
+		});
+	}
+
+	return items;
+};
+
+/**
+ * Creates an empty cart for the given user.
+ */
+export const createCart = async (userId: number): Promise<void> => {
+	await apiClient.post(API_ENDPOINTS.cart(userId));
+};
+
+/**
+ * Adds a product to the user's cart or updates its quantity.
+ */
+export const addToCart = async (
+	userId: number,
+	productId: number,
+	quantity: number
+): Promise<void> => {
+	await apiClient.post(API_ENDPOINTS.cartItem(userId, productId), null, {
+		params: { quantity },
+	});
+};
+
+/**
+ * Removes a product from the user's cart.
+ */
+export const removeFromCart = async (
+	userId: number,
+	productId: number
+): Promise<void> => {
+	await apiClient.delete(API_ENDPOINTS.cartItem(userId, productId));
+};

@@ -41,3 +41,18 @@ export interface ProductDetailItem {
 	};
 	images: string[];
 }
+
+export interface CartApiResponse {
+	userId: number;
+	products: Record<string, number>;
+}
+
+export interface CartItem {
+	productId: number;
+	name: string;
+	price: number;
+	quantity: number;
+	stock: number;
+	sellerId: number;
+	image: string | null;
+}

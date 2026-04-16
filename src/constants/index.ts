@@ -10,4 +10,7 @@ export const API_ENDPOINTS = {
 		`/products/category/${categoryId}`,
 	categories: "/category",
 	productImage: (filename: string) => `/products/images/${filename}`,
+	cart: (userId: number) => `/carts/${userId}`,
+	cartItem: (userId: number, productId: number) =>
+		`/carts/${userId}/${productId}`,
 } as const;
