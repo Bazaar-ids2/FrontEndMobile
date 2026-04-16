@@ -8,11 +8,16 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "@context/AuthContext";
+import { useCart } from "@context/CartContext";
+import { createOrder } from "@services/orders";
+import type { OrderCreateDTO } from "@/types";
 
 type Step = 1 | 2 | 3;
 type CheckoutState = "form" | "error" | "payment_rejected";
@@ -53,12 +58,6 @@ const LOCALIDADES: Record<string, string[]> = {
 
 const CARD_TYPES = ["Visa", "Mastercard", "American Express", "Cabal"];
 
-// TODO: reemplazar con datos reales del carrito
-const MOCK_ORDER = {
-  itemCount: 3,
-  total: 360799,
-};
-
 interface AddressData {
   direccion: string;
   codigoPostal: string;
@@ -79,8 +78,11 @@ interface PaymentData {
 
 export const CheckoutScreen = () => {
   const router = useRouter();
+  const { user } = useAuth();
+  const { items, itemCount, totalPrice, loadCart } = useCart();
   const [step, setStep] = useState<Step>(1);
   const [checkoutState, setCheckoutState] = useState<CheckoutState>("form");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [address, setAddress] = useState<AddressData>({
     direccion: "",
@@ -134,10 +136,43 @@ export const CheckoutScreen = () => {
   const hasPaymentData =
     payment.tipoTarjeta.length > 0 && payment.numero.length > 0;
 
-  const handleConfirm = () => {
-    // TODO: enviar orden a la API
-    // En caso de error de la API, llamar setCheckoutState("error")
-    router.replace("/(tabs)");
+  const handleConfirm = async () => {
+    if (!user || items.length === 0) return;
+
+    const fullAddress = [
+      address.direccion,
+      address.pisoDepto,
+      address.localidad,
+      address.provincia,
+      address.codigoPostal,
+      address.indicaciones,
+    ]
+      .filter(Boolean)
+      .join(", ");
+
+    const orderData: OrderCreateDTO = {
+      buyerId: Number(user.id),
+      buyerName: user.name,
+      deliveryAddress: fullAddress,
+      items: items.map((item) => ({
+        productId: item.productId,
+        sellerId: item.sellerId,
+        productName: item.name,
+        quantity: item.quantity,
+        unitPrice: item.price,
+      })),
+    };
+
+    setIsSubmitting(true);
+    try {
+      await createOrder(orderData);
+      await loadCart();
+      router.replace("/(tabs)");
+    } catch {
+      setCheckoutState("error");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -488,10 +523,10 @@ export const CheckoutScreen = () => {
             {/* Order summary */}
             <View style={styles.confirmRow}>
               <Text style={styles.confirmLabel}>
-                Productos ({MOCK_ORDER.itemCount})
+                Productos ({itemCount})
               </Text>
               <Text style={styles.confirmValue}>
-                ${MOCK_ORDER.total.toLocaleString("es-AR")}
+                ${totalPrice.toLocaleString("es-AR")}
               </Text>
             </View>
 
@@ -555,18 +590,23 @@ export const CheckoutScreen = () => {
             <View style={styles.confirmTotalRow}>
               <Text style={styles.confirmTotalLabel}>Total</Text>
               <Text style={styles.confirmTotalValue}>
-                ${MOCK_ORDER.total.toLocaleString("es-AR")}
+                ${totalPrice.toLocaleString("es-AR")}
               </Text>
             </View>
 
             <View style={styles.confirmDividerFull} />
 
             <TouchableOpacity
-              style={styles.confirmButton}
+              style={[styles.confirmButton, isSubmitting && styles.continueButtonDisabled]}
               activeOpacity={0.8}
               onPress={handleConfirm}
+              disabled={isSubmitting}
             >
-              <Text style={styles.confirmButtonText}>Confirmar compra</Text>
+              {isSubmitting ? (
+                <ActivityIndicator size="small" color="#ffffff" />
+              ) : (
+                <Text style={styles.confirmButtonText}>Confirmar compra</Text>
+              )}
             </TouchableOpacity>
           </View>
         )}

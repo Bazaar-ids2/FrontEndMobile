@@ -1,6 +1,6 @@
 export const API_BASE_URL = "https://gateway-yuvr.onrender.com/api";
 
-export const API_TIMEOUT_MS = 15000;
+export const API_TIMEOUT_MS = 30000;
 
 export const API_ENDPOINTS = {
 	products: "/products",
@@ -13,4 +13,9 @@ export const API_ENDPOINTS = {
 	cart: (userId: number) => `/carts/${userId}`,
 	cartItem: (userId: number, productId: number) =>
 		`/carts/${userId}/${productId}`,
+	orders: "/orders",
+	orderById: (id: number) => `/orders/${id}`,
+	orderStatus: (id: number) => `/orders/${id}/status`,
+	ordersByBuyer: (buyerId: number) => `/orders/buyer/${buyerId}`,
+	ordersBySeller: (sellerId: number) => `/orders/seller/${sellerId}`,
 } as const;

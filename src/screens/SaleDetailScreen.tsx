@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -6,65 +6,89 @@ import {
   StyleSheet,
   ScrollView,
   TextInput,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-type SaleStatus =
-  | "confirmed"
-  | "preparing"
-  | "shipped"
-  | "delivered"
-  | "cancelled"
-  | "payment_rejected"
-  | "refund_in_progress"
-  | "refunded";
+import { useAuth } from "@context/AuthContext";
+import { getOrderById, updateOrderStatus } from "@services/orders";
+import type { OrderApi, OrderApiStatus } from "@/types";
 
 const SALE_STATUS_CONFIG: Record<
-  SaleStatus,
+  OrderApiStatus,
   { label: string; color: string; icon: keyof typeof Ionicons.glyphMap }
 > = {
-  confirmed: { label: "Confirmada", color: "#2e7820", icon: "checkmark-circle-outline" },
-  preparing: { label: "En preparación", color: "#c2410c", icon: "sync-circle" },
-  shipped: { label: "Enviada", color: "#2563eb", icon: "airplane-outline" },
-  delivered: { label: "Entregada", color: "#2e7820", icon: "checkmark-done-circle-outline" },
-  cancelled: { label: "Cancelada", color: "#b91c1c", icon: "ban-outline" },
-  payment_rejected: { label: "Pago rechazado", color: "#b91c1c", icon: "close-circle-outline" },
-  refund_in_progress: { label: "Reembolso en proceso", color: "#9333ea", icon: "time-outline" },
-  refunded: { label: "Reembolsado", color: "#6b7280", icon: "checkmark-done-outline" },
-};
-
-// TODO: reemplazar con datos de la API
-const MOCK_ORDER = {
-  orderNumber: "SAK-3251",
-  product: {
-    name: "AirPods Pro 3ra Gen",
-    price: 260999,
-    quantity: 1,
-    image: null as string | null,
-  },
-  buyer: "Mario Gómez",
-  address: {
-    street: "Av. Corrientes 4321",
-    city: "Capital Federal",
-  },
-  status: "preparing" as SaleStatus,
-  statusDate: "12/03 14:30",
+  PENDING_PAYMENT: { label: "Pendiente de pago", color: "#d97706", icon: "cash-outline" },
+  CONFIRMED: { label: "Confirmada", color: "#2e7820", icon: "checkmark-circle-outline" },
+  IN_PREPARATION: { label: "En preparación", color: "#c2410c", icon: "sync-circle" },
+  SHIPPED: { label: "Enviada", color: "#2563eb", icon: "airplane-outline" },
+  DELIVERED: { label: "Entregada", color: "#2e7820", icon: "checkmark-done-circle-outline" },
+  CANCELLED: { label: "Cancelada", color: "#b91c1c", icon: "ban-outline" },
+  PAYMENT_REJECTED: { label: "Pago rechazado", color: "#b91c1c", icon: "close-circle-outline" },
+  REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: "#9333ea", icon: "time-outline" },
+  REFUND_PROCESSED: { label: "Reembolsado", color: "#6b7280", icon: "checkmark-done-outline" },
 };
 
 export const SaleDetailScreen = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
+  const [order, setOrder] = useState<OrderApi | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [trackingCode, setTrackingCode] = useState("");
   const [skipTracking, setSkipTracking] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  const userId = user ? Number(user.id) : null;
+
+  const loadOrder = useCallback(async () => {
+    if (!id) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await getOrderById(Number(id));
+      setOrder(data);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "No se pudo cargar la venta"
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    loadOrder();
+  }, [loadOrder]);
 
   const canStartShipment = skipTracking || trackingCode.trim().length > 0;
 
-  // TODO: fetch order data by id from API
-  const saleOrder = { ...MOCK_ORDER, id: id ?? "1" };
-  const total = saleOrder.product.price * saleOrder.product.quantity;
+  const handleUpdateStatus = async (newStatus: OrderApiStatus, code?: string) => {
+    if (!order || !userId) return;
+    setIsUpdating(true);
+    try {
+      await updateOrderStatus(order.id, {
+        status: newStatus,
+        trackingCode: code,
+        userId,
+      });
+      await loadOrder();
+    } catch (err) {
+      Alert.alert(
+        "Error",
+        err instanceof Error ? err.message : "No se pudo actualizar el estado"
+      );
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const getTotal = () =>
+    order?.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0) ?? 0;
 
   return (
     <View style={styles.container}>
@@ -86,177 +110,197 @@ export const SaleDetailScreen = () => {
               size={22}
               color="#fef3c7"
             />
-            <View style={styles.bellBadge}>
-              <Text style={styles.bellBadgeText}>3</Text>
-            </View>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Order number */}
-        <View style={styles.card}>
-          <Text style={styles.orderNumber}>
-            Orden #{saleOrder.orderNumber}
-          </Text>
+      {isLoading ? (
+        <View style={styles.feedbackState}>
+          <ActivityIndicator size="small" color="#c2410c" />
+          <Text style={styles.feedbackText}>Cargando venta...</Text>
         </View>
-
-        {/* Products */}
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>Productos</Text>
-          <View style={styles.productRow}>
-            <View style={styles.productImage}>
-              {saleOrder.product.image ? null : (
-                <Ionicons name="image-outline" size={28} color="#d6d3d1" />
-              )}
-            </View>
-            <View style={styles.productInfo}>
-              <Text style={styles.productName}>
-                {saleOrder.product.name}
-              </Text>
-              <Text style={styles.productPrice}>
-                ${saleOrder.product.price.toLocaleString("es-AR")}
-              </Text>
-              <Text style={styles.productQty}>
-                {saleOrder.product.quantity} unidad
-              </Text>
-            </View>
-          </View>
-
-          <Text style={styles.totalText}>
-            Total: ${total.toLocaleString("es-AR")}
-          </Text>
+      ) : error || !order ? (
+        <View style={styles.feedbackState}>
+          <Text style={styles.feedbackText}>{error ?? "Venta no encontrada"}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={loadOrder}>
+            <Text style={styles.retryButtonText}>Reintentar</Text>
+          </TouchableOpacity>
         </View>
-
-        {/* Buyer */}
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>Comprador</Text>
-          <View style={styles.infoRow}>
-            <Ionicons name="person-outline" size={24} color="#78716c" />
-            <Text style={styles.infoText}>{saleOrder.buyer}</Text>
-          </View>
-        </View>
-
-        {/* Delivery address */}
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>Dirección de entrega</Text>
-          <View style={styles.infoRow}>
-            <Ionicons name="location-outline" size={24} color="#78716c" />
-            <View>
-              <Text style={styles.infoText}>{saleOrder.address.street}</Text>
-              <Text style={styles.infoSubtext}>{saleOrder.address.city}</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Status */}
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>Estado</Text>
-          <View style={styles.infoRow}>
-            <View style={styles.statusIcon}>
-              <Ionicons
-                name={SALE_STATUS_CONFIG[saleOrder.status].icon}
-                size={28}
-                color={SALE_STATUS_CONFIG[saleOrder.status].color}
-              />
-            </View>
-            <View>
-              <Text style={[styles.statusText, { color: SALE_STATUS_CONFIG[saleOrder.status].color }]}>
-                {SALE_STATUS_CONFIG[saleOrder.status].label}
-              </Text>
-              <Text style={styles.statusDate}>{saleOrder.statusDate}</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Seller actions based on status */}
-        {saleOrder.status === "confirmed" && (
+      ) : (
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Order number */}
           <View style={styles.card}>
-            <TouchableOpacity
-              style={[styles.shipButton, styles.shipButtonActive]}
-              activeOpacity={0.8}
-              onPress={() => {
-                // TODO: avanzar a "en preparación" via API
-              }}
-            >
-              <Text style={[styles.shipButtonText, styles.shipButtonTextActive]}>
-                Comenzar preparación
-              </Text>
-            </TouchableOpacity>
+            <Text style={styles.orderNumber}>
+              Orden #{order.id}
+            </Text>
           </View>
-        )}
 
-        {saleOrder.status === "preparing" && (
+          {/* Products */}
           <View style={styles.card}>
-            <View style={styles.actionRow}>
-              <TextInput
-                style={[
-                  styles.trackingInput,
-                  skipTracking && styles.trackingInputDisabled,
-                ]}
-                placeholder="Código de seguimiento"
-                placeholderTextColor="#a8a29e"
-                value={trackingCode}
-                onChangeText={setTrackingCode}
-                editable={!skipTracking}
-              />
+            <Text style={styles.sectionLabel}>Productos</Text>
+            {order.items.map((item, index) => (
+              <View key={index}>
+                <View style={styles.productRow}>
+                  <View style={styles.productImage}>
+                    <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                  </View>
+                  <View style={styles.productInfo}>
+                    <Text style={styles.productName}>
+                      {item.productName}
+                    </Text>
+                    <Text style={styles.productPrice}>
+                      ${item.unitPrice.toLocaleString("es-AR")}
+                    </Text>
+                    <Text style={styles.productQty}>
+                      {item.quantity} {item.quantity === 1 ? "unidad" : "unidades"}
+                    </Text>
+                  </View>
+                </View>
+                {index < order.items.length - 1 && (
+                  <View style={styles.productDivider} />
+                )}
+              </View>
+            ))}
+
+            <Text style={styles.totalText}>
+              Total: ${getTotal().toLocaleString("es-AR")}
+            </Text>
+          </View>
+
+          {/* Buyer */}
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>Comprador</Text>
+            <View style={styles.infoRow}>
+              <Ionicons name="person-outline" size={24} color="#78716c" />
+              <Text style={styles.infoText}>{order.buyerName}</Text>
+            </View>
+          </View>
+
+          {/* Delivery address */}
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>Dirección de entrega</Text>
+            <View style={styles.infoRow}>
+              <Ionicons name="location-outline" size={24} color="#78716c" />
+              <Text style={styles.infoText}>{order.deliveryAddress}</Text>
+            </View>
+          </View>
+
+          {/* Status */}
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>Estado</Text>
+            <View style={styles.infoRow}>
+              <View style={styles.statusIcon}>
+                <Ionicons
+                  name={SALE_STATUS_CONFIG[order.status].icon}
+                  size={28}
+                  color={SALE_STATUS_CONFIG[order.status].color}
+                />
+              </View>
+              <Text style={[styles.statusText, { color: SALE_STATUS_CONFIG[order.status].color }]}>
+                {SALE_STATUS_CONFIG[order.status].label}
+              </Text>
+            </View>
+          </View>
+
+          {/* Seller actions based on status */}
+          {order.status === "CONFIRMED" && (
+            <View style={styles.card}>
               <TouchableOpacity
-                style={[
-                  styles.shipButton,
-                  canStartShipment && styles.shipButtonActive,
-                ]}
+                style={[styles.shipButton, !isUpdating && styles.shipButtonActive]}
                 activeOpacity={0.8}
-                disabled={!canStartShipment}
-                onPress={() => {
-                  // TODO: comenzar envío via API para orden saleOrder.id
-                }}
+                disabled={isUpdating}
+                onPress={() => handleUpdateStatus("IN_PREPARATION")}
               >
-                <Text
+                {isUpdating ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={[styles.shipButtonText, styles.shipButtonTextActive]}>
+                    Comenzar preparación
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {order.status === "IN_PREPARATION" && (
+            <View style={styles.card}>
+              <View style={styles.actionRow}>
+                <TextInput
                   style={[
-                    styles.shipButtonText,
-                    canStartShipment && styles.shipButtonTextActive,
+                    styles.trackingInput,
+                    skipTracking && styles.trackingInputDisabled,
+                  ]}
+                  placeholder="Código de seguimiento"
+                  placeholderTextColor="#a8a29e"
+                  value={trackingCode}
+                  onChangeText={setTrackingCode}
+                  editable={!skipTracking}
+                />
+                <TouchableOpacity
+                  style={[
+                    styles.shipButton,
+                    (canStartShipment && !isUpdating) && styles.shipButtonActive,
+                  ]}
+                  activeOpacity={0.8}
+                  disabled={!canStartShipment || isUpdating}
+                  onPress={() =>
+                    handleUpdateStatus(
+                      "SHIPPED",
+                      skipTracking ? undefined : trackingCode.trim()
+                    )
+                  }
+                >
+                  {isUpdating ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Text
+                      style={[
+                        styles.shipButtonText,
+                        canStartShipment && styles.shipButtonTextActive,
+                      ]}
+                    >
+                      Comenzar envío
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                style={styles.checkboxRow}
+                activeOpacity={0.7}
+                onPress={() => setSkipTracking(!skipTracking)}
+              >
+                <View
+                  style={[
+                    styles.checkbox,
+                    skipTracking && styles.checkboxChecked,
                   ]}
                 >
-                  Comenzar envío
+                  {skipTracking && (
+                    <Ionicons name="checkmark" size={14} color="#ffffff" />
+                  )}
+                </View>
+                <Text style={styles.checkboxLabel}>
+                  No ingresar código de seguimiento
                 </Text>
               </TouchableOpacity>
             </View>
+          )}
 
-            <TouchableOpacity
-              style={styles.checkboxRow}
-              activeOpacity={0.7}
-              onPress={() => setSkipTracking(!skipTracking)}
-            >
-              <View
-                style={[
-                  styles.checkbox,
-                  skipTracking && styles.checkboxChecked,
-                ]}
-              >
-                {skipTracking && (
-                  <Ionicons name="checkmark" size={14} color="#ffffff" />
-                )}
+          {order.status === "SHIPPED" && (
+            <View style={styles.card}>
+              <View style={styles.infoRow}>
+                <Ionicons name="time-outline" size={22} color="#2563eb" />
+                <Text style={styles.infoText}>Esperando confirmación de entrega del comprador</Text>
               </View>
-              <Text style={styles.checkboxLabel}>
-                No ingresar código de seguimiento
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {saleOrder.status === "shipped" && (
-          <View style={styles.card}>
-            <View style={styles.infoRow}>
-              <Ionicons name="time-outline" size={22} color="#2563eb" />
-              <Text style={styles.infoText}>Esperando confirmación de entrega del comprador</Text>
             </View>
-          </View>
-        )}
-      </ScrollView>
+          )}
+        </ScrollView>
+      )}
     </View>
   );
 };
@@ -292,21 +336,26 @@ const styles = StyleSheet.create({
   headerBell: {
     position: "relative",
   },
-  bellBadge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    backgroundColor: "#F59E0B",
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
+  feedbackState: {
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 3,
+    gap: 10,
+    paddingTop: 60,
   },
-  bellBadgeText: {
+  feedbackText: {
+    color: "#57534e",
+    fontSize: 13,
+    textAlign: "center",
+  },
+  retryButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  retryButtonText: {
     color: "#ffffff",
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
   },
   scroll: {
@@ -366,6 +415,11 @@ const styles = StyleSheet.create({
     color: "#78716c",
     fontSize: 12,
   },
+  productDivider: {
+    height: 1,
+    backgroundColor: "#f5f5f4",
+    marginVertical: 4,
+  },
   totalText: {
     color: "#c2410c",
     fontSize: 18,
@@ -380,11 +434,7 @@ const styles = StyleSheet.create({
     color: "#1c1917",
     fontSize: 14,
     fontWeight: "400",
-  },
-  infoSubtext: {
-    color: "#78716c",
-    fontSize: 12,
-    marginTop: 1,
+    flex: 1,
   },
   statusIcon: {
     width: 28,
@@ -396,11 +446,6 @@ const styles = StyleSheet.create({
     color: "#1c1917",
     fontSize: 14,
     fontWeight: "600",
-  },
-  statusDate: {
-    color: "#78716c",
-    fontSize: 12,
-    marginTop: 1,
   },
   actionRow: {
     flexDirection: "row",
