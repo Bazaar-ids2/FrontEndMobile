@@ -130,7 +130,7 @@ export const HomeScreen = () => {
             {categories.map((cat, index) => (
               <Animated.View
                 key={String(cat.id)}
-                entering={FadeInRight.delay(index * 60).duration(300).springify()}
+                entering={FadeInRight.delay(index * 60).duration(300)}
               >
                 <TouchableOpacity
                   style={styles.categoryChip}
@@ -172,7 +172,7 @@ export const HomeScreen = () => {
               {recentProducts.map((product, index) => (
                 <Animated.View
                   key={product.id}
-                  entering={FadeInDown.delay(100 + index * 80).duration(400).springify().damping(14)}
+                  entering={FadeInDown.delay(100 + index * 80).duration(400)}
                   style={{ width: "48%" }}
                 >
                   <AnimatedPressable
