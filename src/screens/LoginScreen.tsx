@@ -84,7 +84,7 @@ export const LoginScreen = () => {
 
       {/* Header naranja */}
       <Animated.View
-        entering={FadeInDown.duration(400).springify().damping(14)}
+        entering={FadeInDown.duration(350)}
         style={styles.header}
       >
         <View style={styles.headerRow}>
@@ -114,7 +114,7 @@ export const LoginScreen = () => {
       >
         {/* Card del formulario */}
         <Animated.View
-          entering={FadeInUp.delay(200).duration(500).springify().damping(12)}
+          entering={FadeInUp.delay(150).duration(400)}
           style={styles.card}
         >
           {loginError && (

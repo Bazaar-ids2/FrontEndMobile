@@ -131,7 +131,7 @@ export const CartScreen = () => {
               return (
                 <Animated.View
                   key={item.productId}
-                  entering={FadeInDown.delay(index * 60).duration(350).springify().damping(14)}
+                  entering={FadeInDown.delay(index * 60).duration(350)}
                   style={[
                     styles.itemRow,
                     index < items.length - 1 && styles.itemRowBorder,

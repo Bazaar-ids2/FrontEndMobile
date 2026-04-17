@@ -53,22 +53,35 @@ export const getCategories = async () => {
   return response.data;
 };
 
-export const getProducts = async () => {
-  const response = await apiClient.get<ProductApi[]>(API_ENDPOINTS.products);
-  return response.data.map(mapProductToCardItem);
+const unwrapData = (data: any): ProductApi[] => {
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.content)) return data.content;
+  if (data && Array.isArray(data.data)) return data.data;
+  if (data && Array.isArray(data.items)) return data.items;
+  return [];
 };
 
-export const getRecentProducts = async () => {
-  const response = await apiClient.get<ProductApi[]>(API_ENDPOINTS.recentProducts);
-  return response.data.map(mapProductToCardItem);
+export const getProducts = async (page = 0, size = 50) => {
+  const response = await apiClient.get<any>(API_ENDPOINTS.products, {
+    params: { page, size }
+  });
+  return unwrapData(response.data).map(mapProductToCardItem);
 };
 
-export const getProductsByCategory = async (categoryId: string | number) => {
-  const response = await apiClient.get<ProductApi[]>(
-    API_ENDPOINTS.productsByCategory(categoryId)
+export const getRecentProducts = async (page = 0, size = 10) => {
+  const response = await apiClient.get<any>(API_ENDPOINTS.recentProducts, {
+    params: { page, size }
+  });
+  return unwrapData(response.data).map(mapProductToCardItem);
+};
+
+export const getProductsByCategory = async (categoryId: string | number, page = 0, size = 50) => {
+  const response = await apiClient.get<any>(
+    API_ENDPOINTS.productsByCategory(categoryId),
+    { params: { page, size } }
   );
 
-  return response.data.map(mapProductToCardItem);
+  return unwrapData(response.data).map(mapProductToCardItem);
 };
 
 export const getProductById = async (productId: string | number) => {

@@ -71,7 +71,7 @@ export const ProfileScreen = () => {
         </View>
 
         <Animated.View
-          entering={FadeInDown.duration(400).springify().damping(14)}
+          entering={FadeInDown.duration(400)}
           style={styles.profileHero}
         >
           <View style={styles.avatarRing}>
