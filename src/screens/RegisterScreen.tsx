@@ -108,7 +108,7 @@ export const RegisterScreen = () => {
       >
         {/* Form card */}
         <Animated.View
-          entering={FadeInUp.delay(150).duration(400)}
+          entering={FadeInUp.delay(150).duration(450)}
           style={styles.card}
         >
           {registerError && (
