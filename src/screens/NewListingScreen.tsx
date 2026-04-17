@@ -25,13 +25,19 @@ import DraggableFlatList, { ShadowDecorator, RenderItemParams } from "react-nati
 const MAX_DESCRIPTION = 500;
 const MAX_IMAGES = 6;
 
+interface ImageItem {
+  uri: string;
+  name: string;
+  type: string;
+}
+
 interface ListingForm {
   name: string;
   categoryId: string;
   price: string;
   stock: string;
   description: string;
-  images: Array<{ uri: string; name: string; type: string }>;
+  images: ImageItem[];
 }
 
 export const NewListingScreen = () => {
@@ -52,7 +58,7 @@ export const NewListingScreen = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const scrollRef = useRef<any>(null);
+  const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     loadCategories();
@@ -235,7 +241,7 @@ export const NewListingScreen = () => {
               contentContainerStyle={styles.dragglistContent}
               showsHorizontalScrollIndicator={false}
               simultaneousHandlers={scrollRef}
-              renderItem={({ item, drag, isActive, getIndex }: RenderItemParams<any>) => {
+              renderItem={({ item, drag, isActive, getIndex }: RenderItemParams<ImageItem>) => {
                 const index = getIndex() ?? 0;
                 return (
                   <ShadowDecorator>

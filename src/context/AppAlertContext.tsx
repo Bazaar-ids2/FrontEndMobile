@@ -18,9 +18,7 @@ import Animated, {
 	useSharedValue,
 	useAnimatedStyle,
 	withTiming,
-	withSpring,
 	withSequence,
-	runOnJS,
 	Easing,
 } from "react-native-reanimated";
 
