@@ -133,3 +133,4 @@ Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/
 3. **Autenticación real** — JWT, refresh token, almacenamiento seguro (expo-secure-store). Login, Register, Profile, Configuración siguen limitadas al mockup actual.
 4. **Endpoint para Perfil Vendedor y Optativas** — Orders backends, Payment Integrations, Optativas.
 5. **Optativas de mayor impacto** — Filtros avanzados (3pts), Ordenamiento (2pts), Compartir producto (2pts), Cancelar orden (3pts)
+
