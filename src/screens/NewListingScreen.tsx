@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   View,
   Text,
@@ -9,7 +9,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Alert,
   Image,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -20,9 +19,17 @@ import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "@context/AuthContext";
 import { getCategories, createProduct } from "@services/products";
 import type { CategoryApi } from "@/types";
+import { useAppAlert } from "@context/AppAlertContext";
+import DraggableFlatList, { ShadowDecorator, RenderItemParams } from "react-native-draggable-flatlist";
 
 const MAX_DESCRIPTION = 500;
 const MAX_IMAGES = 6;
+
+interface ImageItem {
+  uri: string;
+  name: string;
+  type: string;
+}
 
 interface ListingForm {
   name: string;
@@ -30,12 +37,13 @@ interface ListingForm {
   price: string;
   stock: string;
   description: string;
-  images: Array<{ uri: string; name: string; type: string }>;
+  images: ImageItem[];
 }
 
 export const NewListingScreen = () => {
   const router = useRouter();
   const { user } = useAuth();
+  const { showAlert } = useAppAlert();
   const [categories, setCategories] = useState<CategoryApi[]>([]);
   const [form, setForm] = useState<ListingForm>({
     name: "",
@@ -49,6 +57,8 @@ export const NewListingScreen = () => {
   const [submitted, setSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     loadCategories();
@@ -95,7 +105,7 @@ export const NewListingScreen = () => {
   const handlePublish = async () => {
     setSubmitted(true);
     if (!isFormValid || !user) {
-      Alert.alert("Error", "Por favor completa todos los campos");
+      showAlert({ type: "warning", title: "Campos incompletos", message: "Por favor completá todos los campos antes de publicar" });
       return;
     }
 
@@ -113,12 +123,19 @@ export const NewListingScreen = () => {
         pictures: form.images,
       });
 
-      Alert.alert("Éxito", "Publicación creada correctamente");
+      showAlert({ type: "success", title: "¡Publicación creada!", message: "Tu producto ya está visible para los compradores" });
       router.back();
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : "Error al crear la publicación";
+      const isUploadSize = errorMsg.toLowerCase().includes("upload size") || errorMsg.toLowerCase().includes("payload too large");
       setError(errorMsg);
-      Alert.alert("Error", errorMsg);
+      showAlert({
+        type: "error",
+        title: isUploadSize ? "Imágenes muy pesadas" : "Error al publicar",
+        message: isUploadSize
+          ? "Las imágenes superan el tamaño máximo permitido. Intentá con fotos más livianas o menos imágenes."
+          : errorMsg,
+      });
     } finally {
       setIsLoading(false);
     }
@@ -129,7 +146,7 @@ export const NewListingScreen = () => {
 
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
-      Alert.alert("Permisos", "Necesitamos acceso a la galería");
+      showAlert({ type: "warning", title: "Permisos requeridos", message: "Necesitamos acceso a la galería para subir fotos" });
       return;
     }
 
@@ -139,7 +156,7 @@ export const NewListingScreen = () => {
       orderedSelection: true,
       selectionLimit: MAX_IMAGES - form.images.length,
       allowsEditing: false,
-      quality: 0.8,
+      quality: 0.5,
     });
 
     if (!result.canceled && result.assets.length > 0) {
@@ -157,14 +174,14 @@ export const NewListingScreen = () => {
       }));
 
       if (result.assets.length > remainingSlots) {
-        Alert.alert("Límite alcanzado", `Solo podés subir hasta ${MAX_IMAGES} imágenes`);
+        showAlert({ type: "info", title: "Límite alcanzado", message: `Solo podés subir hasta ${MAX_IMAGES} imágenes` });
       }
     }
   };
 
-  const handleRemoveImage = (index: number) => {
-    setForm({ ...form, images: form.images.filter((_, i) => i !== index) });
-  };
+  const handleRemoveImage = useCallback((index: number) => {
+    setForm((prev) => ({ ...prev, images: prev.images.filter((_, i) => i !== index) }));
+  }, []);
 
   return (
     <KeyboardAvoidingView
@@ -199,44 +216,78 @@ export const NewListingScreen = () => {
       </SafeAreaView>
 
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        scrollEnabled={!isDragging}
       >
         {/* Fotos del producto */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Fotos del producto</Text>
-          <View style={styles.imagesRow}>
-            {/* Add image button */}
-            {form.images.length < MAX_IMAGES && (
-              <TouchableOpacity
-                style={styles.addImageBox}
-                onPress={handleAddImage}
-              >
-                <Ionicons name="images-outline" size={22} color="#000000" />
-                <Text style={styles.addImageText}>Agregar</Text>
-              </TouchableOpacity>
-            )}
+          <Text style={styles.sectionLabel}>Fotos del producto (Mantené presionado para ordenar)</Text>
+          <View style={styles.imagesRowContainer}>
+            <DraggableFlatList
+              horizontal
+              style={styles.draggableList}
+              data={form.images}
+              onDragBegin={() => setIsDragging(true)}
+              onDragEnd={({ data }) => {
+                setIsDragging(false);
+                setForm((prev) => ({ ...prev, images: data }));
+              }}
+              onRelease={() => setIsDragging(false)}
+              keyExtractor={(item, index) => item.uri + index}
+              contentContainerStyle={styles.dragglistContent}
+              showsHorizontalScrollIndicator={false}
+              simultaneousHandlers={scrollRef}
+              renderItem={({ item, drag, isActive, getIndex }: RenderItemParams<ImageItem>) => {
+                const index = getIndex() ?? 0;
+                return (
+                  <ShadowDecorator>
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onLongPress={drag}
+                      delayLongPress={180}
+                      disabled={isActive || isLoading}
+                      style={[styles.imagePreview, isActive && styles.imagePreviewActive]}
+                    >
+                      <Image source={{ uri: item.uri }} style={styles.previewImage} resizeMode="cover" />
+                      
+                      <View style={styles.orderBadge}>
+                        <Text style={styles.orderBadgeText}>{index + 1}</Text>
+                      </View>
 
-            {/* Image previews */}
-            {form.images.map((img, index) => (
-              <View key={`${img.uri}-${index}`} style={styles.imagePreview}>
-                <Image source={{ uri: img.uri }} style={styles.previewImage} resizeMode="cover" />
-                <TouchableOpacity
-                  style={styles.removeImageButton}
-                  onPress={() => handleRemoveImage(index)}
-                  disabled={isLoading}
-                >
-                  <Ionicons name="close-circle" size={18} color="#b91c1c" />
-                </TouchableOpacity>
-                {index === 0 && (
-                  <View style={styles.coverBadge}>
-                    <Text style={styles.coverBadgeText}>Portada</Text>
-                  </View>
-                )}
-              </View>
-            ))}
+                      <TouchableOpacity
+                        style={styles.removeImageButton}
+                        onPress={() => handleRemoveImage(index)}
+                        disabled={isLoading}
+                      >
+                        <Ionicons name="close-circle" size={20} color="#b91c1c" />
+                      </TouchableOpacity>
+                      
+                      {index === 0 && (
+                        <View style={styles.coverBadge}>
+                          <Text style={styles.coverBadgeText}>Portada</Text>
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                  </ShadowDecorator>
+                );
+              }}
+              ListHeaderComponent={() =>
+                form.images.length < MAX_IMAGES ? (
+                  <TouchableOpacity
+                    style={[styles.addImageBox, { marginRight: 12 }]}
+                    onPress={handleAddImage}
+                  >
+                    <Ionicons name="images-outline" size={24} color="#000000" />
+                    <Text style={styles.addImageText}>Agregar</Text>
+                  </TouchableOpacity>
+                ) : null
+              }
+              ListFooterComponent={() => <View style={{ width: 4 }} />}
+            />
           </View>
           {errors.images && (
             <Text style={styles.helperError}>Agregá una imagen para continuar</Text>
@@ -438,14 +489,19 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginBottom: 12,
   },
-  imagesRow: {
-    flexDirection: "row",
-    gap: 10,
-    flexWrap: "wrap",
+  imagesRowContainer: {
+    height: 110,
+  },
+  draggableList: {
+    height: 110,
+  },
+  dragglistContent: {
+    gap: 12,
+    paddingRight: 16,
   },
   addImageBox: {
-    width: 80,
-    height: 80,
+    width: 110,
+    height: 110,
     borderWidth: 1,
     borderColor: "#000000",
     borderStyle: "dashed",
@@ -457,12 +513,12 @@ const styles = StyleSheet.create({
   },
   addImageText: {
     color: "#000000",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
   },
   imagePreview: {
-    width: 80,
-    height: 80,
+    width: 110,
+    height: 110,
     borderRadius: 8,
     backgroundColor: "#f5f5f4",
     borderWidth: 1,
@@ -471,6 +527,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     position: "relative",
     overflow: "hidden",
+  },
+  imagePreviewActive: {
+    borderColor: "#c2410c",
+    borderWidth: 2,
+    shadowColor: "#c2410c",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    elevation: 10,
   },
   previewImage: {
     width: "100%",
@@ -483,6 +548,22 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.9)",
     borderRadius: 999,
   },
+  orderBadge: {
+    position: "absolute",
+    top: 4,
+    left: 4,
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    borderRadius: 12,
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  orderBadgeText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "700",
+  },
   coverBadge: {
     position: "absolute",
     bottom: 0,
@@ -492,12 +573,12 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 7,
     borderBottomRightRadius: 7,
     alignItems: "center",
-    paddingVertical: 2,
+    paddingVertical: 4,
   },
   coverBadgeText: {
     color: "#ffffff",
-    fontSize: 9,
-    fontWeight: "400",
+    fontSize: 10,
+    fontWeight: "500",
   },
   helperError: {
     color: "#c2410c",

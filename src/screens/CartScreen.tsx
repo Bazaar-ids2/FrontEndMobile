@@ -7,7 +7,6 @@ import {
   ScrollView,
   Image,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -15,6 +14,7 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCart } from "@context/CartContext";
+import { useAppAlert } from "@context/AppAlertContext";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { AnimatedPressable } from "@components/AnimatedPressable";
 
@@ -33,6 +33,8 @@ export const CartScreen = () => {
 
   const [updatingItemId, setUpdatingItemId] = useState<number | null>(null);
 
+  const { showAlert } = useAppAlert();
+
   useFocusEffect(
     useCallback(() => {
       loadCart();
@@ -44,10 +46,11 @@ export const CartScreen = () => {
     try {
       await updateItemQuantity(productId, newQuantity);
     } catch (err) {
-      Alert.alert(
-        "Error",
-        err instanceof Error ? err.message : "No se pudo actualizar la cantidad"
-      );
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "No se pudo actualizar la cantidad",
+      });
     } finally {
       setUpdatingItemId(null);
     }
@@ -58,10 +61,11 @@ export const CartScreen = () => {
     try {
       await removeItem(productId);
     } catch (err) {
-      Alert.alert(
-        "Error",
-        err instanceof Error ? err.message : "No se pudo eliminar el producto"
-      );
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "No se pudo eliminar el producto",
+      });
     } finally {
       setUpdatingItemId(null);
     }

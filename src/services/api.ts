@@ -22,14 +22,19 @@ export const apiClient = axios.create({
 apiClient.interceptors.response.use(
 	(response) => response,
 	(error: AxiosError<{ message?: string; detail?: string; title?: string }>) => {
-		console.error("[API Error]", {
-			url: error.config?.url,
-			method: error.config?.method,
-			status: error.response?.status,
-			data: error.response?.data,
-			message: error.message,
-			code: error.code,
-		});
+		const isProducts404 = error.config?.url?.includes("/products") && error.response?.status === 404;
+		const isCart400 = error.config?.url?.includes("/carts/") && error.response?.status === 400;
+		
+		if (!isProducts404 && !isCart400) {
+			console.error("[API Error]", {
+				url: error.config?.url,
+				method: error.config?.method,
+				status: error.response?.status,
+				data: error.response?.data,
+				message: error.message,
+				code: error.code,
+			});
+		}
 		const status = error.response?.status;
 		const responseData = error.response?.data;
 		const apiMessage = responseData?.message ?? responseData?.detail ?? responseData?.title;

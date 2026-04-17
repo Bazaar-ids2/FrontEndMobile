@@ -4,7 +4,6 @@ import {
   Text,
   Image,
   Modal,
-  Alert,
   ActivityIndicator,
   TouchableOpacity,
   StyleSheet,
@@ -16,6 +15,7 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
+import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
 import { getProductById } from "@services/products";
 import type { ProductDetailItem } from "@/types";
@@ -79,6 +79,7 @@ export const ProductDetailScreen = () => {
   const handleIncrement = () => {
     if (product && quantity < product.stock) setQuantity(quantity + 1);
   };
+  const { showAlert } = useAppAlert();
 
   const handleAddToCart = async () => {
     if (!isAuthenticated) {
@@ -90,19 +91,21 @@ export const ProductDetailScreen = () => {
     setIsAddingToCart(true);
     try {
       await addItem(Number(product.id), quantity);
-      Alert.alert(
-        "Agregado al carrito",
-        `${product.name} (x${quantity}) se agregó al carrito`,
-        [
+      showAlert({
+        type: "success",
+        title: "Agregado al carrito",
+        message: `${product.name} (x${quantity}) se agregó al carrito`,
+        buttons: [
           { text: "Seguir comprando", style: "cancel" },
           { text: "Ir al carrito", onPress: () => router.push("/(tabs)/cart") },
-        ]
-      );
+        ],
+      });
     } catch (err) {
-      Alert.alert(
-        "Error",
-        err instanceof Error ? err.message : "No se pudo agregar al carrito"
-      );
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "No se pudo agregar al carrito",
+      });
     } finally {
       setIsAddingToCart(false);
     }

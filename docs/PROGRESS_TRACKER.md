@@ -15,15 +15,15 @@ Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/
 | 3 | Recupero de contraseña | 3 | ✅ | ❌ | 🔧 | `ForgotPasswordScreen` — Email, respuesta genérica, cooldown 60s anti-abuse, reenvío. Falta: API, pantalla nueva contraseña |
 | 4 | Edición de perfil | 3 | ✅ | ❌ | 🔧 | `EditProfileScreen` — Nombre (validación no vacío), descripción 250 chars, foto placeholder. Falta: API, subida foto |
 | 5 | Visualización de perfil propio | 1 | ✅ | ❌ | 🔧 | `ProfileScreen` — Avatar, nombre, bio, publicaciones, wishlist, editar, cerrar sesión. Falta: datos API |
-| 6 | Home | 3 | ✅ | ❌ | 🔧 | `HomeScreen` — Categorías, productos recientes, búsqueda, sección "Recomendados para vos" (auth). Falta: datos API |
-| 7 | Listado y búsqueda de productos | 3 | ✅ | ❌ | 🔧 | `SearchScreen` — Búsqueda por nombre, filtro categoría con chip "Todos", paginación. Falta: API |
-| 8 | Detalle de producto | 2 | ✅ | ❌ | 🔧 | `ProductDetailScreen` — Info completa, sin stock oculta selector cantidad, mensaje máximo stock. Falta: datos API |
-| 9 | Agregar producto al carrito | 2 | ✅ | ❌ | 🔧 | `ProductDetailScreen` — Agregar con cantidad, valida stock, auth-guard. Falta: persistencia carrito, API |
-| 10 | Gestión del carrito | 3 | ✅ | ❌ | 🔧 | `CartScreen` — Items, cantidad, eliminar, total, items no disponibles grises, checkout bloqueado si hay no disponibles. Falta: persistencia, API |
+| 6 | Home | 3 | ✅ | ✅ | ✅ | `HomeScreen` — Categorías, productos recientes, búsqueda, sección "Recomendados para vos" (auth). Falta: vincular recos a backend |
+| 7 | Listado y búsqueda de productos | 3 | ✅ | ✅ | ✅ | `SearchScreen` — Búsqueda por nombre, filtro categoría con chip "Todos", paginación. Correctamente vinculada a backend. |
+| 8 | Detalle de producto | 2 | ✅ | ✅ | ✅ | `ProductDetailScreen` — Info completa, oculta selector sin stock. Integrado 100% |
+| 9 | Agregar producto al carrito | 2 | ✅ | ✅ | ✅ | `ProductDetailScreen` — Agrega al backend vía contexto, valida stock. Integración probada. |
+| 10 | Gestión del carrito | 3 | ✅ | ✅ | ✅ | `CartScreen` — Lógica total por API: totalsums dinámicos guardados, remove, context syncs up OK. |
 | 11 | Checkout e inicio de pago | 8 | ✅ | ❌ | 🔧 | `CheckoutScreen` — 3 pasos, dirección validada, estado "pago rechazado" con reintento + error genérico. Falta: pasarela pago, API |
 | 12 | Estado y seguimiento de orden | 5 | ✅ | ❌ | 🔧 | `OrderDetailScreen` — Timeline 9 estados (incl. excepciones: rechazado, cancelada, reembolso), tracking con copiar, "Ya lo recibí". Falta: API |
 | 13 | Historial de compras | 2 | ✅ | ❌ | 🔧 | `OrdersScreen` — Lista con 7 filtros (incl. rechazado, reembolso), badges, acciones, modal confirmación. Falta: API |
-| 14 | Publicar producto | 3 | ✅ | ❌ | 🔧 | `NewListingScreen` — Formulario completo, stock >= 0, precio > 0, >= 1 imagen, portada. Falta: API |
+| 14 | Publicar producto | 3 | ✅ | ✅ | ✅ | `NewListingScreen` — Se integra FormData en `postCreateProduct` creando el producto real. |
 | 15 | Gestión de stock y publicaciones | 3 | ✅ | ❌ | 🔧 | `MyListingsScreen` — Tabs, toggle habilitar/deshabilitar con confirmación, editar protege última imagen. Falta: API |
 | 16 | Historial de ventas | 3 | ✅ | ❌ | 🔧 | `SalesHistoryScreen` + `SaleDetailScreen` — Historial con 8 estados, detalle con acciones dinámicas por estado (preparar/enviar/esperando). Falta: API |
 | 17 | Listar usuarios del sistema | 1 | ➖ | ➖ | ➖ | Backoffice web — No aplica a mobile |
@@ -37,8 +37,8 @@ Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/
 | Métrica | Valor |
 |---------|-------|
 | Historias con vista completa | 16/16 |
-| Historias conectadas al backend | 0/16 |
-| Historias 100% funcionales | 0/16 |
+| Historias conectadas al backend | 6/16 |
+| Historias 100% funcionales | 6/16 |
 
 ---
 
@@ -88,7 +88,7 @@ Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/
 | Prototipado UX (Figma) | ✅ | Diseñado en Figma, exportado con Anima |
 | Sistema de diseño consistente | ✅ | Paleta naranja #c2410c, crema #fef3c7, tipografía Inter |
 | Accesibilidad básica | 🔧 | Contraste OK, tamaños adecuados. Falta: labels accesibilidad en TouchableOpacity |
-| Resiliencia en UI | 🔧 | Empty states implementados. Falta: indicadores de carga (loading spinners), manejo de errores de red |
+| Resiliencia en UI | ✅ | Empty states, ActivityIndicator y errores axios (ECONNABORTED+404+500) operando. |
 | Testing 70%+ cobertura | ❌ | Tests pendientes |
 | APK empaquetado | 🔧 | EAS config lista (PR #3 pendiente merge) |
 | README con setup local | 🔧 | Verificar que esté actualizado |
@@ -130,7 +130,6 @@ Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/
 
 1. **Conexión con backend** — Reemplazar todos los `MOCK_*` con llamadas a API reales (axios + API Gateway)
 2. **Tests** — Cobertura 70%+ (unit tests de componentes y screens)
-3. **Loading states** — Agregar spinners/skeletons en todas las pantallas con datos de API
-4. **Error handling** — Manejo de errores de red, timeouts, estados inconsistentes
-5. **Autenticación real** — JWT, refresh token, almacenamiento seguro (expo-secure-store)
-6. **Optativas de mayor impacto** — Filtros avanzados (3pts), Ordenamiento (2pts), Compartir producto (2pts), Cancelar orden (3pts)
+3. **Autenticación real** — JWT, refresh token, almacenamiento seguro (expo-secure-store). Login, Register, Profile, Configuración siguen limitadas al mockup actual.
+4. **Endpoint para Perfil Vendedor y Optativas** — Orders backends, Payment Integrations, Optativas.
+5. **Optativas de mayor impacto** — Filtros avanzados (3pts), Ordenamiento (2pts), Compartir producto (2pts), Cancelar orden (3pts)

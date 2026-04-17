@@ -25,6 +25,7 @@ const ICON_MAP: Record<string, { outline: IconName; filled: IconName }> = {
   sales: { outline: "briefcase-outline", filled: "briefcase" },
 };
 
+// --- Icon only component (renders icon + optional badge) ---
 const AnimatedTabIcon = ({
   tabName,
   color,
@@ -39,68 +40,82 @@ const AnimatedTabIcon = ({
   badge?: number;
 }) => {
   const scale = useSharedValue(1);
-  const dotWidth = useSharedValue(focused ? 16 : 0);
-  const dotOpacity = useSharedValue(focused ? 1 : 0);
   const prevFocused = useRef(focused);
 
   useEffect(() => {
     if (focused && !prevFocused.current) {
-      // Bounce on selection
       scale.value = withSpring(1.18, { damping: 8, stiffness: 250 }, () => {
         scale.value = withSpring(1, { damping: 12, stiffness: 180 });
       });
     }
-
-    dotWidth.value = withTiming(focused ? 16 : 0, {
-      duration: 250,
-      easing: Easing.out(Easing.quad),
-    });
-    dotOpacity.value = withTiming(focused ? 1 : 0, {
-      duration: 200,
-    });
-
     prevFocused.current = focused;
-  }, [dotOpacity, dotWidth, focused, scale]);
+  }, [focused, scale]);
 
   const iconStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
-  }));
-
-  const dotStyle = useAnimatedStyle(() => ({
-    width: dotWidth.value,
-    opacity: dotOpacity.value,
   }));
 
   const icons = ICON_MAP[tabName] ?? ICON_MAP.index;
   const iconName = focused ? icons.filled : icons.outline;
 
   return (
-    <View style={tabStyles.iconContainer}>
-      <Animated.View style={iconStyle}>
-        <Ionicons name={iconName} size={size} color={color} />
-        {badge != null && badge > 0 && (
-          <View style={tabStyles.badge}>
-            <Text style={tabStyles.badgeText}>
-              {badge > 9 ? "9+" : badge}
-            </Text>
-          </View>
-        )}
-      </Animated.View>
+    <Animated.View style={[tabStyles.iconWrapper, iconStyle]}>
+      <Ionicons name={iconName} size={size} color={color} />
+      {badge != null && badge > 0 && (
+        <View style={tabStyles.badge}>
+          <Text style={tabStyles.badgeText}>
+            {badge > 9 ? "9+" : badge}
+          </Text>
+        </View>
+      )}
+    </Animated.View>
+  );
+};
+
+// --- Label + animated indicator dot component ---
+const AnimatedTabLabel = ({
+  label,
+  focused,
+  color,
+}: {
+  label: string;
+  focused: boolean;
+  color: string;
+}) => {
+  const dotWidth = useSharedValue(focused ? 18 : 0);
+  const dotOpacity = useSharedValue(focused ? 1 : 0);
+
+  useEffect(() => {
+    dotWidth.value = withTiming(focused ? 18 : 0, {
+      duration: 250,
+      easing: Easing.out(Easing.quad),
+    });
+    dotOpacity.value = withTiming(focused ? 1 : 0, { duration: 200 });
+  }, [dotOpacity, dotWidth, focused]);
+
+  const dotStyle = useAnimatedStyle(() => ({
+    width: dotWidth.value,
+    opacity: dotOpacity.value,
+  }));
+
+  return (
+    <View style={tabStyles.labelContainer}>
+      <Text
+        numberOfLines={1}
+        allowFontScaling={false}
+        style={[tabStyles.labelText, { color }]}
+      >
+        {label}
+      </Text>
       <Animated.View style={[tabStyles.activeDot, dotStyle]} />
     </View>
   );
 };
 
 const tabStyles = StyleSheet.create({
-  iconContainer: {
+  iconWrapper: {
     alignItems: "center",
-    gap: 6,
-  },
-  activeDot: {
-    height: 2,
-    borderRadius: 1,
-    backgroundColor: "#c2410c",
-    marginTop: 1,
+    justifyContent: "center",
   },
   badge: {
     position: "absolute",
@@ -121,6 +136,22 @@ const tabStyles = StyleSheet.create({
     fontSize: 9,
     fontWeight: "700",
   },
+  labelContainer: {
+    alignItems: "center",
+    gap: 2,
+    paddingTop: 2,
+  },
+  labelText: {
+    fontSize: 10,
+    fontWeight: "600",
+    lineHeight: 12,
+    textAlign: "center",
+  },
+  activeDot: {
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: "#c2410c",
+  },
 });
 
 export default function TabsLayout() {
@@ -131,9 +162,7 @@ export default function TabsLayout() {
   const { isAuthenticated } = useAuth();
   const { itemCount } = useCart();
   const isCompactDevice = width < 390 || height < 780;
-  const tabBarHeight = (isCompactDevice ? 90 : 84) + Math.max(insets.bottom, 10);
-  const tabLabelSize = isCompactDevice ? 10 : 11;
-  const tabLabelTopMargin = isCompactDevice ? 2 : 4;
+  const tabBarHeight = (isCompactDevice ? 88 : 82) + Math.max(insets.bottom, 10);
 
   const redirectToLogin = useCallback(() => {
     router.replace({ pathname: "/login", params: { fromProtected: "1" } });
@@ -172,24 +201,18 @@ export default function TabsLayout() {
           backgroundColor: "#ffffff",
           borderTopWidth: 0,
           height: tabBarHeight,
-          paddingBottom: Math.max(insets.bottom, 12),
-          paddingTop: 12,
+          paddingBottom: Math.max(insets.bottom, 8),
+          paddingTop: 10,
           shadowColor: "#000",
           shadowOffset: { width: 0, height: -2 },
           shadowOpacity: 0.06,
           shadowRadius: 8,
           elevation: 8,
         },
-        tabBarLabelStyle: {
-          fontSize: tabLabelSize,
-          fontWeight: "600",
-          marginTop: tabLabelTopMargin,
-          lineHeight: tabLabelSize + 2,
-          paddingBottom: 2,
-        },
         tabBarItemStyle: {
-          paddingTop: 6,
-          paddingBottom: 10,
+          paddingVertical: 0,
+          justifyContent: "center",
+          alignItems: "center",
         },
       }}
     >
@@ -200,6 +223,9 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size, focused }) => (
             <AnimatedTabIcon tabName="index" size={size} color={color} focused={focused} />
           ),
+          tabBarLabel: ({ color, focused }) => (
+            <AnimatedTabLabel label="Inicio" focused={focused} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
@@ -208,6 +234,9 @@ export default function TabsLayout() {
           title: "Explorar",
           tabBarIcon: ({ color, size, focused }) => (
             <AnimatedTabIcon tabName="search" size={size} color={color} focused={focused} />
+          ),
+          tabBarLabel: ({ color, focused }) => (
+            <AnimatedTabLabel label="Explorar" focused={focused} color={color} />
           ),
         }}
       />
@@ -225,6 +254,9 @@ export default function TabsLayout() {
               badge={isAuthenticated ? itemCount : undefined}
             />
           ),
+          tabBarLabel: ({ color, focused }) => (
+            <AnimatedTabLabel label="Carrito" focused={focused} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
@@ -235,6 +267,9 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size, focused }) => (
             <AnimatedTabIcon tabName="orders" size={size} color={color} focused={focused} />
           ),
+          tabBarLabel: ({ color, focused }) => (
+            <AnimatedTabLabel label="Órdenes" focused={focused} color={color} />
+          ),
         }}
       />
       <Tabs.Screen
@@ -244,6 +279,9 @@ export default function TabsLayout() {
           title: "Ventas",
           tabBarIcon: ({ color, size, focused }) => (
             <AnimatedTabIcon tabName="sales" size={size} color={color} focused={focused} />
+          ),
+          tabBarLabel: ({ color, focused }) => (
+            <AnimatedTabLabel label="Ventas" focused={focused} color={color} />
           ),
         }}
       />
