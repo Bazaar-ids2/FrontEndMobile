@@ -60,7 +60,7 @@ const AnimatedTabIcon = ({
     });
 
     prevFocused.current = focused;
-  }, [focused]);
+  }, [dotOpacity, dotWidth, focused, scale]);
 
   const iconStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],

@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import {
   TouchableOpacity,
   type TouchableOpacityProps,
+  type GestureResponderEvent,
 } from "react-native";
 import Animated, {
   useSharedValue,
@@ -31,19 +32,19 @@ export const AnimatedPressable = ({
   const scale = useSharedValue(1);
 
   const handlePressIn = useCallback(
-    (e: any) => {
+    (e: GestureResponderEvent) => {
       scale.value = withSpring(scaleDown, { damping: 15, stiffness: 300 });
       onPressIn?.(e);
     },
-    [scaleDown, onPressIn]
+    [scale, scaleDown, onPressIn]
   );
 
   const handlePressOut = useCallback(
-    (e: any) => {
+    (e: GestureResponderEvent) => {
       scale.value = withSpring(1, { damping: 10, stiffness: 200 });
       onPressOut?.(e);
     },
-    [onPressOut]
+    [scale, onPressOut]
   );
 
   const animatedStyle = useAnimatedStyle(() => ({

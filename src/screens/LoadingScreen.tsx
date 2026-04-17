@@ -56,7 +56,7 @@ const FloatingIcon = ({
         true
       )
     );
-  }, []);
+  }, [floatOffset, icon.delay, opacity, translateY]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -104,7 +104,7 @@ const PulsingDot = ({ index }: { index: number }) => {
         false
       )
     );
-  }, []);
+  }, [index, opacity, scale]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -180,7 +180,7 @@ export const LoadingScreen = () => {
         false
       )
     );
-  }, []);
+  }, [glowPulse, logoOpacity, logoRotate, logoScale, shimmerX, sloganOpacity, sloganTranslateY, width]);
 
   const logoAnimatedStyle = useAnimatedStyle(() => ({
     opacity: logoOpacity.value,
