@@ -41,3 +41,66 @@ export interface ProductDetailItem {
 	};
 	images: string[];
 }
+
+export interface CartApiResponse {
+	userId: number;
+	products: Record<string, number>;
+}
+
+export interface CartItem {
+	productId: number;
+	name: string;
+	price: number;
+	quantity: number;
+	stock: number;
+	sellerId: number;
+	image: string | null;
+}
+
+export type OrderApiStatus =
+	| "PENDING_PAYMENT"
+	| "CONFIRMED"
+	| "IN_PREPARATION"
+	| "SHIPPED"
+	| "DELIVERED"
+	| "PAYMENT_REJECTED"
+	| "CANCELLED"
+	| "REFUND_IN_PROGRESS"
+	| "REFUND_PROCESSED";
+
+export interface OrderItemApi {
+	productId: number;
+	sellerId: number;
+	productName: string;
+	quantity: number;
+	unitPrice: number;
+}
+
+export interface OrderCreateDTO {
+	buyerId: number;
+	buyerName: string;
+	deliveryAddress: string;
+	items: OrderItemApi[];
+	couponCode?: string;
+	discountPercentage?: number;
+}
+
+export interface OrderUpdateStatusDTO {
+	status: OrderApiStatus;
+	trackingCode?: string;
+	userId?: number;
+}
+
+export interface OrderApi {
+	id: number;
+	buyerId: number;
+	buyerName: string;
+	deliveryAddress: string;
+	items: OrderItemApi[];
+	status: OrderApiStatus;
+	couponCode?: string;
+	discountPercentage?: number;
+	trackingCode?: string;
+	createdAt?: string;
+	updatedAt?: string;
+}

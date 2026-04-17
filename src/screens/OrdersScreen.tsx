@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -7,153 +7,126 @@ import {
   FlatList,
   ScrollView,
   Modal,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-type OrderStatus =
-  | "pending"
-  | "confirmed"
-  | "shipped"
-  | "delivered"
-  | "cancelled"
-  | "payment_rejected"
-  | "refund_in_progress"
-  | "refunded";
-type OrderStatusFilter = OrderStatus;
-
-interface Order {
-  id: string;
-  productName: string;
-  price: number;
-  quantity: number;
-  status: OrderStatus;
-  date: string;
-  seller: string;
-  image: string | null;
-}
+import { useAuth } from "@context/AuthContext";
+import { getOrdersByBuyer, updateOrderStatus } from "@services/orders";
+import type { OrderApi, OrderApiStatus } from "@/types";
 
 const STATUS_CONFIG: Record<
-  OrderStatus,
+  OrderApiStatus,
   { label: string; color: string; bg: string }
 > = {
-  pending: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
-  confirmed: { label: "Confirmada", color: "#2e7820", bg: "#d9f99d" },
-  shipped: { label: "Enviada", color: "#2563eb", bg: "#dbeafe" },
-  delivered: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
-  cancelled: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
-  payment_rejected: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
-  refund_in_progress: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
-  refunded: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
+  PENDING_PAYMENT: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
+  CONFIRMED: { label: "Confirmada", color: "#2e7820", bg: "#d9f99d" },
+  IN_PREPARATION: { label: "En preparación", color: "#c2410c", bg: "#fff7ed" },
+  SHIPPED: { label: "Enviada", color: "#2563eb", bg: "#dbeafe" },
+  DELIVERED: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
+  CANCELLED: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
+  PAYMENT_REJECTED: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
+  REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
+  REFUND_PROCESSED: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
 };
 
-const FILTERS: { key: OrderStatusFilter; label: string }[] = [
-  { key: "pending", label: "Pendientes" },
-  { key: "confirmed", label: "Confirmadas" },
-  { key: "shipped", label: "Enviadas" },
-  { key: "delivered", label: "Entregadas" },
-  { key: "cancelled", label: "Canceladas" },
-  { key: "payment_rejected", label: "Pago rechazado" },
-  { key: "refund_in_progress", label: "Reembolsando" },
-  { key: "refunded", label: "Reembolsadas" },
+type StatusFilter = OrderApiStatus;
+
+const FILTERS: { key: StatusFilter; label: string }[] = [
+  { key: "PENDING_PAYMENT", label: "Pendientes" },
+  { key: "CONFIRMED", label: "Confirmadas" },
+  { key: "IN_PREPARATION", label: "En preparación" },
+  { key: "SHIPPED", label: "Enviadas" },
+  { key: "DELIVERED", label: "Entregadas" },
+  { key: "CANCELLED", label: "Canceladas" },
+  { key: "PAYMENT_REJECTED", label: "Pago rechazado" },
+  { key: "REFUND_IN_PROGRESS", label: "Reembolsando" },
+  { key: "REFUND_PROCESSED", label: "Reembolsadas" },
 ];
 
-// TODO: reemplazar con datos de la API
-const MOCK_ORDERS: Order[] = [
-  {
-    id: "1001",
-    productName: "Auriculares Bluetooth",
-    price: 15000,
-    quantity: 1,
-    status: "confirmed",
-    date: "Ayer",
-    seller: "TechStore",
-    image: null,
-  },
-  {
-    id: "1002",
-    productName: "Zapatillas Running",
-    price: 45000,
-    quantity: 1,
-    status: "shipped",
-    date: "03 Abr 2026",
-    seller: "SportMax",
-    image: null,
-  },
-  {
-    id: "1003",
-    productName: "Teclado Mecánico",
-    price: 35000,
-    quantity: 1,
-    status: "pending",
-    date: "01 Abr 2026",
-    seller: "TechStore",
-    image: null,
-  },
-  {
-    id: "1004",
-    productName: "Remera Oversize",
-    price: 8500,
-    quantity: 2,
-    status: "cancelled",
-    date: "30 Mar 2026",
-    seller: "ModaBA",
-    image: null,
-  },
-  {
-    id: "1005",
-    productName: "Lámpara LED",
-    price: 12000,
-    quantity: 1,
-    status: "delivered",
-    date: "29 Mar 2026",
-    seller: "DecoHome",
-    image: null,
-  },
-  {
-    id: "1006",
-    productName: "Set de Ollas",
-    price: 28000,
-    quantity: 1,
-    status: "payment_rejected",
-    date: "27 Mar 2026",
-    seller: "CocinaPlus",
-    image: null,
-  },
-  {
-    id: "1007",
-    productName: "Silla Gamer",
-    price: 48000,
-    quantity: 1,
-    status: "refund_in_progress",
-    date: "25 Mar 2026",
-    seller: "TechStore",
-    image: null,
-  },
-  {
-    id: "1008",
-    productName: "Gafas de Sol",
-    price: 9000,
-    quantity: 1,
-    status: "refunded",
-    date: "22 Mar 2026",
-    seller: "ModaBA",
-    image: null,
+const formatDate = (dateStr?: string) => {
+  if (!dateStr) return "";
+  try {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString("es-AR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return dateStr;
   }
-];
+};
 
 export const OrdersScreen = () => {
   const router = useRouter();
-  const [selectedFilter, setSelectedFilter] = useState<OrderStatusFilter | null>(
-    null
-  );
+  const { user } = useAuth();
+  const [orders, setOrders] = useState<OrderApi[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedFilter, setSelectedFilter] = useState<StatusFilter | null>(null);
   const [showReceivedModal, setShowReceivedModal] = useState(false);
+  const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
 
-  const filteredOrders = MOCK_ORDERS.filter((o) =>
+  const userId = user ? Number(user.id) : null;
+
+  const loadOrders = useCallback(async () => {
+    if (!userId) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await getOrdersByBuyer(userId);
+      setOrders(data);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "No se pudieron cargar las órdenes"
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [userId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadOrders();
+    }, [loadOrders])
+  );
+
+  const filteredOrders = orders.filter((o) =>
     selectedFilter ? o.status === selectedFilter : true
   );
+
+  const handleConfirmDelivery = async () => {
+    if (!selectedOrderId || !userId) return;
+    setIsUpdating(true);
+    try {
+      await updateOrderStatus(selectedOrderId, {
+        status: "DELIVERED",
+        userId,
+      });
+      setShowReceivedModal(false);
+      setSelectedOrderId(null);
+      await loadOrders();
+    } catch (err) {
+      Alert.alert(
+        "Error",
+        err instanceof Error ? err.message : "No se pudo confirmar la entrega"
+      );
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const getOrderTotal = (order: OrderApi) =>
+    order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+
+  const getOrderFirstProduct = (order: OrderApi) =>
+    order.items[0]?.productName ?? "Orden";
 
   return (
     <View style={styles.container}>
@@ -209,82 +182,103 @@ export const OrdersScreen = () => {
       </View>
 
       {/* Orders list */}
-      <FlatList
-        data={filteredOrders}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Ionicons name="bag-outline" size={48} color="#d6d3d1" />
-            <Text style={styles.emptyText}>No tenés compras</Text>
-          </View>
-        }
-        renderItem={({ item }) => {
-          const statusConf = STATUS_CONFIG[item.status];
-          return (
-            <TouchableOpacity
-              style={styles.orderCard}
-              activeOpacity={0.7}
-              onPress={() => router.push(`/order-detail/${item.id}`)}
-            >
-              {/* Info */}
-              <View style={styles.orderInfo}>
-                <View style={styles.orderTopRow}>
-                  <Text style={styles.orderName} numberOfLines={1}>
-                    {item.productName}
-                  </Text>
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      { backgroundColor: statusConf.bg },
-                    ]}
-                  >
-                    <Text
-                      style={[styles.statusText, { color: statusConf.color }]}
-                    >
-                      {statusConf.label}
+      {isLoading ? (
+        <View style={styles.emptyState}>
+          <ActivityIndicator size="small" color="#c2410c" />
+          <Text style={styles.emptyText}>Cargando órdenes...</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.emptyState}>
+          <Ionicons name="alert-circle-outline" size={48} color="#d6d3d1" />
+          <Text style={styles.emptyText}>{error}</Text>
+          <TouchableOpacity
+            style={styles.retryButton}
+            onPress={loadOrders}
+          >
+            <Text style={styles.retryButtonText}>Reintentar</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredOrders}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <Ionicons name="bag-outline" size={48} color="#d6d3d1" />
+              <Text style={styles.emptyText}>No tenés compras</Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const statusConf = STATUS_CONFIG[item.status];
+            const total = getOrderTotal(item);
+            const productName = getOrderFirstProduct(item);
+            const itemCount = item.items.length;
+            return (
+              <TouchableOpacity
+                style={styles.orderCard}
+                activeOpacity={0.7}
+                onPress={() => router.push(`/order-detail/${item.id}`)}
+              >
+                <View style={styles.orderInfo}>
+                  <View style={styles.orderTopRow}>
+                    <Text style={styles.orderName} numberOfLines={1}>
+                      {productName}
+                      {itemCount > 1 ? ` (+${itemCount - 1} más)` : ""}
                     </Text>
+                    <View
+                      style={[
+                        styles.statusBadge,
+                        { backgroundColor: statusConf.bg },
+                      ]}
+                    >
+                      <Text
+                        style={[styles.statusText, { color: statusConf.color }]}
+                      >
+                        {statusConf.label}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={styles.orderDate}>{formatDate(item.createdAt)}</Text>
+
+                  <View style={styles.orderBottomRow}>
+                    <Text style={styles.orderPrice}>
+                      ${total.toLocaleString("es-AR")}
+                    </Text>
+
+                    {item.status === "PENDING_PAYMENT" && (
+                      <TouchableOpacity
+                        style={styles.actionButton}
+                        activeOpacity={0.8}
+                        onPress={() => router.push("/checkout")}
+                      >
+                        <Text style={styles.actionButtonText}>Pagar</Text>
+                      </TouchableOpacity>
+                    )}
+                    {item.status === "SHIPPED" && (
+                      <TouchableOpacity
+                        style={styles.actionButton}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          setSelectedOrderId(item.id);
+                          setShowReceivedModal(true);
+                        }}
+                      >
+                        <Text style={styles.actionButtonText}>Ya lo recibí</Text>
+                      </TouchableOpacity>
+                    )}
+                    {item.status !== "PENDING_PAYMENT" && item.status !== "SHIPPED" && (
+                      <View style={styles.actionButtonPlaceholder} />
+                    )}
                   </View>
                 </View>
-
-                <Text style={styles.orderDate}>{item.date}</Text>
-
-                <View style={styles.orderBottomRow}>
-                  <Text style={styles.orderPrice}>
-                    ${item.price.toLocaleString("es-AR")}
-                    {item.quantity > 1 && (
-                      <Text style={styles.orderQty}> x{item.quantity}</Text>
-                    )}
-                  </Text>
-
-                  {item.status === "pending" && (
-                    <TouchableOpacity
-                      style={styles.actionButton}
-                      activeOpacity={0.8}
-                      onPress={() => router.push("/checkout")}
-                    >
-                      <Text style={styles.actionButtonText}>Pagar</Text>
-                    </TouchableOpacity>
-                  )}
-                  {item.status === "shipped" && (
-                    <TouchableOpacity
-                      style={styles.actionButton}
-                      activeOpacity={0.8}
-                      onPress={() => setShowReceivedModal(true)}
-                    >
-                      <Text style={styles.actionButtonText}>Ya lo recibí</Text>
-                    </TouchableOpacity>
-                  )}
-                  {item.status !== "pending" && item.status !== "shipped" && (
-                    <View style={styles.actionButtonPlaceholder} />
-                  )}
-                </View>
-              </View>
-            </TouchableOpacity>
-          );
-        }}
-      />
+              </TouchableOpacity>
+            );
+          }}
+        />
+      )}
 
       <Modal
         visible={showReceivedModal}
@@ -304,6 +298,7 @@ export const OrdersScreen = () => {
                 style={styles.modalSecondaryButton}
                 activeOpacity={0.8}
                 onPress={() => setShowReceivedModal(false)}
+                disabled={isUpdating}
               >
                 <Text style={styles.modalSecondaryButtonText}>Todavía no</Text>
               </TouchableOpacity>
@@ -311,9 +306,14 @@ export const OrdersScreen = () => {
               <TouchableOpacity
                 style={styles.modalPrimaryButton}
                 activeOpacity={0.8}
-                onPress={() => setShowReceivedModal(false)}
+                onPress={handleConfirmDelivery}
+                disabled={isUpdating}
               >
-                <Text style={styles.modalPrimaryButtonText}>Sí, lo recibí</Text>
+                {isUpdating ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.modalPrimaryButtonText}>Sí, lo recibí</Text>
+                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -452,11 +452,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
   },
-  orderQty: {
-    color: "#78716c",
-    fontSize: 12,
-    fontWeight: "400",
-  },
   orderDate: {
     color: "#78716c",
     fontSize: 11,
@@ -472,6 +467,20 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#78716c",
     fontSize: 14,
+    textAlign: "center",
+    paddingHorizontal: 24,
+  },
+  retryButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 6,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    marginTop: 4,
+  },
+  retryButtonText: {
+    color: "#ffffff",
+    fontSize: 13,
+    fontWeight: "700",
   },
   modalOverlay: {
     flex: 1,

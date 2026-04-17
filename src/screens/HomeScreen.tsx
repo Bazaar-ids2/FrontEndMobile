@@ -15,6 +15,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getCategories, getRecentProducts } from "@services/products";
 import type { CategoryApi, ProductCardItem } from "@/types";
+import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
+import { AnimatedPressable } from "@components/AnimatedPressable";
 
 const getInitials = (fullName?: string) => {
   if (!fullName) return "US";
@@ -125,19 +127,23 @@ export const HomeScreen = () => {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.categoriesRow}
           >
-            {categories.map((cat) => (
-              <TouchableOpacity
+            {categories.map((cat, index) => (
+              <Animated.View
                 key={String(cat.id)}
-                style={styles.categoryChip}
-                onPress={() =>
-                  router.push({
-                    pathname: "/(tabs)/search",
-                    params: { category: String(cat.id) },
-                  })
-                }
+                entering={FadeInRight.delay(index * 60).duration(300).springify()}
               >
-                <Text style={styles.categoryText}>{cat.title}</Text>
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.categoryChip}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/(tabs)/search",
+                      params: { category: String(cat.id) },
+                    })
+                  }
+                >
+                  <Text style={styles.categoryText}>{cat.title}</Text>
+                </TouchableOpacity>
+              </Animated.View>
             ))}
           </ScrollView>
         </View>
@@ -163,32 +169,36 @@ export const HomeScreen = () => {
             </View>
           ) : (
             <View style={styles.productsGrid}>
-              {recentProducts.map((product) => (
-                <TouchableOpacity
+              {recentProducts.map((product, index) => (
+                <Animated.View
                   key={product.id}
-                  style={styles.productCard}
-                  activeOpacity={0.7}
-                  onPress={() => router.push(`/product/${product.id}`)}
+                  entering={FadeInDown.delay(100 + index * 80).duration(400).springify().damping(14)}
+                  style={{ width: "48%" }}
                 >
-                  {product.image ? (
-                    <Image source={{ uri: product.image }} style={styles.productImage} />
-                  ) : (
-                    <View style={styles.productImagePlaceholder}>
-                      <Ionicons name="image-outline" size={32} color="#d6d3d1" />
+                  <AnimatedPressable
+                    style={styles.productCard}
+                    onPress={() => router.push(`/product/${product.id}`)}
+                  >
+                    {product.image ? (
+                      <Image source={{ uri: product.image }} style={styles.productImage} />
+                    ) : (
+                      <View style={styles.productImagePlaceholder}>
+                        <Ionicons name="image-outline" size={32} color="#d6d3d1" />
+                      </View>
+                    )}
+                    <View style={styles.productInfo}>
+                      <Text style={styles.productName} numberOfLines={1}>
+                        {product.name}
+                      </Text>
+                      <Text style={styles.productPrice}>
+                        ${product.price.toLocaleString("es-AR")}
+                      </Text>
+                      <Text style={styles.productSeller} numberOfLines={1}>
+                        {product.seller}
+                      </Text>
                     </View>
-                  )}
-                  <View style={styles.productInfo}>
-                    <Text style={styles.productName} numberOfLines={1}>
-                      {product.name}
-                    </Text>
-                    <Text style={styles.productPrice}>
-                      ${product.price.toLocaleString("es-AR")}
-                    </Text>
-                    <Text style={styles.productSeller} numberOfLines={1}>
-                      {product.seller}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
+                  </AnimatedPressable>
+                </Animated.View>
               ))}
             </View>
           )}
@@ -325,10 +335,14 @@ const styles = StyleSheet.create({
   productCard: {
     backgroundColor: "#ffffff",
     borderRadius: 10,
-    width: "48%",
     borderWidth: 1,
     borderColor: "#e7e5e4",
     overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 3,
   },
   productImagePlaceholder: {
     height: 120,

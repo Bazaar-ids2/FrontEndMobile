@@ -5,89 +5,139 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "@context/AuthContext";
+import { getOrderById, updateOrderStatus } from "@services/orders";
+import type { OrderApi, OrderApiStatus } from "@/types";
 
-interface OrderProduct {
-  name: string;
-  price: number;
-  quantity: number;
-  image: string | null;
-}
-
-type TimelineStatus =
-  | "pagada"
-  | "confirmada"
-  | "en_preparacion"
-  | "enviada"
-  | "entregada"
-  | "pago_rechazado"
-  | "cancelada"
-  | "reembolso_en_proceso"
-  | "reembolso_procesado";
+type TimelineStatus = OrderApiStatus;
 
 interface TimelineEntry {
   status: TimelineStatus;
   label: string;
-  date: string | null;
+  reached: boolean;
   trackingCode?: string;
+  date?: string;
 }
 
 const TIMELINE_CONFIG: Record<
   TimelineStatus,
   { icon: keyof typeof Ionicons.glyphMap; activeColor: string }
 > = {
-  pagada: { icon: "cash-outline", activeColor: "#2e7820" },
-  confirmada: { icon: "checkmark-circle-outline", activeColor: "#2e7820" },
-  en_preparacion: { icon: "sync-circle", activeColor: "#c2410c" },
-  enviada: { icon: "airplane-outline", activeColor: "#c2410c" },
-  entregada: { icon: "checkmark-done-circle-outline", activeColor: "#2e7820" },
-  pago_rechazado: { icon: "close-circle-outline", activeColor: "#b91c1c" },
-  cancelada: { icon: "ban-outline", activeColor: "#b91c1c" },
-  reembolso_en_proceso: { icon: "time-outline", activeColor: "#9333ea" },
-  reembolso_procesado: { icon: "checkmark-done-outline", activeColor: "#6b7280" },
+  PENDING_PAYMENT: { icon: "cash-outline", activeColor: "#d97706" },
+  CONFIRMED: { icon: "checkmark-circle-outline", activeColor: "#2e7820" },
+  IN_PREPARATION: { icon: "sync-circle", activeColor: "#c2410c" },
+  SHIPPED: { icon: "airplane-outline", activeColor: "#2563eb" },
+  DELIVERED: { icon: "checkmark-done-circle-outline", activeColor: "#2e7820" },
+  PAYMENT_REJECTED: { icon: "close-circle-outline", activeColor: "#b91c1c" },
+  CANCELLED: { icon: "ban-outline", activeColor: "#b91c1c" },
+  REFUND_IN_PROGRESS: { icon: "time-outline", activeColor: "#9333ea" },
+  REFUND_PROCESSED: { icon: "checkmark-done-outline", activeColor: "#6b7280" },
 };
 
-// TODO: reemplazar con datos de la API
-const MOCK_ORDER = {
-  orderNumber: "SAK-3251",
-  products: [
-    { name: "AirPods Pro 3ra Gen", price: 260999, quantity: 1, image: null },
-    {
-      name: "Anteojos De Lectura B+d Smart...",
-      price: 49900,
-      quantity: 2,
-      image: null,
-    },
-  ] as OrderProduct[],
-  currentStatus: "enviada" as TimelineStatus,
-  timeline: [
-    { status: "pagada", label: "Pagada", date: "12/03 08:51" },
-    { status: "confirmada", label: "Confirmada", date: "12/03 09:00" },
-    { status: "en_preparacion", label: "En preparación", date: "12/03 14:30" },
-    {
-      status: "enviada",
-      label: "Enviada",
-      date: "13/03 10:00",
-      trackingCode: "AR1234567",
-    },
-    { status: "entregada", label: "Entregada", date: null },
-  ] as TimelineEntry[],
+const STATUS_ORDER: OrderApiStatus[] = [
+  "PENDING_PAYMENT",
+  "CONFIRMED",
+  "IN_PREPARATION",
+  "SHIPPED",
+  "DELIVERED",
+];
+
+const STATUS_LABELS: Record<OrderApiStatus, string> = {
+  PENDING_PAYMENT: "Pendiente de pago",
+  CONFIRMED: "Confirmada",
+  IN_PREPARATION: "En preparación",
+  SHIPPED: "Enviada",
+  DELIVERED: "Entregada",
+  PAYMENT_REJECTED: "Pago rechazado",
+  CANCELLED: "Cancelada",
+  REFUND_IN_PROGRESS: "Reembolso en proceso",
+  REFUND_PROCESSED: "Reembolso procesado",
+};
+
+const buildTimeline = (order: OrderApi): TimelineEntry[] => {
+  const currentIndex = STATUS_ORDER.indexOf(order.status);
+
+  if (currentIndex === -1) {
+    return [
+      {
+        status: order.status,
+        label: STATUS_LABELS[order.status],
+        reached: true,
+        trackingCode: order.trackingCode,
+      },
+    ];
+  }
+
+  return STATUS_ORDER.map((status, index) => ({
+    status,
+    label: STATUS_LABELS[status],
+    reached: index <= currentIndex,
+    trackingCode: status === "SHIPPED" ? order.trackingCode : undefined,
+  }));
 };
 
 export const OrderDetailScreen = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
+  const [order, setOrder] = useState<OrderApi | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showReceivedModal, setShowReceivedModal] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
 
-  // TODO: fetch order by id from API
-  const order = { ...MOCK_ORDER, id: id ?? "1" };
+  const userId = user ? Number(user.id) : null;
 
-  const canConfirmDelivery = order.currentStatus === "enviada";
+  const loadOrder = useCallback(async () => {
+    if (!id) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await getOrderById(Number(id));
+      setOrder(data);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "No se pudo cargar la orden"
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    loadOrder();
+  }, [loadOrder]);
+
+  const handleConfirmDelivery = async () => {
+    if (!order || !userId) return;
+    setIsUpdating(true);
+    try {
+      await updateOrderStatus(order.id, {
+        status: "DELIVERED",
+        userId,
+      });
+      setShowReceivedModal(false);
+      await loadOrder();
+    } catch (err) {
+      Alert.alert(
+        "Error",
+        err instanceof Error ? err.message : "No se pudo confirmar la entrega"
+      );
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const canConfirmDelivery = order?.status === "SHIPPED";
+  const timeline = order ? buildTimeline(order) : [];
 
   return (
     <View style={styles.container}>
@@ -109,155 +159,150 @@ export const OrderDetailScreen = () => {
               size={22}
               color="#fef3c7"
             />
-            <View style={styles.bellBadge}>
-              <Text style={styles.bellBadgeText}>3</Text>
-            </View>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Order number */}
-        <View style={styles.card}>
-          <Text style={styles.orderNumber}>
-            Orden #{order.orderNumber}
-          </Text>
+      {isLoading ? (
+        <View style={styles.feedbackState}>
+          <ActivityIndicator size="small" color="#c2410c" />
+          <Text style={styles.feedbackText}>Cargando orden...</Text>
         </View>
-
-        {/* Products */}
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>Productos</Text>
-          {order.products.map((product, index) => (
-            <View key={index}>
-              <View style={styles.productRow}>
-                <View style={styles.productImage}>
-                  <Ionicons name="image-outline" size={28} color="#d6d3d1" />
-                </View>
-                <View style={styles.productInfo}>
-                  <Text style={styles.productName} numberOfLines={1}>
-                    {product.name}
-                  </Text>
-                  <Text style={styles.productPrice}>
-                    ${product.price.toLocaleString("es-AR")}
-                  </Text>
-                  <Text style={styles.productQty}>
-                    {product.quantity}{" "}
-                    {product.quantity === 1 ? "unidad" : "unidades"}
-                  </Text>
-                </View>
-              </View>
-              {index < order.products.length - 1 && (
-                <View style={styles.productDivider} />
-              )}
-            </View>
-          ))}
-        </View>
-
-        {/* Timeline */}
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>Estado</Text>
-          <View style={styles.timeline}>
-            {order.timeline.map((entry, index) => {
-              const config = TIMELINE_CONFIG[entry.status];
-              const isReached = entry.date !== null;
-              const isLast = index === order.timeline.length - 1;
-              const isCurrent = entry.status === order.currentStatus;
-              const isFinalConnector = index === order.timeline.length - 2;
-              const lineColor = isReached
-                ? isFinalConnector
-                  ? "#c2410c"
-                  : "#2e7820"
-                : "#e7e5e4";
-              const iconBackgroundColor = isReached
-                ? entry.status === "enviada"
-                  ? config.activeColor
-                  : "#2e7820"
-                : "#e7e5e4";
-
-              return (
-                <View key={entry.status} style={styles.timelineItem}>
-                  {/* Vertical line */}
-                  {!isLast && (
-                    <View
-                      style={[
-                        styles.timelineLine,
-                        {
-                          backgroundColor: lineColor,
-                        },
-                      ]}
-                    />
-                  )}
-
-                  {/* Icon */}
-                  <View
-                    style={[
-                      styles.timelineIcon,
-                      {
-                        backgroundColor: iconBackgroundColor,
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name={config.icon}
-                      size={16}
-                      color={isReached ? "#ffffff" : "#a8a29e"}
-                    />
-                  </View>
-
-                  {/* Content */}
-                  <View style={styles.timelineContent}>
-                    <Text
-                      style={[
-                        styles.timelineLabel,
-                        isCurrent && styles.timelineLabelCurrent,
-                        !isReached && styles.timelineLabelPending,
-                      ]}
-                    >
-                      {entry.label}
-                    </Text>
-                    <Text style={styles.timelineDate}>
-                      {entry.date ?? "—"}
-                    </Text>
-
-                    {/* Tracking code */}
-                    {entry.trackingCode && (
-                      <TouchableOpacity
-                        style={styles.trackingBadge}
-                        activeOpacity={0.7}
-                      >
-                        <Text style={styles.trackingText}>
-                          Código: {entry.trackingCode}
-                        </Text>
-                        <Ionicons
-                          name="copy-outline"
-                          size={13}
-                          color="#c2410c"
-                        />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-      </ScrollView>
-
-      {/* Confirm delivery button */}
-      {canConfirmDelivery && (
-        <SafeAreaView edges={["bottom"]} style={styles.bottomBar}>
-          <TouchableOpacity
-            style={styles.confirmButton}
-            activeOpacity={0.8}
-            onPress={() => setShowReceivedModal(true)}
-          >
-            <Text style={styles.confirmButtonText}>Ya lo recibí</Text>
+      ) : error || !order ? (
+        <View style={styles.feedbackState}>
+          <Text style={styles.feedbackText}>{error ?? "Orden no encontrada"}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={loadOrder}>
+            <Text style={styles.retryButtonText}>Reintentar</Text>
           </TouchableOpacity>
-        </SafeAreaView>
+        </View>
+      ) : (
+        <>
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Order number */}
+            <View style={styles.card}>
+              <Text style={styles.orderNumber}>
+                Orden #{order.id}
+              </Text>
+            </View>
+
+            {/* Products */}
+            <View style={styles.card}>
+              <Text style={styles.sectionLabel}>Productos</Text>
+              {order.items.map((item, index) => (
+                <View key={index}>
+                  <View style={styles.productRow}>
+                    <View style={styles.productImage}>
+                      <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                    </View>
+                    <View style={styles.productInfo}>
+                      <Text style={styles.productName} numberOfLines={1}>
+                        {item.productName}
+                      </Text>
+                      <Text style={styles.productPrice}>
+                        ${item.unitPrice.toLocaleString("es-AR")}
+                      </Text>
+                      <Text style={styles.productQty}>
+                        {item.quantity}{" "}
+                        {item.quantity === 1 ? "unidad" : "unidades"}
+                      </Text>
+                    </View>
+                  </View>
+                  {index < order.items.length - 1 && (
+                    <View style={styles.productDivider} />
+                  )}
+                </View>
+              ))}
+            </View>
+
+            {/* Timeline */}
+            <View style={styles.card}>
+              <Text style={styles.sectionLabel}>Estado</Text>
+              <View style={styles.timeline}>
+                {timeline.map((entry, index) => {
+                  const config = TIMELINE_CONFIG[entry.status];
+                  const isLast = index === timeline.length - 1;
+                  const isCurrent = entry.status === order.status;
+                  const lineColor = entry.reached ? config.activeColor : "#e7e5e4";
+                  const iconBg = entry.reached ? config.activeColor : "#e7e5e4";
+
+                  return (
+                    <View key={entry.status} style={styles.timelineItem}>
+                      {!isLast && (
+                        <View
+                          style={[
+                            styles.timelineLine,
+                            { backgroundColor: lineColor },
+                          ]}
+                        />
+                      )}
+
+                      <View
+                        style={[
+                          styles.timelineIcon,
+                          { backgroundColor: iconBg },
+                        ]}
+                      >
+                        <Ionicons
+                          name={config.icon}
+                          size={16}
+                          color={entry.reached ? "#ffffff" : "#a8a29e"}
+                        />
+                      </View>
+
+                      <View style={styles.timelineContent}>
+                        <Text
+                          style={[
+                            styles.timelineLabel,
+                            isCurrent && styles.timelineLabelCurrent,
+                            !entry.reached && styles.timelineLabelPending,
+                          ]}
+                        >
+                          {entry.label}
+                        </Text>
+                        <Text style={styles.timelineDate}>
+                          {entry.reached ? (entry.date ?? "✓") : "—"}
+                        </Text>
+
+                        {entry.trackingCode && (
+                          <TouchableOpacity
+                            style={styles.trackingBadge}
+                            activeOpacity={0.7}
+                          >
+                            <Text style={styles.trackingText}>
+                              Código: {entry.trackingCode}
+                            </Text>
+                            <Ionicons
+                              name="copy-outline"
+                              size={13}
+                              color="#c2410c"
+                            />
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          </ScrollView>
+
+          {/* Confirm delivery button */}
+          {canConfirmDelivery && (
+            <SafeAreaView edges={["bottom"]} style={styles.bottomBar}>
+              <TouchableOpacity
+                style={styles.confirmButton}
+                activeOpacity={0.8}
+                onPress={() => setShowReceivedModal(true)}
+              >
+                <Text style={styles.confirmButtonText}>Ya lo recibí</Text>
+              </TouchableOpacity>
+            </SafeAreaView>
+          )}
+        </>
       )}
 
       <Modal
@@ -278,6 +323,7 @@ export const OrderDetailScreen = () => {
                 style={styles.modalSecondaryButton}
                 activeOpacity={0.8}
                 onPress={() => setShowReceivedModal(false)}
+                disabled={isUpdating}
               >
                 <Text style={styles.modalSecondaryButtonText}>Todavía no</Text>
               </TouchableOpacity>
@@ -285,9 +331,14 @@ export const OrderDetailScreen = () => {
               <TouchableOpacity
                 style={styles.modalPrimaryButton}
                 activeOpacity={0.8}
-                onPress={() => setShowReceivedModal(false)}
+                onPress={handleConfirmDelivery}
+                disabled={isUpdating}
               >
-                <Text style={styles.modalPrimaryButtonText}>Sí, lo recibí</Text>
+                {isUpdating ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.modalPrimaryButtonText}>Sí, lo recibí</Text>
+                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -328,21 +379,26 @@ const styles = StyleSheet.create({
   headerBell: {
     position: "relative",
   },
-  bellBadge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    backgroundColor: "#F59E0B",
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
+  feedbackState: {
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 3,
+    gap: 10,
+    paddingTop: 60,
   },
-  bellBadgeText: {
+  feedbackText: {
+    color: "#57534e",
+    fontSize: 13,
+    textAlign: "center",
+  },
+  retryButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  retryButtonText: {
     color: "#ffffff",
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
   },
   scroll: {

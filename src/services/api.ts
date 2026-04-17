@@ -22,16 +22,34 @@ export const apiClient = axios.create({
 apiClient.interceptors.response.use(
 	(response) => response,
 	(error: AxiosError<{ message?: string; detail?: string; title?: string }>) => {
+		console.error("[API Error]", {
+			url: error.config?.url,
+			method: error.config?.method,
+			status: error.response?.status,
+			data: error.response?.data,
+			message: error.message,
+			code: error.code,
+		});
 		const status = error.response?.status;
 		const responseData = error.response?.data;
 		const apiMessage = responseData?.message ?? responseData?.detail ?? responseData?.title;
-		const networkMessage = !error.response ? error.message : undefined;
-		const fallbackMessage =
-			status === 404
-				? "Recurso no encontrado"
-				: status === 500
-					? "Error interno del servidor"
-					: networkMessage ?? "No se pudo conectar con la API";
+
+		let fallbackMessage: string;
+
+		if (!error.response) {
+			// No response at all — network error, timeout, DNS, etc.
+			if (error.code === "ECONNABORTED") {
+				fallbackMessage = "Tiempo de espera agotado. El servidor tardó demasiado en responder.";
+			} else {
+				fallbackMessage = `Error de red: ${error.message ?? "No se pudo conectar con la API"}`;
+			}
+		} else if (status === 404) {
+			fallbackMessage = "Recurso no encontrado";
+		} else if (status === 500) {
+			fallbackMessage = "Error interno del servidor";
+		} else {
+			fallbackMessage = `Error del servidor (${status ?? "desconocido"})`;
+		}
 
 		return Promise.reject(new ApiRequestError(apiMessage ?? fallbackMessage, status));
 	}

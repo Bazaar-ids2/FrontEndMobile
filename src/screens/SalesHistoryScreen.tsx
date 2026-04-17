@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -6,78 +6,102 @@ import {
   StyleSheet,
   FlatList,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-type OrderStatus =
-  | "pending"
-  | "confirmed"
-  | "shipped"
-  | "delivered"
-  | "cancelled"
-  | "payment_rejected"
-  | "refund_in_progress"
-  | "refunded";
-
-interface SaleOrder {
-  id: string;
-  orderNumber: string;
-  date: string;
-  status: OrderStatus;
-  total: number;
-}
+import { useAuth } from "@context/AuthContext";
+import { getOrdersBySeller } from "@services/orders";
+import type { OrderApi, OrderApiStatus } from "@/types";
 
 const ORDER_STATUS_CONFIG: Record<
-  OrderStatus,
+  OrderApiStatus,
   { label: string; color: string; bg: string }
 > = {
-  pending: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
-  confirmed: { label: "Confirmada", color: "#2e7820", bg: "#d9f99d" },
-  shipped: { label: "Enviada", color: "#2563eb", bg: "#dbeafe" },
-  delivered: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
-  cancelled: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
-  payment_rejected: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
-  refund_in_progress: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
-  refunded: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
+  PENDING_PAYMENT: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
+  CONFIRMED: { label: "Confirmada", color: "#2e7820", bg: "#d9f99d" },
+  IN_PREPARATION: { label: "En preparación", color: "#c2410c", bg: "#fff7ed" },
+  SHIPPED: { label: "Enviada", color: "#2563eb", bg: "#dbeafe" },
+  DELIVERED: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
+  CANCELLED: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
+  PAYMENT_REJECTED: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
+  REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
+  REFUND_PROCESSED: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
 };
 
-type OrderStatusFilter = OrderStatus;
+type StatusFilter = OrderApiStatus;
 
-const FILTERS: { key: OrderStatusFilter; label: string }[] = [
-  { key: "pending", label: "Pendientes" },
-  { key: "confirmed", label: "Confirmadas" },
-  { key: "shipped", label: "Enviadas" },
-  { key: "delivered", label: "Entregadas" },
-  { key: "cancelled", label: "Canceladas" },
-  { key: "payment_rejected", label: "Pago rechazado" },
-  { key: "refund_in_progress", label: "Reembolsando" },
-  { key: "refunded", label: "Reembolsadas" },
+const FILTERS: { key: StatusFilter; label: string }[] = [
+  { key: "PENDING_PAYMENT", label: "Pendientes" },
+  { key: "CONFIRMED", label: "Confirmadas" },
+  { key: "IN_PREPARATION", label: "En preparación" },
+  { key: "SHIPPED", label: "Enviadas" },
+  { key: "DELIVERED", label: "Entregadas" },
+  { key: "CANCELLED", label: "Canceladas" },
+  { key: "PAYMENT_REJECTED", label: "Pago rechazado" },
+  { key: "REFUND_IN_PROGRESS", label: "Reembolsando" },
+  { key: "REFUND_PROCESSED", label: "Reembolsadas" },
 ];
 
-// TODO: reemplazar con datos de la API
-const MOCK_ORDERS: SaleOrder[] = [
-  { id: "1", orderNumber: "FGA-2547", date: "Ayer", status: "confirmed", total: 151412 },
-  { id: "2", orderNumber: "HTQ-7216", date: "Ayer", status: "pending", total: 623156 },
-  { id: "3", orderNumber: "JOA-8219", date: "30/03/2026", status: "shipped", total: 59847 },
-  { id: "4", orderNumber: "CAV-2484", date: "30/03/2026", status: "delivered", total: 113953 },
-  { id: "5", orderNumber: "CPA-7864", date: "30/03/2026", status: "delivered", total: 231582 },
-];
+const formatDate = (dateStr?: string) => {
+  if (!dateStr) return "";
+  try {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString("es-AR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return dateStr;
+  }
+};
 
 export const SalesHistoryScreen = () => {
   const router = useRouter();
-  const [selectedFilter, setSelectedFilter] = useState<OrderStatusFilter | null>(
-    null
+  const { user } = useAuth();
+  const [orders, setOrders] = useState<OrderApi[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedFilter, setSelectedFilter] = useState<StatusFilter | null>(null);
+
+  const sellerId = user ? Number(user.id) : null;
+
+  const loadOrders = useCallback(async () => {
+    if (!sellerId) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await getOrdersBySeller(sellerId);
+      setOrders(data);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "No se pudieron cargar las ventas"
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [sellerId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadOrders();
+    }, [loadOrders])
   );
 
-  const filteredOrders = MOCK_ORDERS.filter((o) =>
+  const filteredOrders = orders.filter((o) =>
     selectedFilter ? o.status === selectedFilter : true
   );
 
-  const renderOrder = ({ item }: { item: SaleOrder }) => {
+  const getOrderTotal = (order: OrderApi) =>
+    order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+
+  const renderOrder = ({ item }: { item: OrderApi }) => {
     const conf = ORDER_STATUS_CONFIG[item.status];
+    const total = getOrderTotal(item);
     return (
       <TouchableOpacity
         style={styles.orderCard}
@@ -85,18 +109,18 @@ export const SalesHistoryScreen = () => {
         onPress={() => router.push(`/sale-detail/${item.id}`)}
       >
         <View style={styles.orderTopRow}>
-          <Text style={styles.orderNumber}>Orden #{item.orderNumber}</Text>
-          <View style={[styles.statusBadge, { backgroundColor: conf.bg }]}> 
-            <Text style={[styles.statusText, { color: conf.color }]}> 
+          <Text style={styles.orderNumber}>Orden #{item.id}</Text>
+          <View style={[styles.statusBadge, { backgroundColor: conf.bg }]}>
+            <Text style={[styles.statusText, { color: conf.color }]}>
               {conf.label}
             </Text>
           </View>
         </View>
 
-        <Text style={styles.orderDate}>{item.date}</Text>
+        <Text style={styles.orderDate}>{formatDate(item.createdAt)}</Text>
 
         <View style={styles.orderBottomRow}>
-          <Text style={styles.orderTotal}>${item.total.toLocaleString("es-AR")}</Text>
+          <Text style={styles.orderTotal}>${total.toLocaleString("es-AR")}</Text>
         </View>
       </TouchableOpacity>
     );
@@ -122,9 +146,6 @@ export const SalesHistoryScreen = () => {
               size={22}
               color="#fef3c7"
             />
-            <View style={styles.bellBadge}>
-              <Text style={styles.bellBadgeText}>3</Text>
-            </View>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -162,19 +183,33 @@ export const SalesHistoryScreen = () => {
         </View>
 
         {/* Orders list */}
-        <FlatList
-          data={filteredOrders}
-          renderItem={renderOrder}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Ionicons name="receipt-outline" size={48} color="#d6d3d1" />
-              <Text style={styles.emptyText}>No hay órdenes con ese estado</Text>
-            </View>
-          }
-        />
+        {isLoading ? (
+          <View style={styles.emptyState}>
+            <ActivityIndicator size="small" color="#c2410c" />
+            <Text style={styles.emptyText}>Cargando ventas...</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyText}>{error}</Text>
+            <TouchableOpacity style={styles.retryButton} onPress={loadOrders}>
+              <Text style={styles.retryText}>Reintentar</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <FlatList
+            data={filteredOrders}
+            renderItem={renderOrder}
+            keyExtractor={(item) => String(item.id)}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContent}
+            ListEmptyComponent={
+              <View style={styles.emptyState}>
+                <Ionicons name="receipt-outline" size={48} color="#d6d3d1" />
+                <Text style={styles.emptyText}>No hay órdenes con ese estado</Text>
+              </View>
+            }
+          />
+        )}
       </View>
     </View>
   );
@@ -211,23 +246,6 @@ const styles = StyleSheet.create({
   headerBell: {
     position: "relative",
   },
-  bellBadge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    backgroundColor: "#F59E0B",
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 3,
-  },
-  bellBadgeText: {
-    color: "#ffffff",
-    fontSize: 9,
-    fontWeight: "700",
-  },
   content: {
     flex: 1,
   },
@@ -262,12 +280,6 @@ const styles = StyleSheet.create({
   },
   filterChipTextActive: {
     color: "#ffffff",
-  },
-  sectionTitle: {
-    color: "#1c1917",
-    fontSize: 15,
-    fontWeight: "600",
-    marginBottom: 8,
   },
   listContent: {
     paddingHorizontal: 14,
@@ -328,5 +340,18 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#78716c",
     fontSize: 14,
+    textAlign: "center",
+    paddingHorizontal: 24,
+  },
+  retryButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  retryText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "700",
   },
 });
