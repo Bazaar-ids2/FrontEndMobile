@@ -8,7 +8,6 @@ import {
   ScrollView,
   Modal,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -16,6 +15,7 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
+import { useAppAlert } from "@context/AppAlertContext";
 import { getOrdersByBuyer, updateOrderStatus } from "@services/orders";
 import type { OrderApi, OrderApiStatus } from "@/types";
 
@@ -72,8 +72,9 @@ export const OrdersScreen = () => {
   const [showReceivedModal, setShowReceivedModal] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
+  const { showAlert } = useAppAlert();
 
-  const userId = user ? Number(user.id) : null;
+  const userId = user ? Number(String(user.id).trim()) : null;
 
   const loadOrders = useCallback(async () => {
     if (!userId) return;
@@ -113,10 +114,11 @@ export const OrdersScreen = () => {
       setSelectedOrderId(null);
       await loadOrders();
     } catch (err) {
-      Alert.alert(
-        "Error",
-        err instanceof Error ? err.message : "No se pudo confirmar la entrega"
-      );
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "No se pudo confirmar la entrega",
+      });
     } finally {
       setIsUpdating(false);
     }

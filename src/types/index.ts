@@ -74,6 +74,7 @@ export interface OrderItemApi {
 	productName: string;
 	quantity: number;
 	unitPrice: number;
+	image?: string | null;
 }
 
 export interface OrderCreateDTO {

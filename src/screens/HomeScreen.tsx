@@ -42,19 +42,29 @@ export const HomeScreen = () => {
     setIsLoading(true);
     setError(null);
 
-    try {
-      const [categoriesResponse, productsResponse] = await Promise.all([
-        getCategories(),
-        getRecentProducts(),
-      ]);
+    const [categoriesResult, productsResult] = await Promise.allSettled([
+      getCategories(),
+      getRecentProducts(),
+    ]);
 
-      setCategories(categoriesResponse);
-      setRecentProducts(productsResponse);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudieron cargar los productos");
-    } finally {
-      setIsLoading(false);
+    if (categoriesResult.status === "fulfilled") {
+      setCategories(categoriesResult.value);
+    } else {
+      setCategories([]);
     }
+
+    if (productsResult.status === "fulfilled") {
+      setRecentProducts(productsResult.value);
+    } else {
+      setRecentProducts([]);
+      setError(
+        productsResult.reason instanceof Error
+          ? productsResult.reason.message
+          : "No se pudieron cargar los productos"
+      );
+    }
+
+    setIsLoading(false);
   };
 
   useEffect(() => {

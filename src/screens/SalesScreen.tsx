@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -14,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getOrdersBySeller } from "@services/orders";
+import { getSellerListings } from "@services/products";
 import type { OrderApi, OrderApiStatus } from "@/types";
 
 const ORDER_STATUS_CONFIG: Record<
@@ -41,9 +43,6 @@ interface Listing {
 
 const LOW_STOCK_THRESHOLD = 5;
 
-// TODO: reemplazar con datos de la API de productos del vendedor
-const MOCK_LISTINGS: Listing[] = [];
-
 const formatDate = (dateStr?: string) => {
   if (!dateStr) return "";
   try {
@@ -62,6 +61,7 @@ export const SalesScreen = () => {
   const router = useRouter();
   const { user } = useAuth();
   const [orders, setOrders] = useState<OrderApi[]>([]);
+  const [listings, setListings] = useState<Listing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,8 +72,12 @@ export const SalesScreen = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await getOrdersBySeller(sellerId);
-      setOrders(data);
+      const [ordersData, listingsData] = await Promise.all([
+        getOrdersBySeller(sellerId),
+        getSellerListings(sellerId)
+      ]);
+      setOrders(ordersData);
+      setListings(listingsData);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "No se pudieron cargar las ventas"
@@ -185,12 +189,12 @@ export const SalesScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Mis publicaciones</Text>
 
-          {MOCK_LISTINGS.length === 0 ? (
+          {listings.length === 0 ? (
             <View style={styles.loadingState}>
               <Text style={styles.loadingText}>No tenés publicaciones aún</Text>
             </View>
           ) : (
-            MOCK_LISTINGS.map((listing, index) => {
+            listings.slice(0, 3).map((listing, index) => {
               const isLowStock = listing.stock <= LOW_STOCK_THRESHOLD;
               return (
                 <View key={listing.id}>
@@ -200,7 +204,11 @@ export const SalesScreen = () => {
                     onPress={() => router.push(`/listing-detail/${listing.id}`)}
                   >
                     <View style={styles.listingImage}>
-                      <Ionicons name="image-outline" size={32} color="#d6d3d1" />
+                      {listing.image ? (
+                        <Image source={{ uri: listing.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
+                      ) : (
+                        <Ionicons name="image-outline" size={32} color="#d6d3d1" />
+                      )}
                     </View>
 
                     <View style={styles.listingInfo}>
@@ -227,7 +235,7 @@ export const SalesScreen = () => {
 
                     <Ionicons name="chevron-forward" size={16} color="#78716c" />
                   </TouchableOpacity>
-                  {index < MOCK_LISTINGS.length - 1 && (
+                  {index < Math.min(listings.length, 3) - 1 && (
                     <View style={styles.divider} />
                   )}
                 </View>
@@ -235,12 +243,14 @@ export const SalesScreen = () => {
             })
           )}
 
-          <TouchableOpacity
-            style={styles.verTodo}
-            onPress={() => router.push("/my-listings")}
-          >
-            <Text style={styles.verTodoText}>Ver todo</Text>
-          </TouchableOpacity>
+          {listings.length > 3 && (
+            <TouchableOpacity
+              style={styles.verTodo}
+              onPress={() => router.push("/my-listings")}
+            >
+              <Text style={styles.verTodoText}>Ver todo</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </ScrollView>
 

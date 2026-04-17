@@ -36,7 +36,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	const userId = user ? Number(user.id) : null;
+	const userId = user ? Number(String(user.id).trim()) : null;
 
 	const loadCart = useCallback(async () => {
 		if (!userId) return;

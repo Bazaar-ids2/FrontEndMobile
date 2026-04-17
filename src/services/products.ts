@@ -15,6 +15,10 @@ export const buildProductImageUrl = (filename?: string | null) => {
     return null;
   }
 
+  if (filename.startsWith("http://") || filename.startsWith("https://")) {
+    return filename;
+  }
+
   const safeFilename = encodeURIComponent(filename);
   return `${API_BASE_URL}${API_ENDPOINTS.productImage(safeFilename)}`;
 };
@@ -71,10 +75,17 @@ export const getProducts = async (page = 0, size = 50) => {
 };
 
 export const getRecentProducts = async (page = 0, size = 10) => {
-  const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.recentProducts, {
-    params: { page, size }
-  });
-  return unwrapData(response.data).map(mapProductToCardItem);
+  try {
+    const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.recentProducts, {
+      params: { page, size }
+    });
+    return unwrapData(response.data).map(mapProductToCardItem);
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) {
+      return [];
+    }
+    throw error;
+  }
 };
 
 export const getProductsByCategory = async (categoryId: string | number, page = 0, size = 50) => {
@@ -84,6 +95,29 @@ export const getProductsByCategory = async (categoryId: string | number, page = 
   );
 
   return unwrapData(response.data).map(mapProductToCardItem);
+};
+
+export const getSellerListings = async (sellerId: number, page = 0, size = 50) => {
+  try {
+    const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.products, {
+      params: { page, size }
+    });
+    // Fallback filter in case backend API doesn't support 'sellerId' query parameter
+    return unwrapData(response.data)
+      .filter((p) => p.sellerId === sellerId)
+      .map((product) => ({
+        id: String(product.id),
+        name: product.title,
+        price: product.price,
+        stock: product.stock,
+        image: buildProductImageUrl(product.pictures?.[0] ?? null),
+      }));
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) {
+      return [];
+    }
+    throw error;
+  }
 };
 
 export const getProductById = async (productId: string | number) => {

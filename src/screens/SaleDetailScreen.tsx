@@ -7,14 +7,16 @@ import {
   ScrollView,
   TextInput,
   ActivityIndicator,
-  Alert,
+  Image,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
+import { useAppAlert } from "@context/AppAlertContext";
 import { getOrderById, updateOrderStatus } from "@services/orders";
+import { getProductById } from "@services/products";
 import type { OrderApi, OrderApiStatus } from "@/types";
 
 const SALE_STATUS_CONFIG: Record<
@@ -44,6 +46,7 @@ export const SaleDetailScreen = () => {
   const [isUpdating, setIsUpdating] = useState(false);
 
   const userId = user ? Number(user.id) : null;
+  const { showAlert } = useAppAlert();
 
   const loadOrder = useCallback(async () => {
     if (!id) return;
@@ -51,7 +54,19 @@ export const SaleDetailScreen = () => {
     setError(null);
     try {
       const data = await getOrderById(Number(id));
-      setOrder(data);
+      
+      const updatedItems = await Promise.all(
+        data.items.map(async (item) => {
+          try {
+            const productInfo = await getProductById(item.productId);
+            return { ...item, image: productInfo.images[0] || null };
+          } catch {
+            return { ...item, image: null };
+          }
+        })
+      );
+
+      setOrder({ ...data, items: updatedItems });
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "No se pudo cargar la venta"
@@ -78,10 +93,11 @@ export const SaleDetailScreen = () => {
       });
       await loadOrder();
     } catch (err) {
-      Alert.alert(
-        "Error",
-        err instanceof Error ? err.message : "No se pudo actualizar el estado"
-      );
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "No se pudo actualizar el estado",
+      });
     } finally {
       setIsUpdating(false);
     }
@@ -146,7 +162,11 @@ export const SaleDetailScreen = () => {
               <View key={index}>
                 <View style={styles.productRow}>
                   <View style={styles.productImage}>
-                    <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                    {item.image ? (
+                      <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
+                    ) : (
+                      <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                    )}
                   </View>
                   <View style={styles.productInfo}>
                     <Text style={styles.productName}>
