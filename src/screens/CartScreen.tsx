@@ -15,6 +15,8 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCart } from "@context/CartContext";
+import Animated, { FadeInDown, FadeIn } from "react-native-reanimated";
+import { AnimatedPressable } from "@components/AnimatedPressable";
 
 export const CartScreen = () => {
   const router = useRouter();
@@ -127,8 +129,9 @@ export const CartScreen = () => {
               const isUnavailable = item.stock === 0;
               const isUpdating = updatingItemId === item.productId;
               return (
-                <View
+                <Animated.View
                   key={item.productId}
+                  entering={FadeInDown.delay(index * 60).duration(350).springify().damping(14)}
                   style={[
                     styles.itemRow,
                     index < items.length - 1 && styles.itemRowBorder,
@@ -241,7 +244,7 @@ export const CartScreen = () => {
                       </TouchableOpacity>
                     </View>
                   </View>
-                </View>
+                </Animated.View>
               );
             })}
           </View>
@@ -277,17 +280,16 @@ export const CartScreen = () => {
               </Text>
             )}
 
-            <TouchableOpacity
+            <AnimatedPressable
               style={[
                 styles.checkoutButton,
                 hasUnavailable && styles.checkoutButtonDisabled,
               ]}
-              activeOpacity={0.8}
               onPress={handleCheckout}
               disabled={hasUnavailable}
             >
               <Text style={styles.checkoutButtonText}>Continuar compra</Text>
-            </TouchableOpacity>
+            </AnimatedPressable>
           </View>
         </ScrollView>
       )}
@@ -332,10 +334,15 @@ const styles = StyleSheet.create({
   },
   exploreButton: {
     backgroundColor: "#c2410c",
-    borderRadius: 6,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
+    borderRadius: 12,
+    paddingHorizontal: 28,
+    paddingVertical: 14,
     marginTop: 8,
+    shadowColor: "#c2410c",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
   },
   exploreButtonText: {
     color: "#ffffff",
@@ -363,19 +370,24 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   itemImage: {
-    width: 72,
-    height: 72,
+    width: 76,
+    height: 76,
     backgroundColor: "#f9f9f9",
     borderWidth: 1,
     borderColor: "#e7e5e4",
-    borderRadius: 6,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
   },
   itemImageInner: {
     width: "100%",
     height: "100%",
-    borderRadius: 6,
+    borderRadius: 12,
   },
   itemInfo: {
     flex: 1,
@@ -402,10 +414,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#f9f9f9",
     borderWidth: 1,
     borderColor: "#e7e5e4",
-    borderRadius: 4,
+    borderRadius: 10,
     flexDirection: "row",
     alignItems: "center",
-    height: 30,
+    height: 32,
     paddingHorizontal: 10,
   },
   quantityDivider: {
@@ -497,11 +509,16 @@ const styles = StyleSheet.create({
   },
   checkoutButton: {
     backgroundColor: "#c2410c",
-    borderRadius: 6,
-    height: 48,
+    borderRadius: 12,
+    height: 50,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 8,
+    marginTop: 12,
+    shadowColor: "#c2410c",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
   },
   checkoutButtonText: {
     color: "#ffffff",

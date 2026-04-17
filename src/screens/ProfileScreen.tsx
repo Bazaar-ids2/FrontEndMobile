@@ -10,6 +10,8 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
+import Animated, { FadeInDown, FadeIn } from "react-native-reanimated";
+import { AnimatedPressable } from "@components/AnimatedPressable";
 
 interface Listing {
   id: string;
@@ -68,13 +70,18 @@ export const ProfileScreen = () => {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.profileHero}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{MOCK_PROFILE.initials}</Text>
+        <Animated.View
+          entering={FadeInDown.duration(400).springify().damping(14)}
+          style={styles.profileHero}
+        >
+          <View style={styles.avatarRing}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{MOCK_PROFILE.initials}</Text>
+            </View>
           </View>
           <Text style={styles.profileName}>{MOCK_PROFILE.name}</Text>
           <Text style={styles.profileBio}>{MOCK_PROFILE.bio}</Text>
-        </View>
+        </Animated.View>
       </SafeAreaView>
 
       <ScrollView
@@ -138,41 +145,48 @@ export const ProfileScreen = () => {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.dividerFull} />
+        <Animated.View entering={FadeIn.delay(200).duration(350)}>
+          <View style={styles.dividerFull} />
 
-        {/* Mi Wishlist */}
-        <TouchableOpacity
-          style={styles.menuItem}
-          activeOpacity={0.7}
-          onPress={() => router.push("/wishlist")}
-        >
-          <Ionicons name="heart-outline" size={22} color="#1c1917" />
-          <Text style={styles.menuItemText}>Mi Wishlist</Text>
-        </TouchableOpacity>
+          {/* Mi Wishlist */}
+          <AnimatedPressable
+            style={styles.menuItem}
+            onPress={() => router.push("/wishlist")}
+          >
+            <View style={styles.menuItemIcon}>
+              <Ionicons name="heart-outline" size={20} color="#c2410c" />
+            </View>
+            <Text style={styles.menuItemText}>Mi Wishlist</Text>
+            <Ionicons name="chevron-forward" size={16} color="#a8a29e" />
+          </AnimatedPressable>
 
-        <View style={styles.dividerFull} />
+          <View style={styles.dividerFull} />
 
-        {/* Editar perfil */}
-        <TouchableOpacity
-          style={styles.menuItem}
-          activeOpacity={0.7}
-          onPress={() => router.push("/edit-profile")}
-        >
-          <Ionicons name="create-outline" size={22} color="#1c1917" />
-          <Text style={styles.menuItemText}>Editar perfil</Text>
-        </TouchableOpacity>
+          {/* Editar perfil */}
+          <AnimatedPressable
+            style={styles.menuItem}
+            onPress={() => router.push("/edit-profile")}
+          >
+            <View style={styles.menuItemIcon}>
+              <Ionicons name="create-outline" size={20} color="#c2410c" />
+            </View>
+            <Text style={styles.menuItemText}>Editar perfil</Text>
+            <Ionicons name="chevron-forward" size={16} color="#a8a29e" />
+          </AnimatedPressable>
 
-        <View style={styles.dividerFull} />
+          <View style={styles.dividerFull} />
 
-        {/* Cerrar sesión */}
-        <TouchableOpacity
-          style={styles.menuItem}
-          activeOpacity={0.7}
-          onPress={handleLogout}
-        >
-          <Ionicons name="log-out-outline" size={22} color="#1c1917" />
-          <Text style={styles.menuItemText}>Cerrar sesión</Text>
-        </TouchableOpacity>
+          {/* Cerrar sesión */}
+          <AnimatedPressable
+            style={styles.menuItem}
+            onPress={handleLogout}
+          >
+            <View style={styles.menuItemIconDanger}>
+              <Ionicons name="log-out-outline" size={20} color="#b91c1c" />
+            </View>
+            <Text style={styles.menuItemTextDanger}>Cerrar sesión</Text>
+          </AnimatedPressable>
+        </Animated.View>
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
@@ -235,10 +249,19 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   avatar: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
+    width: 86,
+    height: 86,
+    borderRadius: 43,
     backgroundColor: "#fef3c7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarRing: {
+    width: 94,
+    height: 94,
+    borderRadius: 47,
+    borderWidth: 3,
+    borderColor: "rgba(255,255,255,0.3)",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 12,
@@ -347,14 +370,37 @@ const styles = StyleSheet.create({
     backgroundColor: "#ffffff",
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 14,
+    gap: 14,
+    paddingHorizontal: 16,
     paddingVertical: 16,
+  },
+  menuItemIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "#fff7ed",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  menuItemIconDanger: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "#fee2e2",
+    alignItems: "center",
+    justifyContent: "center",
   },
   menuItemText: {
     color: "#1c1917",
     fontSize: 15,
-    fontWeight: "400",
+    fontWeight: "500",
+    flex: 1,
+  },
+  menuItemTextDanger: {
+    color: "#b91c1c",
+    fontSize: 15,
+    fontWeight: "500",
+    flex: 1,
   },
   bottomSpacer: {
     height: 60,

@@ -13,6 +13,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
+import Animated, { FadeInUp, FadeIn } from "react-native-reanimated";
+import { AnimatedPressable } from "@components/AnimatedPressable";
 
 type PasswordStrength = "none" | "low" | "medium" | "high";
 
@@ -105,7 +107,10 @@ export const RegisterScreen = () => {
         keyboardShouldPersistTaps="handled"
       >
         {/* Form card */}
-        <View style={styles.card}>
+        <Animated.View
+          entering={FadeInUp.delay(150).duration(450).springify().damping(12)}
+          style={styles.card}
+        >
           {registerError && (
             <View style={styles.errorBanner}>
               <Ionicons name="alert-circle" size={16} color="#b91c1c" />
@@ -210,20 +215,21 @@ export const RegisterScreen = () => {
             </View>
           )}
 
-          <TouchableOpacity
+          <AnimatedPressable
             style={[styles.submitButton, !isFormValid && styles.submitButtonDisabled]}
-            activeOpacity={0.8}
             onPress={handleRegister}
             disabled={!isFormValid}
           >
             <Text style={styles.submitButtonText}>Continuar</Text>
-          </TouchableOpacity>
-        </View>
+          </AnimatedPressable>
+        </Animated.View>
 
-        <Text style={styles.terms}>
-          Al registrarte aceptas los Términos y condiciones y la Política de
-          privacidad
-        </Text>
+        <Animated.View entering={FadeIn.delay(400).duration(400)}>
+          <Text style={styles.terms}>
+            Al registrarte aceptas los Términos y condiciones y la Política de
+            privacidad
+          </Text>
+        </Animated.View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -275,14 +281,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#fef3c7",
     borderWidth: 1,
     borderColor: "#e7e5e4",
-    borderRadius: 10,
+    borderRadius: 16,
     marginHorizontal: 16,
     marginTop: 16,
     paddingHorizontal: 20,
-    paddingTop: 33,
+    paddingTop: 28,
     paddingBottom: 24,
     shadowColor: "#c2410c",
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 3,
@@ -298,8 +304,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#f9f9f9",
     borderWidth: 1,
     borderColor: "#e7e5e4",
-    borderRadius: 6,
-    height: 45,
+    borderRadius: 10,
+    height: 48,
     paddingHorizontal: 16,
     fontSize: 14,
     color: "#1c1917",
@@ -310,8 +316,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#f9f9f9",
     borderWidth: 1,
     borderColor: "#e7e5e4",
-    borderRadius: 6,
-    height: 45,
+    borderRadius: 10,
+    height: 48,
   },
   passwordInput: {
     flex: 1,
@@ -385,11 +391,16 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     backgroundColor: "#c2410c",
-    borderRadius: 6,
-    height: 48,
+    borderRadius: 12,
+    height: 50,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 20,
+    shadowColor: "#c2410c",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
   },
   submitButtonDisabled: {
     opacity: 0.5,
