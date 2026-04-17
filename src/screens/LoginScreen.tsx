@@ -14,6 +14,12 @@ import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@context/AuthContext";
 import { Ionicons } from "@expo/vector-icons";
+import Animated, {
+  FadeInDown,
+  FadeInUp,
+  FadeIn,
+} from "react-native-reanimated";
+import { AnimatedPressable } from "@components/AnimatedPressable";
 
 export const LoginScreen = () => {
   const router = useRouter();
@@ -77,7 +83,10 @@ export const LoginScreen = () => {
       <StatusBar style="light" backgroundColor="#c2410c" />
 
       {/* Header naranja */}
-      <View style={styles.header}>
+      <Animated.View
+        entering={FadeInDown.duration(400).springify().damping(14)}
+        style={styles.header}
+      >
         <View style={styles.headerRow}>
           <TouchableOpacity
             style={styles.backButton}
@@ -95,7 +104,7 @@ export const LoginScreen = () => {
             <Text style={styles.subtitle}>Comprá y vendé sin límites</Text>
           </View>
         </View>
-      </View>
+      </Animated.View>
 
       {/* Contenido con scroll */}
       <ScrollView
@@ -104,7 +113,10 @@ export const LoginScreen = () => {
         keyboardShouldPersistTaps="handled"
       >
         {/* Card del formulario */}
-        <View style={styles.card}>
+        <Animated.View
+          entering={FadeInUp.delay(200).duration(500).springify().damping(12)}
+          style={styles.card}
+        >
           {loginError && (
             <View style={styles.errorBanner}>
               <Ionicons name="alert-circle" size={16} color="#b91c1c" />
@@ -142,22 +154,24 @@ export const LoginScreen = () => {
             <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
+          <AnimatedPressable
             style={styles.loginButton}
-            activeOpacity={0.8}
             onPress={handleLogin}
           >
             <Text style={styles.loginButtonText}>Ingresar</Text>
-          </TouchableOpacity>
-        </View>
+          </AnimatedPressable>
+        </Animated.View>
 
         {/* Link a registro */}
-        <View style={styles.registerRow}>
+        <Animated.View
+          entering={FadeIn.delay(500).duration(400)}
+          style={styles.registerRow}
+        >
           <Text style={styles.registerText}>¿No tenés cuenta? </Text>
           <TouchableOpacity onPress={() => router.push("/register")}>
             <Text style={styles.registerLink}>Creá una gratis</Text>
           </TouchableOpacity>
-        </View>
+        </Animated.View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

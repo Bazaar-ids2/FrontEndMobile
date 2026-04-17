@@ -286,6 +286,7 @@ const styles = StyleSheet.create({
   },
   logoContainer: {
     borderRadius: 24,
+    backgroundColor: "#f2980c",
     overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
@@ -297,6 +298,7 @@ const styles = StyleSheet.create({
     width: 130,
     height: 152,
     borderRadius: 20,
+    backgroundColor: "#f2980c",
   },
   slogan: {
     color: "#f9f0e7",
