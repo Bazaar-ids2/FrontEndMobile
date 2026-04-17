@@ -1,10 +1,49 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from "react-native-reanimated";
 
 const PROTECTED_TABS = ["cart", "orders", "sales"];
+
+const AnimatedTabIcon = ({
+  name,
+  color,
+  size,
+  focused,
+}: {
+  name: keyof typeof Ionicons.glyphMap;
+  color: string;
+  size: number;
+  focused: boolean;
+}) => {
+  const scale = useSharedValue(1);
+  const prevFocused = useRef(focused);
+
+  useEffect(() => {
+    if (focused && !prevFocused.current) {
+      scale.value = withSpring(1.2, { damping: 8, stiffness: 200 }, () => {
+        scale.value = withSpring(1, { damping: 10, stiffness: 150 });
+      });
+    }
+    prevFocused.current = focused;
+  }, [focused]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <Animated.View style={animatedStyle}>
+      <Ionicons name={name} size={size} color={color} />
+    </Animated.View>
+  );
+};
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
@@ -63,8 +102,8 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: "Inicio",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <AnimatedTabIcon name="home-outline" size={size} color={color} focused={focused} />
           ),
         }}
       />
@@ -72,8 +111,8 @@ export default function TabsLayout() {
         name="search"
         options={{
           title: "Explorar",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="search-outline" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <AnimatedTabIcon name="search-outline" size={size} color={color} focused={focused} />
           ),
         }}
       />
@@ -82,8 +121,8 @@ export default function TabsLayout() {
         listeners={getProtectedTabListeners("cart")}
         options={{
           title: "Carrito",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="cart-outline" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <AnimatedTabIcon name="cart-outline" size={size} color={color} focused={focused} />
           ),
         }}
       />
@@ -92,8 +131,8 @@ export default function TabsLayout() {
         listeners={getProtectedTabListeners("orders")}
         options={{
           title: "Órdenes",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="bag-outline" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <AnimatedTabIcon name="bag-outline" size={size} color={color} focused={focused} />
           ),
         }}
       />
@@ -102,12 +141,11 @@ export default function TabsLayout() {
         listeners={getProtectedTabListeners("sales")}
         options={{
           title: "Ventas",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="briefcase-outline" size={size} color={color} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <AnimatedTabIcon name="briefcase-outline" size={size} color={color} focused={focused} />
           ),
         }}
       />
     </Tabs>
   );
 }
-
