@@ -8,7 +8,7 @@ export default function Index() {
 	useEffect(() => {
 		const timer = setTimeout(() => {
 			router.replace("/(tabs)");
-		}, 1200);
+		}, 2800);
 
 		return () => clearTimeout(timer);
 	}, [router]);

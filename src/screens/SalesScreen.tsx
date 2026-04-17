@@ -1,24 +1,35 @@
+import { useCallback, useState } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "@context/AuthContext";
+import { getOrdersBySeller } from "@services/orders";
+import type { OrderApi, OrderApiStatus } from "@/types";
 
-type OrderStatus = "confirmed" | "shipped" | "delivered" | "cancelled";
-
-interface SaleOrder {
-  id: string;
-  orderNumber: string;
-  date: string;
-  status: OrderStatus;
-  total: number;
-}
+const ORDER_STATUS_CONFIG: Record<
+  OrderApiStatus,
+  { label: string; color: string; bg: string }
+> = {
+  PENDING_PAYMENT: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
+  CONFIRMED: { label: "Confirmada", color: "#2e7820", bg: "#d9f99d" },
+  IN_PREPARATION: { label: "En preparación", color: "#c2410c", bg: "#fff7ed" },
+  SHIPPED: { label: "Enviada", color: "#2563eb", bg: "#dbeafe" },
+  DELIVERED: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
+  CANCELLED: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
+  PAYMENT_REJECTED: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
+  REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
+  REFUND_PROCESSED: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
+};
 
 interface Listing {
   id: string;
@@ -28,32 +39,60 @@ interface Listing {
   image: string | null;
 }
 
-const ORDER_STATUS_CONFIG: Record<
-  OrderStatus,
-  { label: string; color: string; bg: string }
-> = {
-  confirmed: { label: "Confirmada", color: "#2e7820", bg: "#dcfce7" },
-  shipped: { label: "Enviada", color: "#d97706", bg: "#fef3c7" },
-  delivered: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
-  cancelled: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
-};
-
-// TODO: reemplazar con datos de la API
-const MOCK_RECENT_ORDERS: SaleOrder[] = [
-  { id: "1", orderNumber: "FGA-2547", date: "Ayer", status: "confirmed", total: 151412 },
-  { id: "2", orderNumber: "HTQ-7216", date: "Ayer", status: "shipped", total: 623156 },
-  { id: "3", orderNumber: "JOA-8219", date: "Ayer", status: "delivered", total: 59847 },
-];
-
-const MOCK_LISTINGS: Listing[] = [
-  { id: "1", name: "AirPods Pro 3ra Gen", price: 260999, stock: 156, image: null },
-  { id: "2", name: "Anteojos De Lectura B+d Smart...", price: 49900, stock: 3, image: null },
-];
-
 const LOW_STOCK_THRESHOLD = 5;
+
+// TODO: reemplazar con datos de la API de productos del vendedor
+const MOCK_LISTINGS: Listing[] = [];
+
+const formatDate = (dateStr?: string) => {
+  if (!dateStr) return "";
+  try {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString("es-AR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return dateStr;
+  }
+};
 
 export const SalesScreen = () => {
   const router = useRouter();
+  const { user } = useAuth();
+  const [orders, setOrders] = useState<OrderApi[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const sellerId = user ? Number(user.id) : null;
+
+  const loadOrders = useCallback(async () => {
+    if (!sellerId) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await getOrdersBySeller(sellerId);
+      setOrders(data);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "No se pudieron cargar las ventas"
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [sellerId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadOrders();
+    }, [loadOrders])
+  );
+
+  const recentOrders = orders.slice(0, 3);
+
+  const getOrderTotal = (order: OrderApi) =>
+    order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   return (
     <View style={styles.container}>
@@ -68,9 +107,6 @@ export const SalesScreen = () => {
           <Text style={styles.headerTitle}>Mis ventas</Text>
           <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
             <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
-            <View style={styles.bellBadge}>
-              <Text style={styles.bellBadgeText}>3</Text>
-            </View>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -84,93 +120,120 @@ export const SalesScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Historial de ventas</Text>
 
-          {MOCK_RECENT_ORDERS.map((order, index) => {
-            const conf = ORDER_STATUS_CONFIG[order.status];
-            return (
-              <View key={order.id}>
-                <TouchableOpacity
-                  style={styles.orderRow}
-                  activeOpacity={0.7}
-                  onPress={() => router.push(`/sale-detail/${order.id}`)}
-                >
-                  <View style={styles.orderMain}>
-                    <View style={styles.orderTopLine}>
-                      <Text style={styles.orderNumber}>Orden #{order.orderNumber}</Text>
-                      <View style={[styles.statusBadge, { backgroundColor: conf.bg }]}>
-                        <Text style={[styles.statusText, { color: conf.color }]}>
-                          {conf.label}
-                        </Text>
+          {isLoading ? (
+            <View style={styles.loadingState}>
+              <ActivityIndicator size="small" color="#c2410c" />
+              <Text style={styles.loadingText}>Cargando ventas...</Text>
+            </View>
+          ) : error ? (
+            <View style={styles.loadingState}>
+              <Text style={styles.loadingText}>{error}</Text>
+              <TouchableOpacity style={styles.retryButton} onPress={loadOrders}>
+                <Text style={styles.retryText}>Reintentar</Text>
+              </TouchableOpacity>
+            </View>
+          ) : recentOrders.length === 0 ? (
+            <View style={styles.loadingState}>
+              <Text style={styles.loadingText}>No tenés ventas aún</Text>
+            </View>
+          ) : (
+            recentOrders.map((order, index) => {
+              const conf = ORDER_STATUS_CONFIG[order.status];
+              const total = getOrderTotal(order);
+              return (
+                <View key={order.id}>
+                  <TouchableOpacity
+                    style={styles.orderRow}
+                    activeOpacity={0.7}
+                    onPress={() => router.push(`/sale-detail/${order.id}`)}
+                  >
+                    <View style={styles.orderMain}>
+                      <View style={styles.orderTopLine}>
+                        <Text style={styles.orderNumber}>Orden #{order.id}</Text>
+                        <View style={[styles.statusBadge, { backgroundColor: conf.bg }]}>
+                          <Text style={[styles.statusText, { color: conf.color }]}>
+                            {conf.label}
+                          </Text>
+                        </View>
                       </View>
+                      <Text style={styles.orderDate}>{formatDate(order.createdAt)}</Text>
+                      <Text style={styles.orderTotal}>
+                        ${total.toLocaleString("es-AR")}
+                      </Text>
                     </View>
-                    <Text style={styles.orderDate}>{order.date}</Text>
-                    <Text style={styles.orderTotal}>
-                      ${order.total.toLocaleString("es-AR")}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color="#78716c" />
-                </TouchableOpacity>
-                {index < MOCK_RECENT_ORDERS.length - 1 && (
-                  <View style={styles.divider} />
-                )}
-              </View>
-            );
-          })}
+                    <Ionicons name="chevron-forward" size={16} color="#78716c" />
+                  </TouchableOpacity>
+                  {index < recentOrders.length - 1 && (
+                    <View style={styles.divider} />
+                  )}
+                </View>
+              );
+            })
+          )}
 
-          <TouchableOpacity
-            style={styles.verTodo}
-            onPress={() => router.push("/sales-history")}
-          >
-            <Text style={styles.verTodoText}>Ver todo</Text>
-          </TouchableOpacity>
+          {orders.length > 3 && (
+            <TouchableOpacity
+              style={styles.verTodo}
+              onPress={() => router.push("/sales-history")}
+            >
+              <Text style={styles.verTodoText}>Ver todo</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Mis publicaciones */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Mis publicaciones</Text>
 
-          {MOCK_LISTINGS.map((listing, index) => {
-            const isLowStock = listing.stock <= LOW_STOCK_THRESHOLD;
-            return (
-              <View key={listing.id}>
-                <TouchableOpacity
-                  style={styles.listingRow}
-                  activeOpacity={0.7}
-                  onPress={() => router.push(`/listing-detail/${listing.id}`)}
-                >
-                  <View style={styles.listingImage}>
-                    <Ionicons name="image-outline" size={32} color="#d6d3d1" />
-                  </View>
-
-                  <View style={styles.listingInfo}>
-                    <Text style={styles.listingName} numberOfLines={1}>
-                      {listing.name}
-                    </Text>
-                    <Text style={styles.listingPrice}>
-                      ${listing.price.toLocaleString("es-AR")}
-                    </Text>
-                    <View style={styles.stockRow}>
-                      {isLowStock && (
-                        <Ionicons name="warning-outline" size={13} color="#d97706" />
-                      )}
-                      <Text
-                        style={[
-                          styles.stockText,
-                          isLowStock && styles.stockTextLow,
-                        ]}
-                      >
-                        Stock: {listing.stock}
-                      </Text>
+          {MOCK_LISTINGS.length === 0 ? (
+            <View style={styles.loadingState}>
+              <Text style={styles.loadingText}>No tenés publicaciones aún</Text>
+            </View>
+          ) : (
+            MOCK_LISTINGS.map((listing, index) => {
+              const isLowStock = listing.stock <= LOW_STOCK_THRESHOLD;
+              return (
+                <View key={listing.id}>
+                  <TouchableOpacity
+                    style={styles.listingRow}
+                    activeOpacity={0.7}
+                    onPress={() => router.push(`/listing-detail/${listing.id}`)}
+                  >
+                    <View style={styles.listingImage}>
+                      <Ionicons name="image-outline" size={32} color="#d6d3d1" />
                     </View>
-                  </View>
 
-                  <Ionicons name="chevron-forward" size={16} color="#78716c" />
-                </TouchableOpacity>
-                {index < MOCK_LISTINGS.length - 1 && (
-                  <View style={styles.divider} />
-                )}
-              </View>
-            );
-          })}
+                    <View style={styles.listingInfo}>
+                      <Text style={styles.listingName} numberOfLines={1}>
+                        {listing.name}
+                      </Text>
+                      <Text style={styles.listingPrice}>
+                        ${listing.price.toLocaleString("es-AR")}
+                      </Text>
+                      <View style={styles.stockRow}>
+                        {isLowStock && (
+                          <Ionicons name="warning-outline" size={13} color="#d97706" />
+                        )}
+                        <Text
+                          style={[
+                            styles.stockText,
+                            isLowStock && styles.stockTextLow,
+                          ]}
+                        >
+                          Stock: {listing.stock}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <Ionicons name="chevron-forward" size={16} color="#78716c" />
+                  </TouchableOpacity>
+                  {index < MOCK_LISTINGS.length - 1 && (
+                    <View style={styles.divider} />
+                  )}
+                </View>
+              );
+            })
+          )}
 
           <TouchableOpacity
             style={styles.verTodo}
@@ -226,23 +289,6 @@ const styles = StyleSheet.create({
   headerBell: {
     position: "relative",
   },
-  bellBadge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    backgroundColor: "#F59E0B",
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 3,
-  },
-  bellBadgeText: {
-    color: "#ffffff",
-    fontSize: 9,
-    fontWeight: "700",
-  },
   scroll: {
     flex: 1,
   },
@@ -261,6 +307,27 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
     marginBottom: 14,
+  },
+  loadingState: {
+    alignItems: "center",
+    paddingVertical: 20,
+    gap: 8,
+  },
+  loadingText: {
+    color: "#78716c",
+    fontSize: 13,
+    textAlign: "center",
+  },
+  retryButton: {
+    backgroundColor: "#c2410c",
+    borderRadius: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  retryText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "700",
   },
   orderRow: {
     flexDirection: "row",

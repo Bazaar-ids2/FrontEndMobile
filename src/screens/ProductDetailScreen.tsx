@@ -4,6 +4,7 @@ import {
   Text,
   Image,
   Modal,
+  Alert,
   ActivityIndicator,
   TouchableOpacity,
   StyleSheet,
@@ -15,6 +16,7 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
+import { useCart } from "@context/CartContext";
 import { getProductById } from "@services/products";
 import type { ProductDetailItem } from "@/types";
 
@@ -22,6 +24,7 @@ export const ProductDetailScreen = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isAuthenticated } = useAuth();
+  const { addItem } = useCart();
   const { width: screenWidth } = useWindowDimensions();
   const [product, setProduct] = useState<ProductDetailItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -30,6 +33,7 @@ export const ProductDetailScreen = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
 
   const loadProduct = useCallback(async () => {
     if (!id) {
@@ -76,12 +80,32 @@ export const ProductDetailScreen = () => {
     if (product && quantity < product.stock) setQuantity(quantity + 1);
   };
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!isAuthenticated) {
       router.push("/login");
       return;
     }
-    // TODO: agregar al carrito via API/context
+    if (!product) return;
+
+    setIsAddingToCart(true);
+    try {
+      await addItem(Number(product.id), quantity);
+      Alert.alert(
+        "Agregado al carrito",
+        `${product.name} (x${quantity}) se agregó al carrito`,
+        [
+          { text: "Seguir comprando", style: "cancel" },
+          { text: "Ir al carrito", onPress: () => router.push("/(tabs)/cart") },
+        ]
+      );
+    } catch (err) {
+      Alert.alert(
+        "Error",
+        err instanceof Error ? err.message : "No se pudo agregar al carrito"
+      );
+    } finally {
+      setIsAddingToCart(false);
+    }
   };
 
   const handleToggleFavorite = () => {
@@ -287,15 +311,19 @@ export const ProductDetailScreen = () => {
             <TouchableOpacity
               style={[
                 styles.addToCartButton,
-                isOutOfStock ? styles.addToCartButtonDisabled : undefined,
+                (isOutOfStock || isAddingToCart) ? styles.addToCartButtonDisabled : undefined,
               ]}
               activeOpacity={0.8}
               onPress={handleAddToCart}
-              disabled={Boolean(isOutOfStock)}
+              disabled={Boolean(isOutOfStock) || isAddingToCart}
             >
-              <Text style={styles.addToCartText}>
-                {isOutOfStock ? "Sin stock" : "Agregar al carrito"}
-              </Text>
+              {isAddingToCart ? (
+                <ActivityIndicator size="small" color="#ffffff" />
+              ) : (
+                <Text style={styles.addToCartText}>
+                  {isOutOfStock ? "Sin stock" : "Agregar al carrito"}
+                </Text>
+              )}
             </TouchableOpacity>
           </View>
         </SafeAreaView>

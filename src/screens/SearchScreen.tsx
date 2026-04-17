@@ -21,6 +21,7 @@ import {
   getProductsByCategory,
 } from "@services/products";
 import type { CategoryApi, ProductCardItem } from "@/types";
+import { AnimatedPressable } from "@components/AnimatedPressable";
 
 const getInitials = (fullName?: string) => {
   if (!fullName) return "US";
@@ -256,7 +257,7 @@ export const SearchScreen = () => {
               showsVerticalScrollIndicator={false}
               scrollEnabled={false}
               renderItem={({ item }) => (
-                <TouchableOpacity style={styles.productCard} activeOpacity={0.7} onPress={() => router.push(`/product/${item.id}`)}>
+                <AnimatedPressable style={styles.productCard} onPress={() => router.push(`/product/${item.id}`)}>
                   {item.image ? (
                     <Image source={{ uri: item.image }} style={styles.productImage} />
                   ) : (
@@ -275,7 +276,7 @@ export const SearchScreen = () => {
                       {item.seller}
                     </Text>
                   </View>
-                </TouchableOpacity>
+                </AnimatedPressable>
               )}
             />
 
@@ -398,11 +399,11 @@ const styles = StyleSheet.create({
   },
   filterChip: {
     backgroundColor: "#c2410c",
-    borderRadius: 10,
-    paddingHorizontal: 14,
+    borderRadius: 16,
+    paddingHorizontal: 16,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: "rgba(255,255,255,0.2)",
   },
   filterChipActive: {
     backgroundColor: "#F59E0B",
@@ -431,11 +432,16 @@ const styles = StyleSheet.create({
   },
   productCard: {
     backgroundColor: "#ffffff",
-    borderRadius: 10,
+    borderRadius: 12,
     flex: 1,
     borderWidth: 1,
     borderColor: "#e7e5e4",
     overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 3,
   },
   productImagePlaceholder: {
     height: 120,
