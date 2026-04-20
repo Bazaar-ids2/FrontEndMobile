@@ -3,6 +3,7 @@ export const API_BASE_URL = "https://gateway-yuvr.onrender.com/api";
 export const API_TIMEOUT_MS = 30000;
 
 export const API_ENDPOINTS = {
+	users: "/users",
 	products: "/products",
 	productById: (id: string | number) => `/products/${id}`,
 	recentProducts: "/products/recent",

@@ -4,6 +4,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  ActivityIndicator,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
@@ -15,6 +16,8 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInUp, FadeIn } from "react-native-reanimated";
 import { AnimatedPressable } from "@components/AnimatedPressable";
+import { ApiRequestError } from "@services/api";
+import { createUser } from "@services/users";
 
 type PasswordStrength = "none" | "low" | "medium" | "high";
 
@@ -54,6 +57,7 @@ export const RegisterScreen = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const strength = getStrength(password);
   const checks = getPasswordChecks(password);
@@ -72,13 +76,34 @@ export const RegisterScreen = () => {
     email: submitted && (!isEmailValid || email.trim().length === 0),
   };
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     setSubmitted(true);
     setRegisterError(null);
     if (!isFormValid) return;
-    // TODO: llamar API de registro
-    // Si la API devuelve 409 (email ya existe):
-    // setRegisterError("Ya existe una cuenta con este correo electrónico");
+
+    try {
+      setIsSubmitting(true);
+      await createUser({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      router.replace("/login");
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 409) {
+        setRegisterError("Ya existe una cuenta con este correo electrónico");
+        return;
+      }
+
+      setRegisterError(
+        error instanceof Error
+          ? error.message
+          : "No se pudo crear la cuenta. Intentalo de nuevo."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -216,11 +241,18 @@ export const RegisterScreen = () => {
           )}
 
           <AnimatedPressable
-            style={[styles.submitButton, !isFormValid && styles.submitButtonDisabled]}
+            style={[
+              styles.submitButton,
+              (!isFormValid || isSubmitting) && styles.submitButtonDisabled,
+            ]}
             onPress={handleRegister}
-            disabled={!isFormValid}
+            disabled={!isFormValid || isSubmitting}
           >
-            <Text style={styles.submitButtonText}>Continuar</Text>
+            {isSubmitting ? (
+              <ActivityIndicator color="#ffffff" />
+            ) : (
+              <Text style={styles.submitButtonText}>Continuar</Text>
+            )}
           </AnimatedPressable>
         </Animated.View>
 
