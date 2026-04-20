@@ -74,7 +74,7 @@ export const getProducts = async (page = 0, size = 50) => {
   return unwrapData(response.data).map(mapProductToCardItem);
 };
 
-export const getRecentProducts = async (page = 0, size = 10) => {
+export const getRecentProducts = async (page: number, size = 10) => {
   try {
     const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.recentProducts, {
       params: { page, size }

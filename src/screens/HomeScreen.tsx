@@ -7,8 +7,8 @@ import {
   StyleSheet,
   ScrollView,
 } from "react-native";
-import { useEffect, useState } from "react";
-import { useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -38,13 +38,22 @@ export const HomeScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadHomeData = async () => {
+  const loadRecentProductsWithRetry = useCallback(async () => {
+    try {
+      return await getRecentProducts(0);
+    } catch {
+      // Retry once for transient gateway/network failures.
+      return getRecentProducts(0);
+    }
+  }, []);
+
+  const loadHomeData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
 
     const [categoriesResult, productsResult] = await Promise.allSettled([
       getCategories(),
-      getRecentProducts(),
+      loadRecentProductsWithRetry(),
     ]);
 
     if (categoriesResult.status === "fulfilled") {
@@ -65,11 +74,13 @@ export const HomeScreen = () => {
     }
 
     setIsLoading(false);
-  };
+  }, [loadRecentProductsWithRetry]);
 
-  useEffect(() => {
-    loadHomeData();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      void loadHomeData();
+    }, [loadHomeData])
+  );
 
   return (
     <View style={styles.container}>
