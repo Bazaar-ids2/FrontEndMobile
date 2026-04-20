@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  RefreshControl,
 } from "react-native";
 import { useCallback, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -36,6 +37,7 @@ export const HomeScreen = () => {
   const [categories, setCategories] = useState<CategoryApi[]>([]);
   const [recentProducts, setRecentProducts] = useState<ProductCardItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadRecentProductsWithRetry = useCallback(async () => {
@@ -47,8 +49,12 @@ export const HomeScreen = () => {
     }
   }, []);
 
-  const loadHomeData = useCallback(async () => {
-    setIsLoading(true);
+  const loadHomeData = useCallback(async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
     setError(null);
 
     const [categoriesResult, productsResult] = await Promise.allSettled([
@@ -74,7 +80,12 @@ export const HomeScreen = () => {
     }
 
     setIsLoading(false);
+    setRefreshing(false);
   }, [loadRecentProductsWithRetry]);
+
+  const onRefresh = useCallback(() => {
+    void loadHomeData(true);
+  }, [loadHomeData]);
 
   useFocusEffect(
     useCallback(() => {
@@ -140,6 +151,14 @@ export const HomeScreen = () => {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#c2410c"]} // Android
+            tintColor="#c2410c"   // iOS
+          />
+        }
       >
         {/* Categories */}
         <View style={styles.categoriesSection}>
