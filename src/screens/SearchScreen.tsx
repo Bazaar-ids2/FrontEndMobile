@@ -9,6 +9,7 @@ import {
   StyleSheet,
   ScrollView,
   FlatList,
+  RefreshControl,
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -46,6 +47,7 @@ export const SearchScreen = () => {
   const [categories, setCategories] = useState<CategoryApi[]>([]);
   const [products, setProducts] = useState<ProductCardItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { category } = useLocalSearchParams<{ category?: string }>();
   const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
@@ -78,9 +80,14 @@ export const SearchScreen = () => {
     categoryFilter: string[],
     minPrice: number | undefined,
     maxPrice: number | undefined,
-    page: number
+    page: number,
+    isRefresh = false
   ) => {
-    setIsLoading(true);
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
     setError(null);
 
     try {
@@ -102,8 +109,22 @@ export const SearchScreen = () => {
       setProducts([]);
     } finally {
       setIsLoading(false);
+      setRefreshing(false);
     }
   };
+
+  const onRefresh = useCallback(async () => {
+    await Promise.all([
+      loadCategories(),
+      loadProducts(
+        selectedCategories,
+        parsePriceValue(lowPrice),
+        parsePriceValue(highPrice),
+        currentPage,
+        true
+      ),
+    ]);
+  }, [loadCategories, selectedCategories, lowPrice, highPrice, currentPage]);
 
   useEffect(() => {
     if (typeof category === "string") {
@@ -350,14 +371,7 @@ export const SearchScreen = () => {
             <Text style={styles.emptyText}>{error}</Text>
             <TouchableOpacity
               style={styles.retryButton}
-              onPress={() =>
-                loadProducts(
-                  selectedCategories,
-                  parsePriceValue(lowPrice),
-                  parsePriceValue(highPrice),
-                  currentPage
-                )
-              }
+              onPress={onRefresh}
             >
               <Text style={styles.retryButtonText}>Reintentar</Text>
             </TouchableOpacity>
@@ -378,6 +392,14 @@ export const SearchScreen = () => {
               showsVerticalScrollIndicator={false}
               style={styles.productsFlatList}
               scrollEnabled
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  colors={["#c2410c"]}
+                  tintColor="#c2410c"
+                />
+              }
               ListFooterComponent={
                 <View style={styles.paginationControls}>
                   <TouchableOpacity
