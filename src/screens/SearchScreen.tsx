@@ -38,6 +38,7 @@ const getInitials = (fullName?: string) => {
 export const SearchScreen = () => {
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
+  const PRODUCTS_PAGE_SIZE = 50;
   const [query, setQuery] = useState("");
   const [lowPrice, setLowPrice] = useState("");
   const [highPrice, setHighPrice] = useState("");
@@ -73,7 +74,12 @@ export const SearchScreen = () => {
     return Number.isFinite(parsedValue) ? parsedValue : undefined;
   };
 
-  const loadProducts = async (categoryFilter: string[], minPrice?: number, maxPrice?: number) => {
+  const loadProducts = async (
+    categoryFilter: string[],
+    minPrice: number | undefined,
+    maxPrice: number | undefined,
+    page: number
+  ) => {
     setIsLoading(true);
     setError(null);
 
@@ -86,8 +92,9 @@ export const SearchScreen = () => {
               categoryIds: hasCategoryFilter ? categoryFilter : undefined,
               low: minPrice,
               high: maxPrice,
+              page,
             })
-          : await getProducts();
+          : await getProducts(page, PRODUCTS_PAGE_SIZE);
 
       setProducts(productsResponse);
     } catch (err) {
@@ -109,8 +116,13 @@ export const SearchScreen = () => {
   }, []);
 
   useEffect(() => {
-    loadProducts(selectedCategories, parsePriceValue(lowPrice), parsePriceValue(highPrice));
-  }, [selectedCategories, lowPrice, highPrice]);
+    loadProducts(
+      selectedCategories,
+      parsePriceValue(lowPrice),
+      parsePriceValue(highPrice),
+      currentPage
+    );
+  }, [selectedCategories, lowPrice, highPrice, currentPage]);
 
   const filteredProducts = products.filter((p) => {
     const matchesQuery =
@@ -118,26 +130,12 @@ export const SearchScreen = () => {
     return matchesQuery;
   });
 
-  const PRODUCTS_PER_PAGE = 6;
-  const totalPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);
-  const safeCurrentPage = totalPages === 0 ? 0 : Math.min(currentPage, totalPages - 1);
-  const startIndex = safeCurrentPage * PRODUCTS_PER_PAGE;
-  const paginatedProducts = filteredProducts.slice(
-    startIndex,
-    startIndex + PRODUCTS_PER_PAGE
-  );
-  const canGoPrev = safeCurrentPage > 0;
-  const canGoNext = safeCurrentPage < totalPages - 1;
+  const canGoPrev = currentPage > 0;
+  const canGoNext = products.length === PRODUCTS_PAGE_SIZE;
 
   useEffect(() => {
     setCurrentPage(0);
   }, [query, selectedCategories, lowPrice, highPrice]);
-
-  useEffect(() => {
-    if (currentPage !== safeCurrentPage) {
-      setCurrentPage(safeCurrentPage);
-    }
-  }, [currentPage, safeCurrentPage]);
 
   const toggleCategory = (categoryId: string) => {
     setSelectedCategories((currentCategories) =>
@@ -350,7 +348,14 @@ export const SearchScreen = () => {
             <Text style={styles.emptyText}>{error}</Text>
             <TouchableOpacity
               style={styles.retryButton}
-              onPress={() => loadProducts(selectedCategories)}
+              onPress={() =>
+                loadProducts(
+                  selectedCategories,
+                  parsePriceValue(lowPrice),
+                  parsePriceValue(highPrice),
+                  currentPage
+                )
+              }
             >
               <Text style={styles.retryButtonText}>Reintentar</Text>
             </TouchableOpacity>
@@ -363,13 +368,43 @@ export const SearchScreen = () => {
         ) : (
           <>
             <FlatList
-              data={paginatedProducts}
+              data={filteredProducts}
               keyExtractor={(item) => item.id}
               numColumns={2}
               columnWrapperStyle={styles.productsRow}
               contentContainerStyle={styles.productsList}
               showsVerticalScrollIndicator={false}
-              scrollEnabled={false}
+              style={styles.productsFlatList}
+              scrollEnabled
+              ListFooterComponent={
+                <View style={styles.paginationControls}>
+                  <TouchableOpacity
+                    style={[styles.pageArrow, !canGoPrev && styles.pageArrowDisabled]}
+                    onPress={() => canGoPrev && setCurrentPage((prev) => prev - 1)}
+                    disabled={!canGoPrev}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name="chevron-back"
+                      size={24}
+                      color={canGoPrev ? "#7C2D12" : "#a8a29e"}
+                    />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.pageArrow, !canGoNext && styles.pageArrowDisabled]}
+                    onPress={() => canGoNext && setCurrentPage((prev) => prev + 1)}
+                    disabled={!canGoNext}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name="chevron-forward"
+                      size={24}
+                      color={canGoNext ? "#7C2D12" : "#a8a29e"}
+                    />
+                  </TouchableOpacity>
+                </View>
+              }
               renderItem={({ item }) => (
                 <AnimatedPressable style={styles.productCard} onPress={() => router.push(`/product/${item.id}`)}>
                   {item.image ? (
@@ -393,34 +428,6 @@ export const SearchScreen = () => {
                 </AnimatedPressable>
               )}
             />
-
-            <View style={styles.paginationControls}>
-              <TouchableOpacity
-                style={[styles.pageArrow, !canGoPrev && styles.pageArrowDisabled]}
-                onPress={() => canGoPrev && setCurrentPage((prev) => prev - 1)}
-                disabled={!canGoPrev}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name="chevron-back"
-                  size={20}
-                  color={canGoPrev ? "#7C2D12" : "#a8a29e"}
-                />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.pageArrow, !canGoNext && styles.pageArrowDisabled]}
-                onPress={() => canGoNext && setCurrentPage((prev) => prev + 1)}
-                disabled={!canGoNext}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name="chevron-forward"
-                  size={20}
-                  color={canGoNext ? "#7C2D12" : "#a8a29e"}
-                />
-              </TouchableOpacity>
-            </View>
           </>
         )}
       </View>
@@ -623,8 +630,11 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 10,
   },
+  productsFlatList: {
+    flex: 1,
+  },
   productsList: {
-    paddingBottom: 20,
+    paddingBottom: 12,
   },
   productsRow: {
     gap: 12,
@@ -697,19 +707,18 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   paginationControls: {
-    marginTop: "auto",
+    marginTop: 12,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 18,
-    paddingTop: 3,
-    paddingBottom: 2,
-    transform: [{ translateY: 8 }],
+    gap: 30,
+    paddingTop: 4,
+    paddingBottom: 6,
   },
   pageArrow: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: "#fed7aa",
     backgroundColor: "#ffedd5",
