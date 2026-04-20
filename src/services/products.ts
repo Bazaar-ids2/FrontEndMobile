@@ -88,23 +88,54 @@ export const getRecentProducts = async (page = 0, size = 10) => {
   }
 };
 
+type ProductFilterParams = {
+  categoryIds?: Array<string | number> | string | number;
+  low?: number;
+  high?: number;
+  page?: number;
+};
+
+const buildProductsFilterUrl = ({ categoryIds, low, high, page = 0 }: ProductFilterParams) => {
+  const params = new URLSearchParams();
+
+  if (categoryIds !== undefined) {
+    const categoryIdList = Array.isArray(categoryIds) ? categoryIds : [categoryIds];
+    categoryIdList.forEach((categoryId) => {
+      params.append("categoryIds", String(categoryId));
+    });
+  }
+
+  if (low !== undefined) {
+    params.append("low", String(low));
+  }
+
+  if (high !== undefined) {
+    params.append("high", String(high));
+  }
+
+  params.append("page", String(page));
+
+  return `${API_ENDPOINTS.productsFilter}?${params.toString()}`;
+};
+
+export const getFilteredProducts = async ({
+  categoryIds,
+  low,
+  high,
+  page = 0,
+}: ProductFilterParams = {}) => {
+  const response = await apiClient.get<ProductsResponse>(
+    buildProductsFilterUrl({ categoryIds, low, high, page })
+  );
+
+  return unwrapData(response.data).map(mapProductToCardItem);
+};
+
 export const getProductsByCategory = async (
   categoryIds: Array<string | number> | string | number,
   page = 0
 ) => {
-  const categoryIdList = Array.isArray(categoryIds) ? categoryIds : [categoryIds];
-  const params = new URLSearchParams();
-
-  categoryIdList.forEach((categoryId) => {
-    params.append("categoryIds", String(categoryId));
-  });
-  params.append("page", String(page));
-
-  const response = await apiClient.get<ProductsResponse>(
-    `${API_ENDPOINTS.productsFilter}?${params.toString()}`
-  );
-
-  return unwrapData(response.data).map(mapProductToCardItem);
+  return getFilteredProducts({ categoryIds, page });
 };
 
 export const getSellerListings = async (sellerId: number, page = 0, size = 50) => {

@@ -18,7 +18,7 @@ import { useAuth } from "@context/AuthContext";
 import {
   getCategories,
   getProducts,
-  getProductsByCategory,
+  getFilteredProducts,
 } from "@services/products";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import { AnimatedPressable } from "@components/AnimatedPressable";
@@ -39,6 +39,8 @@ export const SearchScreen = () => {
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
   const [query, setQuery] = useState("");
+  const [lowPrice, setLowPrice] = useState("");
+  const [highPrice, setHighPrice] = useState("");
   const [currentPage, setCurrentPage] = useState(0);
   const [categories, setCategories] = useState<CategoryApi[]>([]);
   const [products, setProducts] = useState<ProductCardItem[]>([]);
@@ -59,15 +61,33 @@ export const SearchScreen = () => {
     }
   };
 
-  const loadProducts = async (categoryFilter: string[]) => {
+  const sanitizePriceInput = (value: string) => value.replace(/[^\d]/g, "");
+
+  const parsePriceValue = (value: string) => {
+    const trimmedValue = value.trim();
+    if (!trimmedValue) {
+      return undefined;
+    }
+
+    const parsedValue = Number(trimmedValue);
+    return Number.isFinite(parsedValue) ? parsedValue : undefined;
+  };
+
+  const loadProducts = async (categoryFilter: string[], minPrice?: number, maxPrice?: number) => {
     setIsLoading(true);
     setError(null);
 
     try {
+      const hasCategoryFilter = categoryFilter.length > 0;
+      const hasPriceFilter = minPrice !== undefined || maxPrice !== undefined;
       const productsResponse =
-        categoryFilter.length === 0
-          ? await getProducts()
-          : await getProductsByCategory(categoryFilter);
+        hasCategoryFilter || hasPriceFilter
+          ? await getFilteredProducts({
+              categoryIds: hasCategoryFilter ? categoryFilter : undefined,
+              low: minPrice,
+              high: maxPrice,
+            })
+          : await getProducts();
 
       setProducts(productsResponse);
     } catch (err) {
@@ -89,8 +109,8 @@ export const SearchScreen = () => {
   }, []);
 
   useEffect(() => {
-    loadProducts(selectedCategories);
-  }, [selectedCategories]);
+    loadProducts(selectedCategories, parsePriceValue(lowPrice), parsePriceValue(highPrice));
+  }, [selectedCategories, lowPrice, highPrice]);
 
   const filteredProducts = products.filter((p) => {
     const matchesQuery =
@@ -111,7 +131,7 @@ export const SearchScreen = () => {
 
   useEffect(() => {
     setCurrentPage(0);
-  }, [query, selectedCategories]);
+  }, [query, selectedCategories, lowPrice, highPrice]);
 
   useEffect(() => {
     if (currentPage !== safeCurrentPage) {
@@ -126,6 +146,16 @@ export const SearchScreen = () => {
         : [...currentCategories, categoryId]
     );
   };
+
+  const clearPriceFilter = (setValue: (value: string) => void) => {
+    setValue("");
+  };
+
+  const lowPriceValue = lowPrice.trim();
+  const highPriceValue = highPrice.trim();
+  const hasLowPrice = lowPriceValue.length > 0;
+  const hasHighPrice = highPriceValue.length > 0;
+  const visibleProductsCount = filteredProducts.length;
 
   return (
     <View style={styles.container}>
@@ -230,6 +260,82 @@ export const SearchScreen = () => {
             </TouchableOpacity>
           ))}
         </ScrollView>
+      </View>
+
+      <View style={styles.priceFiltersContainer}>
+        <View style={styles.priceFiltersRow}>
+          <View style={styles.priceInputsGroup}>
+            <View
+              style={[
+                styles.priceInputShell,
+                hasLowPrice && styles.priceInputShellActive,
+              ]}
+            >
+              {hasLowPrice ? (
+                <Text style={[styles.priceCurrencyPrefix, styles.priceInputActive]}>$</Text>
+              ) : null}
+              <TextInput
+                style={[styles.priceInput, hasLowPrice && styles.priceInputActive]}
+                placeholder="Precio min."
+                placeholderTextColor="#d6d3d1"
+                value={lowPrice}
+                onChangeText={(value) => setLowPrice(sanitizePriceInput(value))}
+                keyboardType="numeric"
+                returnKeyType="done"
+                selectionColor="#C2410C"
+              />
+              {hasLowPrice ? (
+                <TouchableOpacity
+                  style={styles.priceClearButton}
+                  onPress={() => clearPriceFilter(setLowPrice)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="close" size={14} color="#C2410C" />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+
+            <Text style={styles.priceSeparator}>-</Text>
+
+            <View
+              style={[
+                styles.priceInputShell,
+                hasHighPrice && styles.priceInputShellActive,
+              ]}
+            >
+              {hasHighPrice ? (
+                <Text style={[styles.priceCurrencyPrefix, styles.priceInputActive]}>$</Text>
+              ) : null}
+              <TextInput
+                style={[styles.priceInput, hasHighPrice && styles.priceInputActive]}
+                placeholder="Precio max."
+                placeholderTextColor="#d6d3d1"
+                value={highPrice}
+                onChangeText={(value) => setHighPrice(sanitizePriceInput(value))}
+                keyboardType="numeric"
+                returnKeyType="done"
+                selectionColor="#C2410C"
+              />
+              {hasHighPrice ? (
+                <TouchableOpacity
+                  style={styles.priceClearButton}
+                  onPress={() => clearPriceFilter(setHighPrice)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="close" size={14} color="#C2410C" />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          </View>
+
+          <View style={styles.priceMetaRow}>
+            <Text style={styles.resultsCounter}>{visibleProductsCount} resultados</Text>
+            <TouchableOpacity style={styles.sortButton} activeOpacity={0.8}>
+              <Text style={styles.sortButtonText}>Ordenar</Text>
+              <Ionicons name="chevron-down" size={14} color="#C2410C" />
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
 
       {/* Results */}
@@ -424,6 +530,92 @@ const styles = StyleSheet.create({
   },
   filterChipTextActive: {
     color: "#7C2D12",
+  },
+  priceFiltersContainer: {
+    backgroundColor: "#fef3c7",
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 10,
+  },
+  priceFiltersRow: {
+    flexDirection: "column",
+    alignItems: "stretch",
+    justifyContent: "flex-start",
+    gap: 12,
+  },
+  priceInputsGroup: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minWidth: 0,
+  },
+  priceInputShell: {
+    flex: 1,
+    height: 46,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    backgroundColor: "#ffffff",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: 16,
+    paddingRight: 10,
+    minWidth: 0,
+  },
+  priceInputShellActive: {
+    borderColor: "#C2410C",
+  },
+  priceInput: {
+    flex: 1,
+    color: "#78716c",
+    fontSize: 10,
+    fontWeight: "500",
+    minWidth: 0,
+  },
+  priceInputActive: {
+    color: "#C2410C",
+  },
+  priceCurrencyPrefix: {
+    fontSize: 10,
+    fontWeight: "600",
+    marginRight: 4,
+  },
+  priceClearButton: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 6,
+  },
+  priceSeparator: {
+    color: "#7c2d12",
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  priceMetaRow: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  resultsCounter: {
+    color: "#78716c",
+    fontSize: 14,
+    fontWeight: "500",
+    flexShrink: 0,
+  },
+  sortButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    flexShrink: 0,
+  },
+  sortButtonText: {
+    color: "#C2410C",
+    fontSize: 15,
+    fontWeight: "500",
   },
   resultsContainer: {
     flex: 1,
