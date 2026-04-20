@@ -88,10 +88,20 @@ export const getRecentProducts = async (page = 0, size = 10) => {
   }
 };
 
-export const getProductsByCategory = async (categoryId: string | number, page = 0, size = 50) => {
+export const getProductsByCategory = async (
+  categoryIds: Array<string | number> | string | number,
+  page = 0
+) => {
+  const categoryIdList = Array.isArray(categoryIds) ? categoryIds : [categoryIds];
+  const params = new URLSearchParams();
+
+  categoryIdList.forEach((categoryId) => {
+    params.append("categoryIds", String(categoryId));
+  });
+  params.append("page", String(page));
+
   const response = await apiClient.get<ProductsResponse>(
-    API_ENDPOINTS.productsByCategory(categoryId),
-    { params: { page, size } }
+    `${API_ENDPOINTS.productsFilter}?${params.toString()}`
   );
 
   return unwrapData(response.data).map(mapProductToCardItem);

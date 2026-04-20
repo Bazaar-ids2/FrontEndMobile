@@ -6,8 +6,7 @@ export const API_ENDPOINTS = {
 	products: "/products",
 	productById: (id: string | number) => `/products/${id}`,
 	recentProducts: "/products/recent",
-	productsByCategory: (categoryId: string | number) =>
-		`/products/category/${categoryId}`,
+	productsFilter: "/products/filter",
 	categories: "/category",
 	productImage: (filename: string) => `/products/images/${filename}`,
 	cart: (userId: number) => `/carts/${userId}`,

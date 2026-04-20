@@ -45,8 +45,8 @@ export const SearchScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { category } = useLocalSearchParams<{ category?: string }>();
-  const [selectedCategory, setSelectedCategory] = useState(() =>
-    typeof category === "string" ? category : "all"
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
+    typeof category === "string" ? [category] : []
   );
 
   const loadCategories = async () => {
@@ -59,13 +59,13 @@ export const SearchScreen = () => {
     }
   };
 
-  const loadProducts = async (categoryFilter: string) => {
+  const loadProducts = async (categoryFilter: string[]) => {
     setIsLoading(true);
     setError(null);
 
     try {
       const productsResponse =
-        categoryFilter === "all"
+        categoryFilter.length === 0
           ? await getProducts()
           : await getProductsByCategory(categoryFilter);
 
@@ -80,7 +80,7 @@ export const SearchScreen = () => {
 
   useEffect(() => {
     if (typeof category === "string") {
-      setSelectedCategory(category);
+      setSelectedCategories([category]);
     }
   }, [category]);
 
@@ -89,8 +89,8 @@ export const SearchScreen = () => {
   }, []);
 
   useEffect(() => {
-    loadProducts(selectedCategory);
-  }, [selectedCategory]);
+    loadProducts(selectedCategories);
+  }, [selectedCategories]);
 
   const filteredProducts = products.filter((p) => {
     const matchesQuery =
@@ -111,13 +111,21 @@ export const SearchScreen = () => {
 
   useEffect(() => {
     setCurrentPage(0);
-  }, [query, selectedCategory]);
+  }, [query, selectedCategories]);
 
   useEffect(() => {
     if (currentPage !== safeCurrentPage) {
       setCurrentPage(safeCurrentPage);
     }
   }, [currentPage, safeCurrentPage]);
+
+  const toggleCategory = (categoryId: string) => {
+    setSelectedCategories((currentCategories) =>
+      currentCategories.includes(categoryId)
+        ? currentCategories.filter((id) => id !== categoryId)
+        : [...currentCategories, categoryId]
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -189,14 +197,14 @@ export const SearchScreen = () => {
           <TouchableOpacity
             style={[
               styles.filterChip,
-              selectedCategory === "all" && styles.filterChipActive,
+              selectedCategories.length === 0 && styles.filterChipActive,
             ]}
-            onPress={() => setSelectedCategory("all")}
+            onPress={() => setSelectedCategories([])}
           >
             <Text
               style={[
                 styles.filterChipText,
-                selectedCategory === "all" && styles.filterChipTextActive,
+                selectedCategories.length === 0 && styles.filterChipTextActive,
               ]}
             >
               Todos
@@ -207,14 +215,14 @@ export const SearchScreen = () => {
               key={String(cat.id)}
               style={[
                 styles.filterChip,
-                selectedCategory === String(cat.id) && styles.filterChipActive,
+                selectedCategories.includes(String(cat.id)) && styles.filterChipActive,
               ]}
-              onPress={() => setSelectedCategory(String(cat.id))}
+              onPress={() => toggleCategory(String(cat.id))}
             >
               <Text
                 style={[
                   styles.filterChipText,
-                  selectedCategory === String(cat.id) && styles.filterChipTextActive,
+                  selectedCategories.includes(String(cat.id)) && styles.filterChipTextActive,
                 ]}
               >
                 {cat.title}
@@ -236,7 +244,7 @@ export const SearchScreen = () => {
             <Text style={styles.emptyText}>{error}</Text>
             <TouchableOpacity
               style={styles.retryButton}
-              onPress={() => loadProducts(selectedCategory)}
+              onPress={() => loadProducts(selectedCategories)}
             >
               <Text style={styles.retryButtonText}>Reintentar</Text>
             </TouchableOpacity>
