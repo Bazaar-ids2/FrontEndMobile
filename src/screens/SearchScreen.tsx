@@ -20,6 +20,7 @@ import {
   getCategories,
   getProducts,
   getFilteredProducts,
+  searchProducts,
 } from "@services/products";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import { AnimatedPressable } from "@components/AnimatedPressable";
@@ -41,6 +42,7 @@ export const SearchScreen = () => {
   const { isAuthenticated, user } = useAuth();
   const PRODUCTS_PAGE_SIZE = 50;
   const [query, setQuery] = useState("");
+  const [lastSubmittedQuery, setLastSubmittedQuery] = useState("");
   const [lowPrice, setLowPrice] = useState("");
   const [highPrice, setHighPrice] = useState("");
   const [currentPage, setCurrentPage] = useState(0);
@@ -81,6 +83,7 @@ export const SearchScreen = () => {
     minPrice: number | undefined,
     maxPrice: number | undefined,
     page: number,
+    searchQuery: string = "",
     isRefresh = false
   ) => {
     if (isRefresh) {
@@ -93,24 +96,45 @@ export const SearchScreen = () => {
     try {
       const hasCategoryFilter = categoryFilter.length > 0;
       const hasPriceFilter = minPrice !== undefined || maxPrice !== undefined;
-      const productsResponse =
-        hasCategoryFilter || hasPriceFilter
-          ? await getFilteredProducts({
-              categoryIds: hasCategoryFilter ? categoryFilter : undefined,
-              low: minPrice,
-              high: maxPrice,
-              page,
-            })
-          : await getProducts(page, PRODUCTS_PAGE_SIZE);
+      const hasSearchQuery = searchQuery.trim().length > 0;
+
+      let productsResponse: ProductCardItem[];
+
+      if (hasSearchQuery) {
+        productsResponse = await searchProducts(searchQuery, page);
+      } else if (hasCategoryFilter || hasPriceFilter) {
+        productsResponse = await getFilteredProducts({
+          categoryIds: hasCategoryFilter ? categoryFilter : undefined,
+          low: minPrice,
+          high: maxPrice,
+          page,
+        });
+      } else {
+        productsResponse = await getProducts(page, PRODUCTS_PAGE_SIZE);
+      }
 
       setProducts(productsResponse);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudieron cargar productos");
+      setError(
+        err instanceof Error ? err.message : "No se pudieron cargar productos"
+      );
       setProducts([]);
     } finally {
       setIsLoading(false);
       setRefreshing(false);
     }
+  };
+
+  const handleSearch = () => {
+    setLastSubmittedQuery(query);
+    setCurrentPage(0);
+    loadProducts(
+      selectedCategories,
+      parsePriceValue(lowPrice),
+      parsePriceValue(highPrice),
+      0,
+      query
+    );
   };
 
   const onRefresh = useCallback(async () => {
@@ -121,10 +145,11 @@ export const SearchScreen = () => {
         parsePriceValue(lowPrice),
         parsePriceValue(highPrice),
         currentPage,
+        lastSubmittedQuery,
         true
       ),
     ]);
-  }, [loadCategories, selectedCategories, lowPrice, highPrice, currentPage]);
+  }, [loadCategories, selectedCategories, lowPrice, highPrice, currentPage, lastSubmittedQuery]);
 
   useEffect(() => {
     if (typeof category === "string") {
@@ -143,22 +168,24 @@ export const SearchScreen = () => {
       selectedCategories,
       parsePriceValue(lowPrice),
       parsePriceValue(highPrice),
-      currentPage
+      currentPage,
+      lastSubmittedQuery
     );
-  }, [selectedCategories, lowPrice, highPrice, currentPage]);
-
-  const filteredProducts = products.filter((p) => {
-    const matchesQuery =
-      !query || p.name.toLowerCase().includes(query.toLowerCase());
-    return matchesQuery;
-  });
+  }, [selectedCategories, lowPrice, highPrice, currentPage, lastSubmittedQuery]);
 
   const canGoPrev = currentPage > 0;
   const canGoNext = products.length === PRODUCTS_PAGE_SIZE;
 
   useEffect(() => {
+    if (query.trim() === "") {
+      setLastSubmittedQuery("");
+      setCurrentPage(0);
+    }
+  }, [query]);
+
+  useEffect(() => {
     setCurrentPage(0);
-  }, [query, selectedCategories, lowPrice, highPrice]);
+  }, [selectedCategories, lowPrice, highPrice]);
 
   const toggleCategory = (categoryId: string) => {
     setSelectedCategories((currentCategories) =>
@@ -176,7 +203,7 @@ export const SearchScreen = () => {
   const highPriceValue = highPrice.trim();
   const hasLowPrice = lowPriceValue.length > 0;
   const hasHighPrice = highPriceValue.length > 0;
-  const visibleProductsCount = filteredProducts.length;
+  const visibleProductsCount = products.length;
 
   return (
     <View style={styles.container}>
@@ -213,10 +240,11 @@ export const SearchScreen = () => {
                 placeholderTextColor="#78716c"
                 value={query}
                 onChangeText={setQuery}
+                onSubmitEditing={handleSearch}
                 returnKeyType="search"
               />
               {query.length > 0 && (
-                <TouchableOpacity onPress={() => setQuery("")}>
+                <TouchableOpacity onPress={() => { setQuery(""); setLastSubmittedQuery(""); setCurrentPage(0); }}>
                   <Ionicons name="close-circle" size={16} color="#78716c" />
                 </TouchableOpacity>
               )}
@@ -376,7 +404,7 @@ export const SearchScreen = () => {
               <Text style={styles.retryButtonText}>Reintentar</Text>
             </TouchableOpacity>
           </View>
-        ) : filteredProducts.length === 0 ? (
+        ) : products.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="search-outline" size={48} color="#d6d3d1" />
             <Text style={styles.emptyText}>No se encontraron productos</Text>
@@ -384,7 +412,7 @@ export const SearchScreen = () => {
         ) : (
           <>
             <FlatList
-              data={filteredProducts}
+              data={products}
               keyExtractor={(item) => item.id}
               numColumns={2}
               columnWrapperStyle={styles.productsRow}

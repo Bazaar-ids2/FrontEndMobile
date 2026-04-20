@@ -138,6 +138,34 @@ export const getProductsByCategory = async (
   return getFilteredProducts({ categoryIds, page });
 };
 
+export const searchProducts = async (query: string, page = 0) => {
+  const [titleResponse, descriptionResponse] = await Promise.all([
+    apiClient.get<ProductsResponse>(API_ENDPOINTS.productsSearchByTitle(query), {
+      params: { page },
+    }),
+    apiClient.get<ProductsResponse>(
+      API_ENDPOINTS.productsSearchByDescription(query),
+      {
+        params: { page },
+      }
+    ),
+  ]);
+
+  const titleProducts = unwrapData(titleResponse.data).map(mapProductToCardItem);
+  const descriptionProducts = unwrapData(descriptionResponse.data).map(
+    mapProductToCardItem
+  );
+
+  // Merge and remove duplicates by ID
+  const allProducts = [...titleProducts, ...descriptionProducts];
+  const uniqueProductsMap = new Map<string, ProductCardItem>();
+  allProducts.forEach((product) => {
+    uniqueProductsMap.set(product.id, product);
+  });
+
+  return Array.from(uniqueProductsMap.values());
+};
+
 export const getSellerListings = async (sellerId: number, page = 0, size = 50) => {
   try {
     const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.products, {
