@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
   ScrollView,
   FlatList,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -52,7 +52,7 @@ export const SearchScreen = () => {
     typeof category === "string" ? [category] : []
   );
 
-  const loadCategories = async () => {
+  const loadCategories = useCallback(async () => {
     try {
       const categoriesResponse = await getCategories();
       setCategories(categoriesResponse);
@@ -60,7 +60,7 @@ export const SearchScreen = () => {
       // If categories fail, product list can still work.
       setCategories([]);
     }
-  };
+  }, []);
 
   const sanitizePriceInput = (value: string) => value.replace(/[^\d]/g, "");
 
@@ -111,9 +111,11 @@ export const SearchScreen = () => {
     }
   }, [category]);
 
-  useEffect(() => {
-    loadCategories();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      void loadCategories();
+    }, [loadCategories])
+  );
 
   useEffect(() => {
     loadProducts(
