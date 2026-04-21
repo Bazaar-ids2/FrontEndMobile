@@ -55,6 +55,12 @@ export const SearchScreen = () => {
   const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
     typeof category === "string" ? [category] : []
   );
+  const [sortConfig, setSortConfig] = useState<{
+    type?: "price" | "createdAt";
+    desc?: boolean;
+    label: string;
+  }>({ label: "Ordenar" });
+  const [isSortMenuVisible, setIsSortMenuVisible] = useState(false);
 
   const loadCategories = useCallback(async () => {
     try {
@@ -84,6 +90,8 @@ export const SearchScreen = () => {
     maxPrice: number | undefined,
     page: number,
     searchQuery: string = "",
+    sortType?: "price" | "createdAt",
+    sortDesc?: boolean,
     isRefresh = false
   ) => {
     if (isRefresh) {
@@ -97,17 +105,20 @@ export const SearchScreen = () => {
       const hasCategoryFilter = categoryFilter.length > 0;
       const hasPriceFilter = minPrice !== undefined || maxPrice !== undefined;
       const hasSearchQuery = searchQuery.trim().length > 0;
+      const hasSort = sortType !== undefined;
 
       let productsResponse: ProductCardItem[];
 
       if (hasSearchQuery) {
         productsResponse = await searchProducts(searchQuery, page);
-      } else if (hasCategoryFilter || hasPriceFilter) {
+      } else if (hasCategoryFilter || hasPriceFilter || hasSort) {
         productsResponse = await getFilteredProducts({
           categoryIds: hasCategoryFilter ? categoryFilter : undefined,
           low: minPrice,
           high: maxPrice,
           page,
+          type: sortType,
+          desc: sortDesc,
         });
       } else {
         productsResponse = await getProducts(page, PRODUCTS_PAGE_SIZE);
@@ -133,7 +144,9 @@ export const SearchScreen = () => {
       parsePriceValue(lowPrice),
       parsePriceValue(highPrice),
       0,
-      query
+      query,
+      sortConfig.type,
+      sortConfig.desc
     );
   };
 
@@ -146,10 +159,20 @@ export const SearchScreen = () => {
         parsePriceValue(highPrice),
         currentPage,
         lastSubmittedQuery,
+        sortConfig.type,
+        sortConfig.desc,
         true
       ),
     ]);
-  }, [loadCategories, selectedCategories, lowPrice, highPrice, currentPage, lastSubmittedQuery]);
+  }, [
+    loadCategories,
+    selectedCategories,
+    lowPrice,
+    highPrice,
+    currentPage,
+    lastSubmittedQuery,
+    sortConfig,
+  ]);
 
   useEffect(() => {
     if (typeof category === "string") {
@@ -169,9 +192,19 @@ export const SearchScreen = () => {
       parsePriceValue(lowPrice),
       parsePriceValue(highPrice),
       currentPage,
-      lastSubmittedQuery
+      lastSubmittedQuery,
+      sortConfig.type,
+      sortConfig.desc
     );
-  }, [selectedCategories, lowPrice, highPrice, currentPage, lastSubmittedQuery]);
+  }, [
+    selectedCategories,
+    lowPrice,
+    highPrice,
+    currentPage,
+    lastSubmittedQuery,
+    sortConfig,
+  ]);
+
 
   const canGoPrev = currentPage > 0;
   const canGoNext = products.length === PRODUCTS_PAGE_SIZE;
@@ -199,7 +232,26 @@ export const SearchScreen = () => {
     setValue("");
   };
 
+  const handleSortPress = () => {
+    setIsSortMenuVisible((prev) => !prev);
+  };
+
+  const clearSort = () => {
+    setSortConfig({ label: "Ordenar" });
+    setIsSortMenuVisible(false);
+  };
+
+  const handleSelectSort = (config: {
+    type: "price" | "createdAt";
+    desc: boolean;
+    label: string;
+  }) => {
+    setSortConfig(config);
+    setIsSortMenuVisible(false);
+  };
+
   const lowPriceValue = lowPrice.trim();
+
   const highPriceValue = highPrice.trim();
   const hasLowPrice = lowPriceValue.length > 0;
   const hasHighPrice = highPriceValue.length > 0;
@@ -378,11 +430,88 @@ export const SearchScreen = () => {
           </View>
 
           <View style={styles.priceMetaRow}>
-            <Text style={styles.resultsCounter}>{visibleProductsCount} resultados</Text>
-            <TouchableOpacity style={styles.sortButton} activeOpacity={0.8}>
-              <Text style={styles.sortButtonText}>Ordenar</Text>
-              <Ionicons name="chevron-down" size={14} color="#C2410C" />
-            </TouchableOpacity>
+            <Text style={styles.resultsCounter}>
+              {visibleProductsCount} resultados
+            </Text>
+            <View style={styles.sortWrapper}>
+              <TouchableOpacity
+                style={styles.sortButton}
+                activeOpacity={0.8}
+                onPress={handleSortPress}
+              >
+                <Text style={styles.sortButtonText}>{sortConfig.label}</Text>
+                {sortConfig.type ? (
+                  <TouchableOpacity
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      clearSort();
+                    }}
+                    style={styles.sortClearButton}
+                  >
+                    <Ionicons name="close-circle" size={16} color="#C2410C" />
+                  </TouchableOpacity>
+                ) : (
+                  <Ionicons name="chevron-down" size={14} color="#C2410C" />
+                )}
+              </TouchableOpacity>
+
+              {isSortMenuVisible && (
+                <View style={styles.sortMenu}>
+                  <TouchableOpacity
+                    style={styles.sortMenuItem}
+                    onPress={() =>
+                      handleSelectSort({
+                        type: "price",
+                        desc: true,
+                        label: "Precio mayor",
+                      })
+                    }
+                  >
+                    <Text style={styles.sortMenuItemText}>
+                      Precio mayor a menor
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.sortMenuItem}
+                    onPress={() =>
+                      handleSelectSort({
+                        type: "price",
+                        desc: false,
+                        label: "Precio menor",
+                      })
+                    }
+                  >
+                    <Text style={styles.sortMenuItemText}>
+                      Precio menor a mayor
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.sortMenuItem}
+                    onPress={() =>
+                      handleSelectSort({
+                        type: "createdAt",
+                        desc: true,
+                        label: "Más recientes",
+                      })
+                    }
+                  >
+                    <Text style={styles.sortMenuItemText}>Más recientes</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.sortMenuItem, { borderBottomWidth: 0 }]}
+                    onPress={() =>
+                      handleSelectSort({
+                        type: "createdAt",
+                        desc: false,
+                        label: "Más antiguos",
+                      })
+                    }
+                  >
+                    <Text style={styles.sortMenuItemText}>Más antiguos</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
           </View>
         </View>
       </View>
@@ -665,15 +794,56 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     flexShrink: 0,
   },
+  sortWrapper: {
+    position: "relative",
+    zIndex: 100,
+  },
   sortButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
+    gap: 4,
     flexShrink: 0,
+    backgroundColor: "#ffffff",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#fed7aa",
   },
   sortButtonText: {
     color: "#C2410C",
-    fontSize: 15,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  sortClearButton: {
+    padding: 2,
+  },
+  sortMenu: {
+    position: "absolute",
+    top: "100%",
+    right: 0,
+    marginTop: 4,
+    backgroundColor: "#ffffff",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    width: 180,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
+    overflow: "hidden",
+  },
+  sortMenuItem: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f5f5f4",
+  },
+  sortMenuItemText: {
+    fontSize: 13,
+    color: "#44403c",
     fontWeight: "500",
   },
   resultsContainer: {
