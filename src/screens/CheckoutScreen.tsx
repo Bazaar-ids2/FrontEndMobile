@@ -782,8 +782,8 @@ export const CheckoutScreen = () => {
         {checkoutState === "error" && (
           <View style={styles.errorContainer}>
             <Ionicons name="close-circle-outline" size={162} color="#c2410c" />
-            <Text style={styles.errorText}>Ha ocurrido un error.</Text>
-            <Text style={styles.errorText}>Intentalo de nuevo más tarde.</Text>
+            <Text style={styles.errorText}>Hubo un problema al procesar tu compra.</Text>
+            <Text style={styles.errorText}>Por favor, reintentá en unos momentos.</Text>
             <TouchableOpacity
               style={styles.errorButton}
               activeOpacity={0.8}

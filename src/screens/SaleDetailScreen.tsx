@@ -69,7 +69,7 @@ export const SaleDetailScreen = () => {
       setOrder({ ...data, items: updatedItems });
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "No se pudo cargar la venta"
+        err instanceof Error ? err.message : "Hubo un problema al cargar los detalles de la venta"
       );
     } finally {
       setIsLoading(false);
@@ -96,7 +96,7 @@ export const SaleDetailScreen = () => {
       showAlert({
         type: "error",
         title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo actualizar el estado",
+        message: err instanceof Error ? err.message : "No se pudo actualizar el estado. Por favor, reintenta.",
       });
     } finally {
       setIsUpdating(false);

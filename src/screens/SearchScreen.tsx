@@ -61,6 +61,7 @@ export const SearchScreen = () => {
     label: string;
   }>({ label: "Ordenar" });
   const [isSortMenuVisible, setIsSortMenuVisible] = useState(false);
+  const [isPricePanelVisible, setIsPricePanelVisible] = useState(false);
 
   const loadCategories = useCallback(async () => {
     try {
@@ -228,12 +229,27 @@ export const SearchScreen = () => {
     );
   };
 
+  const orderedCategories = [
+    ...categories.filter((cat) => selectedCategories.includes(String(cat.id))),
+    ...categories.filter((cat) => !selectedCategories.includes(String(cat.id))),
+  ];
+
   const clearPriceFilter = (setValue: (value: string) => void) => {
     setValue("");
   };
 
+  const clearPriceFilters = () => {
+    setLowPrice("");
+    setHighPrice("");
+  };
+
   const handleSortPress = () => {
     setIsSortMenuVisible((prev) => !prev);
+  };
+
+  const handlePricePanelPress = () => {
+    setIsPricePanelVisible((prev) => !prev);
+    setIsSortMenuVisible(false);
   };
 
   const clearSort = () => {
@@ -255,7 +271,11 @@ export const SearchScreen = () => {
   const highPriceValue = highPrice.trim();
   const hasLowPrice = lowPriceValue.length > 0;
   const hasHighPrice = highPriceValue.length > 0;
+  const hasAnyPriceFilter = hasLowPrice || hasHighPrice;
   const visibleProductsCount = products.length;
+  const priceButtonLabel = hasAnyPriceFilter
+    ? `Rango: ${hasLowPrice ? `$${Number(lowPriceValue).toLocaleString("es-AR")}` : "mín"} - ${hasHighPrice ? `$${Number(highPriceValue).toLocaleString("es-AR")}` : "máx"}`
+    : "Rango de precios";
 
   return (
     <View style={styles.container}>
@@ -341,7 +361,7 @@ export const SearchScreen = () => {
               Todos
             </Text>
           </TouchableOpacity>
-          {categories.map((cat) => (
+          {orderedCategories.map((cat) => (
             <TouchableOpacity
               key={String(cat.id)}
               style={[
@@ -365,153 +385,193 @@ export const SearchScreen = () => {
 
       <View style={styles.priceFiltersContainer}>
         <View style={styles.priceFiltersRow}>
-          <View style={styles.priceInputsGroup}>
-            <View
-              style={[
-                styles.priceInputShell,
-                hasLowPrice && styles.priceInputShellActive,
-              ]}
-            >
-              {hasLowPrice ? (
-                <Text style={[styles.priceCurrencyPrefix, styles.priceInputActive]}>$</Text>
-              ) : null}
-              <TextInput
-                style={[styles.priceInput, hasLowPrice && styles.priceInputActive]}
-                placeholder="Precio min."
-                placeholderTextColor="#d6d3d1"
-                value={lowPrice}
-                onChangeText={(value) => setLowPrice(sanitizePriceInput(value))}
-                keyboardType="numeric"
-                returnKeyType="done"
-                selectionColor="#C2410C"
-              />
-              {hasLowPrice ? (
-                <TouchableOpacity
-                  style={styles.priceClearButton}
-                  onPress={() => clearPriceFilter(setLowPrice)}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="close" size={14} color="#C2410C" />
-                </TouchableOpacity>
-              ) : null}
-            </View>
-
-            <Text style={styles.priceSeparator}>-</Text>
-
-            <View
-              style={[
-                styles.priceInputShell,
-                hasHighPrice && styles.priceInputShellActive,
-              ]}
-            >
-              {hasHighPrice ? (
-                <Text style={[styles.priceCurrencyPrefix, styles.priceInputActive]}>$</Text>
-              ) : null}
-              <TextInput
-                style={[styles.priceInput, hasHighPrice && styles.priceInputActive]}
-                placeholder="Precio max."
-                placeholderTextColor="#d6d3d1"
-                value={highPrice}
-                onChangeText={(value) => setHighPrice(sanitizePriceInput(value))}
-                keyboardType="numeric"
-                returnKeyType="done"
-                selectionColor="#C2410C"
-              />
-              {hasHighPrice ? (
-                <TouchableOpacity
-                  style={styles.priceClearButton}
-                  onPress={() => clearPriceFilter(setHighPrice)}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="close" size={14} color="#C2410C" />
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          </View>
-
           <View style={styles.priceMetaRow}>
             <Text style={styles.resultsCounter}>
               {visibleProductsCount} resultados
             </Text>
-            <View style={styles.sortWrapper}>
+            <View style={styles.filterActions}>
               <TouchableOpacity
-                style={styles.sortButton}
+                style={[
+                  styles.auxFilterButton,
+                  hasAnyPriceFilter && styles.auxFilterButtonActive,
+                ]}
                 activeOpacity={0.8}
-                onPress={handleSortPress}
+                onPress={handlePricePanelPress}
               >
-                <Text style={styles.sortButtonText}>{sortConfig.label}</Text>
-                {sortConfig.type ? (
+                <Ionicons
+                  name="funnel-outline"
+                  size={14}
+                  color={hasAnyPriceFilter ? "#ffffff" : "#C2410C"}
+                />
+                <Text
+                  style={[
+                    styles.auxFilterButtonText,
+                    hasAnyPriceFilter && styles.auxFilterButtonTextActive,
+                  ]}
+                >
+                  {priceButtonLabel}
+                </Text>
+                {hasAnyPriceFilter ? (
                   <TouchableOpacity
                     onPress={(e) => {
                       e.stopPropagation();
-                      clearSort();
+                      clearPriceFilters();
                     }}
-                    style={styles.sortClearButton}
+                    style={styles.auxFilterClearButton}
                   >
-                    <Ionicons name="close-circle" size={16} color="#C2410C" />
+                    <Ionicons name="close" size={14} color="#ffffff" />
                   </TouchableOpacity>
-                ) : (
-                  <Ionicons name="chevron-down" size={14} color="#C2410C" />
-                )}
+                ) : null}
               </TouchableOpacity>
 
-              {isSortMenuVisible && (
-                <View style={styles.sortMenu}>
-                  <TouchableOpacity
-                    style={styles.sortMenuItem}
-                    onPress={() =>
-                      handleSelectSort({
-                        type: "price",
-                        desc: true,
-                        label: "Precio mayor",
-                      })
-                    }
-                  >
-                    <Text style={styles.sortMenuItemText}>
-                      Precio mayor a menor
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.sortMenuItem}
-                    onPress={() =>
-                      handleSelectSort({
-                        type: "price",
-                        desc: false,
-                        label: "Precio menor",
-                      })
-                    }
-                  >
-                    <Text style={styles.sortMenuItemText}>
-                      Precio menor a mayor
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.sortMenuItem}
-                    onPress={() =>
-                      handleSelectSort({
-                        type: "createdAt",
-                        desc: true,
-                        label: "Más recientes",
-                      })
-                    }
-                  >
-                    <Text style={styles.sortMenuItemText}>Más recientes</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.sortMenuItem, { borderBottomWidth: 0 }]}
-                    onPress={() =>
-                      handleSelectSort({
-                        type: "createdAt",
-                        desc: false,
-                        label: "Más antiguos",
-                      })
-                    }
-                  >
-                    <Text style={styles.sortMenuItemText}>Más antiguos</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
+              <View style={styles.sortWrapper}>
+                <TouchableOpacity
+                  style={styles.sortButton}
+                  activeOpacity={0.8}
+                  onPress={handleSortPress}
+                >
+                  <Text style={styles.sortButtonText}>{sortConfig.label}</Text>
+                  {sortConfig.type ? (
+                    <TouchableOpacity
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        clearSort();
+                      }}
+                      style={styles.sortClearButton}
+                    >
+                      <Ionicons name="close-circle" size={16} color="#C2410C" />
+                    </TouchableOpacity>
+                  ) : (
+                    <Ionicons name="chevron-down" size={14} color="#C2410C" />
+                  )}
+                </TouchableOpacity>
+
+                {isSortMenuVisible && (
+                  <View style={styles.sortMenu}>
+                    <TouchableOpacity
+                      style={styles.sortMenuItem}
+                      onPress={() =>
+                        handleSelectSort({
+                          type: "price",
+                          desc: true,
+                          label: "Precio mayor",
+                        })
+                      }
+                    >
+                      <Text style={styles.sortMenuItemText}>
+                        Precio mayor a menor
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.sortMenuItem}
+                      onPress={() =>
+                        handleSelectSort({
+                          type: "price",
+                          desc: false,
+                          label: "Precio menor",
+                        })
+                      }
+                    >
+                      <Text style={styles.sortMenuItemText}>
+                        Precio menor a mayor
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.sortMenuItem}
+                      onPress={() =>
+                        handleSelectSort({
+                          type: "createdAt",
+                          desc: true,
+                          label: "Más recientes",
+                        })
+                      }
+                    >
+                      <Text style={styles.sortMenuItemText}>Más recientes</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.sortMenuItem, { borderBottomWidth: 0 }]}
+                      onPress={() =>
+                        handleSelectSort({
+                          type: "createdAt",
+                          desc: false,
+                          label: "Más antiguos",
+                        })
+                      }
+                    >
+                      <Text style={styles.sortMenuItemText}>Más antiguos</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
             </View>
+
+          {isPricePanelVisible && (
+            <View style={styles.pricePanel}>
+              <View style={styles.priceInputsGroup}>
+                <View
+                  style={[
+                    styles.priceInputShell,
+                    hasLowPrice && styles.priceInputShellActive,
+                  ]}
+                >
+                  {hasLowPrice ? (
+                    <Text style={[styles.priceCurrencyPrefix, styles.priceInputActive]}>$</Text>
+                  ) : null}
+                  <TextInput
+                    style={[styles.priceInput, hasLowPrice && styles.priceInputActive]}
+                    placeholder="Precio min."
+                    placeholderTextColor="#d6d3d1"
+                    value={lowPrice}
+                    onChangeText={(value) => setLowPrice(sanitizePriceInput(value))}
+                    keyboardType="numeric"
+                    returnKeyType="done"
+                    selectionColor="#C2410C"
+                  />
+                  {hasLowPrice ? (
+                    <TouchableOpacity
+                      style={styles.priceClearButton}
+                      onPress={() => clearPriceFilter(setLowPrice)}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="close" size={14} color="#C2410C" />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+
+                <Text style={styles.priceSeparator}>-</Text>
+
+                <View
+                  style={[
+                    styles.priceInputShell,
+                    hasHighPrice && styles.priceInputShellActive,
+                  ]}
+                >
+                  {hasHighPrice ? (
+                    <Text style={[styles.priceCurrencyPrefix, styles.priceInputActive]}>$</Text>
+                  ) : null}
+                  <TextInput
+                    style={[styles.priceInput, hasHighPrice && styles.priceInputActive]}
+                    placeholder="Precio max."
+                    placeholderTextColor="#d6d3d1"
+                    value={highPrice}
+                    onChangeText={(value) => setHighPrice(sanitizePriceInput(value))}
+                    keyboardType="numeric"
+                    returnKeyType="done"
+                    selectionColor="#C2410C"
+                  />
+                  {hasHighPrice ? (
+                    <TouchableOpacity
+                      style={styles.priceClearButton}
+                      onPress={() => clearPriceFilter(setHighPrice)}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="close" size={14} color="#C2410C" />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              </View>
+            </View>
+          )}
           </View>
         </View>
       </View>
@@ -536,7 +596,13 @@ export const SearchScreen = () => {
         ) : products.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="search-outline" size={48} color="#d6d3d1" />
-            <Text style={styles.emptyText}>No se encontraron productos</Text>
+            <Text style={styles.emptyText}>
+              {lastSubmittedQuery
+                ? `No se encontraron productos para "${lastSubmittedQuery}"`
+                : selectedCategories.length > 0 || hasAnyPriceFilter
+                  ? "No se encontraron productos con los filtros seleccionados"
+                  : "No se encontraron productos"}
+            </Text>
           </View>
         ) : (
           <>
@@ -731,6 +797,13 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     gap: 12,
   },
+  pricePanel: {
+    padding: 12,
+    backgroundColor: "#fff7ed",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#fed7aa",
+  },
   priceInputsGroup: {
     width: "100%",
     flexDirection: "row",
@@ -787,12 +860,47 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
+    flexWrap: "wrap",
   },
   resultsCounter: {
     color: "#78716c",
     fontSize: 14,
     fontWeight: "500",
     flexShrink: 0,
+  },
+  filterActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexShrink: 1,
+    justifyContent: "flex-end",
+  },
+  auxFilterButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#ffffff",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#fed7aa",
+  },
+  auxFilterButtonActive: {
+    backgroundColor: "#c2410c",
+    borderColor: "#c2410c",
+  },
+  auxFilterButtonText: {
+    color: "#C2410C",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  auxFilterButtonTextActive: {
+    color: "#ffffff",
+  },
+  auxFilterClearButton: {
+    paddingLeft: 2,
   },
   sortWrapper: {
     position: "relative",

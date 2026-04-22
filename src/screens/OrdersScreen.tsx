@@ -209,7 +209,13 @@ export const OrdersScreen = () => {
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Ionicons name="bag-outline" size={48} color="#d6d3d1" />
-              <Text style={styles.emptyText}>No tenés compras</Text>
+              <Text style={styles.emptyText}>
+                {selectedFilter
+                  ? `No tenés órdenes con el estado "${
+                      FILTERS.find((f) => f.key === selectedFilter)?.label ?? ""
+                    }"`
+                  : "Aún no has realizado ninguna compra"}
+              </Text>
             </View>
           }
           renderItem={({ item }) => {

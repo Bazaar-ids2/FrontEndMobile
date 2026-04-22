@@ -148,7 +148,13 @@ export const MyListingsScreen = () => {
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Ionicons name="pricetag-outline" size={48} color="#d6d3d1" />
-            <Text style={styles.emptyText}>No tenés publicaciones aquí</Text>
+            <Text style={styles.emptyText}>
+              {selectedTab === "active"
+                ? "No tenés publicaciones activas"
+                : selectedTab === "no_stock"
+                  ? "No tenés publicaciones sin stock"
+                  : "No tenés publicaciones deshabilitadas"}
+            </Text>
           </View>
         }
         ItemSeparatorComponent={() => <View style={styles.divider} />}
