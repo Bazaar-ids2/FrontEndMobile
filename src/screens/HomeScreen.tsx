@@ -199,7 +199,7 @@ export const HomeScreen = () => {
           ) : error ? (
             <View style={styles.feedbackState}>
               <Text style={styles.feedbackText}>{error}</Text>
-              <TouchableOpacity style={styles.retryButton} onPress={loadHomeData}>
+              <TouchableOpacity style={styles.retryButton} onPress={() => void loadHomeData()}>
                 <Text style={styles.retryButtonText}>Reintentar</Text>
               </TouchableOpacity>
             </View>

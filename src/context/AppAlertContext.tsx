@@ -66,30 +66,30 @@ const ALERT_THEME: Record<
 	success: {
 		icon: "checkmark-circle",
 		iconColor: "#16a34a",
-		bgColor: "#f0fdf4",
-		borderColor: "#bbf7d0",
+		bgColor: "#fef3c7", // App signature cream
+		borderColor: "#16a34a",
 		accentColor: "#16a34a",
 	},
 	error: {
 		icon: "close-circle",
 		iconColor: "#dc2626",
-		bgColor: "#fef2f2",
-		borderColor: "#fecaca",
+		bgColor: "#fef3c7",
+		borderColor: "#dc2626",
 		accentColor: "#dc2626",
 	},
 	warning: {
 		icon: "warning",
-		iconColor: "#d97706",
-		bgColor: "#fffbeb",
-		borderColor: "#fde68a",
-		accentColor: "#d97706",
+		iconColor: "#c2410c",
+		bgColor: "#fef3c7",
+		borderColor: "#c2410c",
+		accentColor: "#c2410c",
 	},
 	info: {
 		icon: "information-circle",
-		iconColor: "#2563eb",
-		bgColor: "#eff6ff",
-		borderColor: "#bfdbfe",
-		accentColor: "#2563eb",
+		iconColor: "#0369a1",
+		bgColor: "#fef3c7",
+		borderColor: "#0369a1",
+		accentColor: "#0369a1",
 	},
 };
 
@@ -214,6 +214,18 @@ export const AppAlertProvider: React.FC<{ children: React.ReactNode }> = ({
 								cardStyle,
 							]}
 						>
+							{/* Close button */}
+							<TouchableOpacity
+								style={styles.closeButton}
+								onPress={() => {
+									if (timerRef.current) clearTimeout(timerRef.current);
+									dismiss();
+								}}
+								activeOpacity={0.7}
+							>
+								<Ionicons name="close" size={20} color="#a8a29e" />
+							</TouchableOpacity>
+
 							{/* Icon circle */}
 							<Animated.View
 								style={[
@@ -316,17 +328,29 @@ const styles = StyleSheet.create({
 	card: {
 		width: SCREEN_WIDTH - 56,
 		maxWidth: 360,
-		borderRadius: 20,
-		borderWidth: 1,
+		borderRadius: 24, // Smoother rounded corners
+		borderWidth: 1.5,
 		paddingHorizontal: 24,
-		paddingTop: 32,
+		paddingTop: 36,
 		paddingBottom: 24,
 		alignItems: "center",
 		shadowColor: "#000",
-		shadowOffset: { width: 0, height: 8 },
-		shadowOpacity: 0.15,
+		shadowOffset: { width: 0, height: 12 },
+		shadowOpacity: 0.12,
 		shadowRadius: 24,
 		elevation: 12,
+		position: "relative",
+	},
+	closeButton: {
+		position: "absolute",
+		top: 14,
+		right: 14,
+		width: 32,
+		height: 32,
+		borderRadius: 16,
+		alignItems: "center",
+		justifyContent: "center",
+		backgroundColor: "rgba(0,0,0,0.03)",
 	},
 	iconCircle: {
 		width: 60,

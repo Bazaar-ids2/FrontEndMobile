@@ -13,6 +13,23 @@ export interface ProductApi {
 	updatedAt: string;
 }
 
+export interface ProductCreateDTO {
+	sellerId: number;
+	title: string;
+	description: string;
+	price: number;
+	stock: number;
+	categoryId: number;
+}
+
+export interface ProductUpdateDTO {
+	title?: string;
+	description?: string;
+	price?: number;
+	stock?: number;
+	categoryId?: number;
+}
+
 export interface CategoryApi {
 	id: number;
 	title: string;
@@ -39,6 +56,7 @@ export interface ProductDetailItem {
 		name: string;
 		avatar: string | null;
 	};
+	sellerId: number;
 	images: string[];
 }
 

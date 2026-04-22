@@ -6,6 +6,7 @@ import type {
   ProductApi,
   ProductCardItem,
   ProductDetailItem,
+  ProductUpdateDTO,
 } from "@/types";
 
 const toSellerName = (sellerId: number) => `Vendedor #${sellerId}`;
@@ -46,6 +47,7 @@ const mapProductToDetailItem = (
     name: toSellerName(product.sellerId),
     avatar: null,
   },
+  sellerId: product.sellerId,
   images:
     product.pictures
       ?.map((filename) => buildProductImageUrl(filename))
@@ -200,6 +202,7 @@ export const getSellerListings = async (sellerId: number, page = 0, size = 50) =
         name: product.title,
         price: product.price,
         stock: product.stock,
+        status: product.state,
         image: buildProductImageUrl(product.pictures?.[0] ?? null),
       }));
   } catch (error) {
@@ -342,4 +345,54 @@ export const createProduct = async (input: CreateProductInput) => {
     );
     return mapProductToCardItem(createdProduct);
   }
+};
+
+export const deleteProduct = async (productId: string | number) => {
+  await apiClient.delete(API_ENDPOINTS.productById(productId));
+};
+
+export const updateProduct = async (
+  productId: string | number,
+  input: ProductUpdateDTO
+) => {
+  const response = await apiClient.put<ProductApi>(
+    API_ENDPOINTS.productById(productId),
+    input
+  );
+  return response.data;
+};
+
+export const deleteProductImage = async (filename: string) => {
+  await apiClient.delete(API_ENDPOINTS.deleteProductImage(filename));
+};
+
+export const addProductImage = async (
+  productId: string | number,
+  image: { uri: string; name: string; type: string }
+) => {
+  const formData = new FormData();
+  const file: FormDataFilePart = {
+    uri: image.uri,
+    type: image.type || "image/jpeg",
+    name: image.name || "image.jpg",
+  };
+  formData.append("pictures", file as unknown as Blob);
+
+  const response = await fetch(
+    `${API_BASE_URL}${API_ENDPOINTS.addProductImage(productId)}`,
+    {
+      method: "POST",
+      headers: {
+        Accept: "*/*",
+      },
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    const textBody = await response.text();
+    throw new ApiRequestError(textBody || "No se pudo subir la imagen", response.status);
+  }
+
+  return (await response.json()) as string[]; // returns list of picture filenames
 };
