@@ -129,7 +129,7 @@ export const WishlistScreen = () => {
           <View style={styles.emptyState}>
             <Ionicons name="heart-outline" size={48} color="#d6d3d1" />
             <Text style={styles.emptyText}>
-              No tenés productos guardados
+              Tu lista de deseos está vacía
             </Text>
             <TouchableOpacity
               style={styles.exploreButton}

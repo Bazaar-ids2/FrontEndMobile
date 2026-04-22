@@ -17,13 +17,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
-import { getProductById } from "@services/products";
+import { getProductById, deleteProduct } from "@services/products";
 import type { ProductDetailItem } from "@/types";
 
 export const ProductDetailScreen = () => {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { addItem } = useCart();
   const { width: screenWidth } = useWindowDimensions();
   const [product, setProduct] = useState<ProductDetailItem | null>(null);
@@ -34,6 +34,9 @@ export const ProductDetailScreen = () => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const isOwner = user && product && Number(user.id) === product.sellerId;
 
   const loadProduct = useCallback(async () => {
     if (!id) {
@@ -109,6 +112,51 @@ export const ProductDetailScreen = () => {
     } finally {
       setIsAddingToCart(false);
     }
+  };
+
+  const handleDeleteProduct = async () => {
+    if (!product) return;
+
+    showAlert({
+      type: "warning",
+      title: "Eliminar publicación",
+      message: "¿Estás seguro de que querés eliminar esta publicación? Esta acción no se puede deshacer.",
+      buttons: [
+        { text: "Cancelar", style: "cancel" },
+        { 
+          text: "Eliminar", 
+          style: "destructive", 
+          onPress: async () => {
+            setIsDeleting(true);
+            try {
+              await deleteProduct(product.id);
+              router.replace("/(tabs)/my-listings");
+              showAlert({
+                type: "success",
+                title: "Publicación eliminada",
+                message: "La publicación se eliminó correctamente.",
+              });
+            } catch (err) {
+              showAlert({
+                type: "error",
+                title: "Error",
+                message: err instanceof Error ? err.message : "No se pudo eliminar la publicación",
+              });
+            } finally {
+              setIsDeleting(false);
+            }
+          } 
+        },
+      ],
+    });
+  };
+
+  const handleEditProduct = () => {
+    if (!product) return;
+    router.push({
+      pathname: "/edit-listing",
+      params: { id: product.id }
+    });
   };
 
   const handleToggleFavorite = () => {
@@ -288,46 +336,73 @@ export const ProductDetailScreen = () => {
             </Text>
           ) : null}
           <View style={styles.bottomBar}>
-            {!isOutOfStock ? (
-              <View style={styles.quantitySelector}>
-                <TouchableOpacity onPress={handleDecrement} disabled={quantity <= 1}>
-                  <Ionicons
-                    name="remove-outline"
-                    size={18}
-                    color={quantity <= 1 ? "#d6d3d1" : "#1c1917"}
-                  />
-                </TouchableOpacity>
-                <Text style={styles.quantityText}>{quantity}</Text>
+            {isOwner ? (
+              <>
                 <TouchableOpacity
-                  onPress={handleIncrement}
-                  disabled={quantity >= product.stock}
+                  style={[styles.deleteButton, isDeleting && styles.deleteButtonDisabled]}
+                  activeOpacity={0.8}
+                  onPress={handleDeleteProduct}
+                  disabled={isDeleting}
                 >
-                  <Ionicons
-                    name="add-outline"
-                    size={18}
-                    color={quantity >= product.stock ? "#d6d3d1" : "#1c1917"}
-                  />
+                  {isDeleting ? (
+                    <ActivityIndicator size="small" color="#dc2626" />
+                  ) : (
+                    <Ionicons name="trash-outline" size={20} color="#dc2626" />
+                  )}
                 </TouchableOpacity>
-              </View>
-            ) : null}
 
-            <TouchableOpacity
-              style={[
-                styles.addToCartButton,
-                (isOutOfStock || isAddingToCart) ? styles.addToCartButtonDisabled : undefined,
-              ]}
-              activeOpacity={0.8}
-              onPress={handleAddToCart}
-              disabled={Boolean(isOutOfStock) || isAddingToCart}
-            >
-              {isAddingToCart ? (
-                <ActivityIndicator size="small" color="#ffffff" />
-              ) : (
-                <Text style={styles.addToCartText}>
-                  {isOutOfStock ? "Sin stock" : "Agregar al carrito"}
-                </Text>
-              )}
-            </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.editButton}
+                  activeOpacity={0.8}
+                  onPress={handleEditProduct}
+                >
+                  <Text style={styles.editButtonText}>Editar publicación</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                {!isOutOfStock ? (
+                  <View style={styles.quantitySelector}>
+                    <TouchableOpacity onPress={handleDecrement} disabled={quantity <= 1}>
+                      <Ionicons
+                        name="remove-outline"
+                        size={18}
+                        color={quantity <= 1 ? "#d6d3d1" : "#1c1917"}
+                      />
+                    </TouchableOpacity>
+                    <Text style={styles.quantityText}>{quantity}</Text>
+                    <TouchableOpacity
+                      onPress={handleIncrement}
+                      disabled={quantity >= product.stock}
+                    >
+                      <Ionicons
+                        name="add-outline"
+                        size={18}
+                        color={quantity >= product.stock ? "#d6d3d1" : "#1c1917"}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+
+                <TouchableOpacity
+                  style={[
+                    styles.addToCartButton,
+                    (isOutOfStock || isAddingToCart) ? styles.addToCartButtonDisabled : undefined,
+                  ]}
+                  activeOpacity={0.8}
+                  onPress={handleAddToCart}
+                  disabled={Boolean(isOutOfStock) || isAddingToCart}
+                >
+                  {isAddingToCart ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Text style={styles.addToCartText}>
+                      {isOutOfStock ? "Sin stock" : "Agregar al carrito"}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         </SafeAreaView>
       ) : null}
@@ -609,6 +684,32 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   addToCartText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  deleteButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: "#fecaca",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#fef2f2",
+  },
+  deleteButtonDisabled: {
+    opacity: 0.5,
+  },
+  editButton: {
+    flex: 1,
+    backgroundColor: "#c2410c",
+    borderRadius: 8,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  editButtonText: {
     color: "#ffffff",
     fontSize: 15,
     fontWeight: "700",

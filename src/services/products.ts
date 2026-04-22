@@ -6,6 +6,7 @@ import type {
   ProductApi,
   ProductCardItem,
   ProductDetailItem,
+  ProductUpdateDTO,
 } from "@/types";
 
 const toSellerName = (sellerId: number) => `Vendedor #${sellerId}`;
@@ -46,6 +47,7 @@ const mapProductToDetailItem = (
     name: toSellerName(product.sellerId),
     avatar: null,
   },
+  sellerId: product.sellerId,
   images:
     product.pictures
       ?.map((filename) => buildProductImageUrl(filename))
@@ -74,7 +76,7 @@ export const getProducts = async (page = 0, size = 50) => {
   return unwrapData(response.data).map(mapProductToCardItem);
 };
 
-export const getRecentProducts = async (page = 0, size = 10) => {
+export const getRecentProducts = async (page: number, size = 10) => {
   try {
     const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.recentProducts, {
       params: { page, size }
@@ -88,13 +90,103 @@ export const getRecentProducts = async (page = 0, size = 10) => {
   }
 };
 
-export const getProductsByCategory = async (categoryId: string | number, page = 0, size = 50) => {
+type ProductFilterParams = {
+  categoryIds?: Array<string | number> | string | number;
+  low?: number;
+  high?: number;
+  page?: number;
+  type?: "price" | "createdAt";
+  desc?: boolean;
+};
+
+const buildProductsFilterUrl = ({
+  categoryIds,
+  low,
+  high,
+  page = 0,
+  type,
+  desc,
+}: ProductFilterParams) => {
+  const params = new URLSearchParams();
+
+  if (categoryIds !== undefined) {
+    const categoryIdList = Array.isArray(categoryIds)
+      ? categoryIds
+      : [categoryIds];
+    categoryIdList.forEach((categoryId) => {
+      params.append("categoryIds", String(categoryId));
+    });
+  }
+
+  if (low !== undefined) {
+    params.append("low", String(low));
+  }
+
+  if (high !== undefined) {
+    params.append("high", String(high));
+  }
+
+  if (type !== undefined) {
+    params.append("type", type);
+  }
+
+  if (desc !== undefined) {
+    params.append("desc", String(desc));
+  }
+
+  params.append("page", String(page));
+
+  return `${API_ENDPOINTS.productsFilter}?${params.toString()}`;
+};
+
+export const getFilteredProducts = async ({
+  categoryIds,
+  low,
+  high,
+  page = 0,
+  type,
+  desc,
+}: ProductFilterParams = {}) => {
   const response = await apiClient.get<ProductsResponse>(
-    API_ENDPOINTS.productsByCategory(categoryId),
-    { params: { page, size } }
+    buildProductsFilterUrl({ categoryIds, low, high, page, type, desc })
   );
 
   return unwrapData(response.data).map(mapProductToCardItem);
+};
+
+export const getProductsByCategory = async (
+  categoryIds: Array<string | number> | string | number,
+  page = 0
+) => {
+  return getFilteredProducts({ categoryIds, page });
+};
+
+export const searchProducts = async (query: string, page = 0) => {
+  const [titleResponse, descriptionResponse] = await Promise.all([
+    apiClient.get<ProductsResponse>(API_ENDPOINTS.productsSearchByTitle(query), {
+      params: { page },
+    }),
+    apiClient.get<ProductsResponse>(
+      API_ENDPOINTS.productsSearchByDescription(query),
+      {
+        params: { page },
+      }
+    ),
+  ]);
+
+  const titleProducts = unwrapData(titleResponse.data).map(mapProductToCardItem);
+  const descriptionProducts = unwrapData(descriptionResponse.data).map(
+    mapProductToCardItem
+  );
+
+  // Merge and remove duplicates by ID
+  const allProducts = [...titleProducts, ...descriptionProducts];
+  const uniqueProductsMap = new Map<string, ProductCardItem>();
+  allProducts.forEach((product) => {
+    uniqueProductsMap.set(product.id, product);
+  });
+
+  return Array.from(uniqueProductsMap.values());
 };
 
 export const getSellerListings = async (sellerId: number, page = 0, size = 50) => {
@@ -110,6 +202,7 @@ export const getSellerListings = async (sellerId: number, page = 0, size = 50) =
         name: product.title,
         price: product.price,
         stock: product.stock,
+        status: product.state,
         image: buildProductImageUrl(product.pictures?.[0] ?? null),
       }));
   } catch (error) {
@@ -252,4 +345,54 @@ export const createProduct = async (input: CreateProductInput) => {
     );
     return mapProductToCardItem(createdProduct);
   }
+};
+
+export const deleteProduct = async (productId: string | number) => {
+  await apiClient.delete(API_ENDPOINTS.productById(productId));
+};
+
+export const updateProduct = async (
+  productId: string | number,
+  input: ProductUpdateDTO
+) => {
+  const response = await apiClient.put<ProductApi>(
+    API_ENDPOINTS.productById(productId),
+    input
+  );
+  return response.data;
+};
+
+export const deleteProductImage = async (filename: string) => {
+  await apiClient.delete(API_ENDPOINTS.deleteProductImage(filename));
+};
+
+export const addProductImage = async (
+  productId: string | number,
+  image: { uri: string; name: string; type: string }
+) => {
+  const formData = new FormData();
+  const file: FormDataFilePart = {
+    uri: image.uri,
+    type: image.type || "image/jpeg",
+    name: image.name || "image.jpg",
+  };
+  formData.append("pictures", file as unknown as Blob);
+
+  const response = await fetch(
+    `${API_BASE_URL}${API_ENDPOINTS.addProductImage(productId)}`,
+    {
+      method: "POST",
+      headers: {
+        Accept: "*/*",
+      },
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    const textBody = await response.text();
+    throw new ApiRequestError(textBody || "No se pudo subir la imagen", response.status);
+  }
+
+  return (await response.json()) as string[]; // returns list of picture filenames
 };

@@ -13,6 +13,23 @@ export interface ProductApi {
 	updatedAt: string;
 }
 
+export interface ProductCreateDTO {
+	sellerId: number;
+	title: string;
+	description: string;
+	price: number;
+	stock: number;
+	categoryId: number;
+}
+
+export interface ProductUpdateDTO {
+	title?: string;
+	description?: string;
+	price?: number;
+	stock?: number;
+	categoryId?: number;
+}
+
 export interface CategoryApi {
 	id: number;
 	title: string;
@@ -39,6 +56,7 @@ export interface ProductDetailItem {
 		name: string;
 		avatar: string | null;
 	};
+	sellerId: number;
 	images: string[];
 }
 
@@ -104,4 +122,41 @@ export interface OrderApi {
 	trackingCode?: string;
 	createdAt?: string;
 	updatedAt?: string;
+}
+
+export interface VoucherApi {
+	id: number;
+	code: string;
+	percentage: number; // Backend returns "percentage", not "discountPercentage"
+	dateExpired: string; // Backend returns "dateExpired", not "expirationDate"
+	state: "ENABLE" | "DISABLE"; // Backend state field
+	sellerId: number;
+	createdAt?: string;
+	updatedAt?: string;
+}
+
+// Internal representation with normalized field names
+export interface VoucherNormalized {
+	id: number;
+	code: string;
+	discountPercentage: number;
+	expirationDate: string;
+	active: boolean; // state === "ENABLE"
+	sellerId: number;
+	createdAt?: string;
+	updatedAt?: string;
+}
+
+export interface VoucherCreateDTO {
+	code: string;
+	percentage: number; // Match backend field name
+	dateExpired: string; // Match backend field name
+	sellerId: number;
+}
+
+export interface VoucherUpdateDTO {
+	code?: string;
+	percentage?: number;
+	dateExpired?: string;
+	state?: "ENABLE" | "DISABLE";
 }

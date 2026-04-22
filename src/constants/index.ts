@@ -6,10 +6,13 @@ export const API_ENDPOINTS = {
 	products: "/products",
 	productById: (id: string | number) => `/products/${id}`,
 	recentProducts: "/products/recent",
-	productsByCategory: (categoryId: string | number) =>
-		`/products/category/${categoryId}`,
+	productsFilter: "/products/filter",
+	productsSearchByTitle: (title: string) => `/products/title/${title}`,
+	productsSearchByDescription: (description: string) => `/products/description/${description}`,
 	categories: "/category",
 	productImage: (filename: string) => `/products/images/${filename}`,
+	addProductImage: (productId: string | number) => `/products/${productId}/images`,
+	deleteProductImage: (filename: string) => `/products/images/${filename}`,
 	cart: (userId: number) => `/carts/${userId}`,
 	cartItem: (userId: number, productId: number) =>
 		`/carts/${userId}/${productId}`,
@@ -18,4 +21,8 @@ export const API_ENDPOINTS = {
 	orderStatus: (id: number) => `/orders/${id}/status`,
 	ordersByBuyer: (buyerId: number) => `/orders/buyer/${buyerId}`,
 	ordersBySeller: (sellerId: number) => `/orders/seller/${sellerId}`,
+	vouchers: "/vouchers",
+	voucherById: (id: number) => `/vouchers/${id}`,
+	voucherByCode: (code: string) => `/vouchers/${code}`,
+	vouchersBySeller: (sellerId: number) => `/vouchers/seller/${sellerId}`,
 } as const;

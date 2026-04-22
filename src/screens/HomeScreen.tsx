@@ -6,9 +6,10 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  RefreshControl,
 } from "react-native";
-import { useEffect, useState } from "react";
-import { useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -36,15 +37,29 @@ export const HomeScreen = () => {
   const [categories, setCategories] = useState<CategoryApi[]>([]);
   const [recentProducts, setRecentProducts] = useState<ProductCardItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadHomeData = async () => {
-    setIsLoading(true);
+  const loadRecentProductsWithRetry = useCallback(async () => {
+    try {
+      return await getRecentProducts(0);
+    } catch {
+      // Retry once for transient gateway/network failures.
+      return getRecentProducts(0);
+    }
+  }, []);
+
+  const loadHomeData = useCallback(async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
     setError(null);
 
     const [categoriesResult, productsResult] = await Promise.allSettled([
       getCategories(),
-      getRecentProducts(),
+      loadRecentProductsWithRetry(),
     ]);
 
     if (categoriesResult.status === "fulfilled") {
@@ -65,11 +80,18 @@ export const HomeScreen = () => {
     }
 
     setIsLoading(false);
-  };
+    setRefreshing(false);
+  }, [loadRecentProductsWithRetry]);
 
-  useEffect(() => {
-    loadHomeData();
-  }, []);
+  const onRefresh = useCallback(() => {
+    void loadHomeData(true);
+  }, [loadHomeData]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadHomeData();
+    }, [loadHomeData])
+  );
 
   return (
     <View style={styles.container}>
@@ -129,6 +151,14 @@ export const HomeScreen = () => {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#c2410c"]} // Android
+            tintColor="#c2410c"   // iOS
+          />
+        }
       >
         {/* Categories */}
         <View style={styles.categoriesSection}>
@@ -169,7 +199,7 @@ export const HomeScreen = () => {
           ) : error ? (
             <View style={styles.feedbackState}>
               <Text style={styles.feedbackText}>{error}</Text>
-              <TouchableOpacity style={styles.retryButton} onPress={loadHomeData}>
+              <TouchableOpacity style={styles.retryButton} onPress={() => void loadHomeData()}>
                 <Text style={styles.retryButtonText}>Reintentar</Text>
               </TouchableOpacity>
             </View>
