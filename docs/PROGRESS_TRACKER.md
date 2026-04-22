@@ -57,8 +57,8 @@ Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/
 | 30 | Visualización de wishlist | 2 | ✅ | ❌ | 🔧 | `WishlistScreen` — Lista con stock/sin stock, agregar al carrito, quitar. Accesible desde perfil. Falta: datos reales |
 | 31 | Calificar producto y vendedor | 5 | ❌ | ❌ | ❌ | Review post-entrega (1-5 estrellas, comentario) |
 | 32 | Reputación del vendedor en perfil público | 3 | ❌ | ❌ | ❌ | Promedio + detalle de calificaciones en perfil público |
-| 33 | Crear y gestionar cupones de descuento | 5 | ✅ | ✅ | ✅ | Rama: `feature/coupons-and-sorting`. VouchersScreen con CRUD completo integrado a API. |
-| 34 | Aplicar cupón en checkout | 3 | ✅ | ✅ | ✅ | Rama: `feature/coupons-and-sorting`. Input, validación, descuento dinámico en CheckoutScreen. |
+| 33 | Crear y gestionar cupones de descuento | 5 | ✅ | ✅ | ✅ | Rama: `feature/coupons-and-sorting`. VouchersScreen CRUD + todos CA implementados (CA1-4: Create, duplicate check, toggle active/inactive, listar propios). |
+| 34 | Aplicar cupón en checkout | 3 | ✅ | ✅ | ✅ | Rama: `feature/coupons-and-sorting`. Input + validación + descuento dinámico. Todos CA: (CA1-4: valid aplied, invalid/expired/inactive rejected, one per order, max 100%). |
 | 35 | Cancelar orden | 3 | ❌ | ❌ | ❌ | Botón en OrderDetailScreen (antes de envío) |
 | 36 | Reembolso simulado al cancelar | 2 | ❌ | ❌ | ❌ | Estados de reembolso en timeline |
 | 37 | Notificación de cambio de estado de orden | 5 | 🔧 | ❌ | ❌ | `NotificationsScreen` creada. Falta: push notifications reales (FCM), recepción en background |
@@ -123,6 +123,51 @@ Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/
 | NotificationsScreen | /notifications | Notificaciones |
 
 **Total: 22 pantallas**
+
+---
+
+## Criterios de Aceptación - Épicas de Cupones ✅
+
+### Historia #33: Crear y Gestionar Cupones (5 pts)
+
+**Épica:** Crear y gestionar cupones de descuento
+
+| CA | Criterio | Status | Implementación |
+|----|----------|--------|-----------------|
+| CA 1 | Crear cupón exitosamente con código único, descuento 1-100%, fecha vencimiento | ✅ | `VouchersScreen` → Modal crear con validación completa. API POST /vouchers |
+| CA 2 | Rechazar código duplicado (único a nivel global) | ✅ | Cliente: valida contra lista local antes de enviar. API: rechaza si existe código |
+| CA 3 | Desactivar cupón (deja de funcionar sin vencer) | ✅ | Toggle activo/inactivo en VouchersScreen. Cupones inactivos no validables en checkout |
+| CA 4 | Listar cupones propios con código, %, fecha, estado | ✅ | Pantalla con lista: código, descuento %, vencimiento, badges (Activo/Inactivo/Expirado) |
+
+**Pantalla:** [VouchersScreen](app/vouchers.tsx) | **Rutas:** `/vouchers`
+
+**UI Features:**
+- ✅ Toggle icon (green=activo, gray=inactivo)
+- ✅ Badges: "Inactivo", "Expirado"
+- ✅ CRUD completo (Create, Read, Edit, Delete)
+- ✅ Confirmación modal para eliminar
+
+---
+
+### Historia #34: Aplicar Cupón en Checkout (3 pts)
+
+**Épica:** Aplicar cupón de descuento durante checkout
+
+| CA | Criterio | Status | Implementación |
+|----|----------|--------|-----------------|
+| CA 1 | Cupón válido y vigente aplica descuento, refleja nuevo total | ✅ | Input en CheckoutScreen step 3. Descuento dinámico: `finalPrice = max(0, total - (total * %))` |
+| CA 2 | Cupón inválido/vencido/inactivo rechazado sin interrumpir flujo | ✅ | Error messages: "Cupón inválido", "Expirado", "Desactivado". Flujo limpio sin bloqueo |
+| CA 3 | Un cupón por orden (no acumular descuentos) | ✅ | `appliedVoucher` es singular. Remover antes de aplicar otro |
+| CA 4 | Descuento no supera 100%, total nunca negativo | ✅ | `discountAmount = min(totalPrice, totalPrice * %)`. `finalPrice = max(0, totalPrice - discountAmount)` |
+
+**Pantalla:** [CheckoutScreen](src/screens/CheckoutScreen.tsx) | **Rutas:** `/checkout`
+
+**UI Features:**
+- ✅ Input cupón con validación en tiempo real
+- ✅ Desglose: Subtotal → -Descuento (%) → Total
+- ✅ Cupón aplicado con ticker verde
+- ✅ Botón remover sin re-confirmar pago
+- ✅ Error elegantes sin interrupción
 
 ---
 
