@@ -83,6 +83,23 @@ export const VouchersScreen = () => {
     setEditingVoucher(null);
   };
 
+  const formatExpirationDateInput = (text: string) => {
+    const digits = text.replace(/\D/g, "").slice(0, 8);
+    const year = digits.slice(0, 4);
+    const month = digits.slice(4, 6);
+    const day = digits.slice(6, 8);
+
+    if (digits.length <= 4) {
+      return year;
+    }
+
+    if (digits.length <= 6) {
+      return `${year}-${month}`;
+    }
+
+    return `${year}-${month}-${day}`;
+  };
+
   const validateForm = () => {
     if (!form.code.trim()) {
       setFormError("El código del cupón es obligatorio");
@@ -111,6 +128,11 @@ export const VouchersScreen = () => {
       return false;
     }
 
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.expirationDate)) {
+      setFormError("La fecha debe tener formato YYYY-MM-DD");
+      return false;
+    }
+
     const expDate = new Date(form.expirationDate);
     if (expDate < new Date()) {
       setFormError("La fecha de expiración no puede ser en el pasado");
@@ -131,6 +153,7 @@ export const VouchersScreen = () => {
         code: form.code.trim().toUpperCase(),
         percentage: parseFloat(form.discountPercentage),
         dateExpired: form.expirationDate,
+        sellerId,
       });
 
       setVouchers((prev) => [...prev, newVoucher]);
@@ -451,9 +474,13 @@ export const VouchersScreen = () => {
                 placeholderTextColor="#78716c"
                 value={form.expirationDate}
                 onChangeText={(text) =>
-                  setForm({ ...form, expirationDate: text })
+                  setForm({
+                    ...form,
+                    expirationDate: formatExpirationDateInput(text),
+                  })
                 }
-                keyboardType="numbers-and-punctuation"
+                keyboardType="number-pad"
+                maxLength={10}
                 editable={!isSubmitting}
               />
             </View>

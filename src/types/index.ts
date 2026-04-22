@@ -133,6 +133,7 @@ export interface VoucherCreateDTO {
 	code: string;
 	percentage: number; // Match backend field name
 	dateExpired: string; // Match backend field name
+	sellerId: number;
 }
 
 export interface VoucherUpdateDTO {
