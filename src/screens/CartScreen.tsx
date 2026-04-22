@@ -142,41 +142,61 @@ export const CartScreen = () => {
                     isUnavailable && styles.itemRowUnavailable,
                   ]}
                 >
-                  {/* Imagen */}
-                  <View
-                    style={[
-                      styles.itemImage,
-                      isUnavailable && styles.itemImageUnavailable,
-                    ]}
+                  {/* Imagen clickable */}
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/product/[id]",
+                        params: { id: String(item.productId) },
+                      })
+                    }
                   >
-                    {item.image ? (
-                      <Image
-                        source={{ uri: item.image }}
-                        style={styles.itemImageInner}
-                      />
-                    ) : (
-                      <Ionicons name="image-outline" size={28} color="#d6d3d1" />
-                    )}
-                  </View>
+                    <View
+                      style={[
+                        styles.itemImage,
+                        isUnavailable && styles.itemImageUnavailable,
+                      ]}
+                    >
+                      {item.image ? (
+                        <Image
+                          source={{ uri: item.image }}
+                          style={styles.itemImageInner}
+                        />
+                      ) : (
+                        <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                      )}
+                    </View>
+                  </TouchableOpacity>
 
                   {/* Info */}
                   <View style={styles.itemInfo}>
-                    <Text
-                      style={[
-                        styles.itemName,
-                        isUnavailable && styles.itemNameUnavailable,
-                      ]}
-                      numberOfLines={1}
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/product/[id]",
+                          params: { id: String(item.productId) },
+                        })
+                      }
                     >
-                      {item.name}
-                    </Text>
-                    {isUnavailable ? (
-                      <Text style={styles.unavailableText}>No disponible</Text>
-                    ) : (
-                      <Text style={styles.itemPrice}>
-                        ${item.price.toLocaleString("es-AR")}
+                      <Text
+                        style={[
+                          styles.itemName,
+                          isUnavailable && styles.itemNameUnavailable,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {item.name}
                       </Text>
-                    )}
+                      {isUnavailable ? (
+                        <Text style={styles.unavailableText}>No disponible</Text>
+                      ) : (
+                        <Text style={styles.itemPrice}>
+                          ${item.price.toLocaleString("es-AR")}
+                        </Text>
+                      )}
+                    </TouchableOpacity>
 
                     {/* Quantity + Delete row */}
                     <View style={styles.itemActions}>
