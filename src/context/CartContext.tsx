@@ -104,8 +104,14 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 		async (productId: number, newQuantity: number) => {
 			if (!userId) return;
 
+			const currentItem = items.find((i) => i.productId === productId);
+			if (!currentItem) return;
+
+			const delta = newQuantity - currentItem.quantity;
+			if (delta === 0) return;
+
 			try {
-				await addToCartApi(userId, productId, newQuantity);
+				// Optimistic update for UI responsiveness
 				setItems((prev) =>
 					prev.map((item) =>
 						item.productId === productId
@@ -113,13 +119,18 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 							: item
 					)
 				);
+
+				await addToCartApi(userId, productId, delta);
+				await loadCart();
 			} catch (err) {
+				// Rollback on error
+				await loadCart();
 				throw err instanceof Error
 					? err
 					: new Error("No se pudo actualizar la cantidad");
 			}
 		},
-		[userId]
+		[userId, items, loadCart]
 	);
 
 	const itemCount = useMemo(
