@@ -19,4 +19,8 @@ export const API_ENDPOINTS = {
 	orderStatus: (id: number) => `/orders/${id}/status`,
 	ordersByBuyer: (buyerId: number) => `/orders/buyer/${buyerId}`,
 	ordersBySeller: (sellerId: number) => `/orders/seller/${sellerId}`,
+	vouchers: "/vouchers",
+	voucherById: (id: number) => `/vouchers/${id}`,
+	voucherByCode: (code: string) => `/vouchers/${code}`,
+	vouchersBySeller: (sellerId: number) => `/vouchers/seller/${sellerId}`,
 } as const;

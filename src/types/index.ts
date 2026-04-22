@@ -105,3 +105,25 @@ export interface OrderApi {
 	createdAt?: string;
 	updatedAt?: string;
 }
+
+export interface VoucherApi {
+	id: number;
+	code: string;
+	discountPercentage: number;
+	expirationDate: string; // ISO 8601 date
+	sellerId: number;
+	createdAt?: string;
+	updatedAt?: string;
+}
+
+export interface VoucherCreateDTO {
+	code: string;
+	discountPercentage: number;
+	expirationDate: string;
+}
+
+export interface VoucherUpdateDTO {
+	code?: string;
+	discountPercentage?: number;
+	expirationDate?: string;
+}

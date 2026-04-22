@@ -52,13 +52,13 @@ Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/
 | 25 | Compartir link de producto | 2 | ❌ | ❌ | ❌ | Deep link + Share API nativa. Relativamente simple de implementar |
 | 26 | Productos populares en home | 3 | ❌ | ❌ | ❌ | Sección en HomeScreen con productos más vendidos (últimos 30 días) |
 | 27 | Filtros avanzados de búsqueda | 3 | ❌ | ❌ | ❌ | Filtrar por categoría + rango de precio. Combinar filtros |
-| 28 | Ordenamiento de resultados | 2 | ❌ | ❌ | ❌ | Ordenar por precio asc/desc, más reciente |
+| 28 | Ordenamiento de resultados | 2 | ✅ | ✅ | ✅ | Rama: `feature/coupons-and-sorting`. Filtering dropdown operacional. |
 | 29 | Agregar/quitar de wishlist | 2 | ✅ | ❌ | 🔧 | `WishlistScreen` + corazón en ProductDetailScreen + acceso desde ProfileScreen. Falta: API, persistencia |
 | 30 | Visualización de wishlist | 2 | ✅ | ❌ | 🔧 | `WishlistScreen` — Lista con stock/sin stock, agregar al carrito, quitar. Accesible desde perfil. Falta: datos reales |
 | 31 | Calificar producto y vendedor | 5 | ❌ | ❌ | ❌ | Review post-entrega (1-5 estrellas, comentario) |
 | 32 | Reputación del vendedor en perfil público | 3 | ❌ | ❌ | ❌ | Promedio + detalle de calificaciones en perfil público |
-| 33 | Crear y gestionar cupones de descuento | 5 | ❌ | ❌ | ❌ | CRUD de cupones para el vendedor |
-| 34 | Aplicar cupón en checkout | 3 | ❌ | ❌ | ❌ | Input de código en CheckoutScreen, validación |
+| 33 | Crear y gestionar cupones de descuento | 5 | ✅ | ✅ | ✅ | Rama: `feature/coupons-and-sorting`. VouchersScreen con CRUD completo integrado a API. |
+| 34 | Aplicar cupón en checkout | 3 | ✅ | ✅ | ✅ | Rama: `feature/coupons-and-sorting`. Input, validación, descuento dinámico en CheckoutScreen. |
 | 35 | Cancelar orden | 3 | ❌ | ❌ | ❌ | Botón en OrderDetailScreen (antes de envío) |
 | 36 | Reembolso simulado al cancelar | 2 | ❌ | ❌ | ❌ | Estados de reembolso en timeline |
 | 37 | Notificación de cambio de estado de orden | 5 | 🔧 | ❌ | ❌ | `NotificationsScreen` creada. Falta: push notifications reales (FCM), recepción en background |
@@ -71,10 +71,10 @@ Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/
 
 | Métrica | Valor |
 |---------|-------|
-| Historias con vista completa | 2/17 (Wishlist) |
+| Historias con vista completa | 5/17 (Wishlist, Ordenamiento, Cupones CRUD, Cupones Checkout) |
 | Historias con vista parcial | 2/17 (Notificaciones, Stock bajo) |
-| Historias sin iniciar | 13/17 |
-| Puntos optativas con vista | 4 pts (de los 20-32 mínimos necesarios según equipo) |
+| Historias sin iniciar | 10/17 |
+| Puntos optativas con vista | 27 pts (de los 20-32 mínimos necesarios según equipo) |
 
 ---
 

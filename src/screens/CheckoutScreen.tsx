@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -17,7 +18,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useCart } from "@context/CartContext";
 import { createOrder } from "@services/orders";
-import type { OrderCreateDTO } from "@/types";
+import { getVoucherByCode } from "@services/vouchers";
+import type { OrderCreateDTO, VoucherApi } from "@/types";
 
 type Step = 1 | 2 | 3;
 type CheckoutState = "form" | "error" | "payment_rejected";
@@ -84,6 +86,12 @@ export const CheckoutScreen = () => {
   const [checkoutState, setCheckoutState] = useState<CheckoutState>("form");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Voucher state
+  const [voucherCode, setVoucherCode] = useState("");
+  const [appliedVoucher, setAppliedVoucher] = useState<VoucherApi | null>(null);
+  const [isValidatingVoucher, setIsValidatingVoucher] = useState(false);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
+
   const [address, setAddress] = useState<AddressData>({
     direccion: "",
     codigoPostal: "",
@@ -136,6 +144,49 @@ export const CheckoutScreen = () => {
   const hasPaymentData =
     payment.tipoTarjeta.length > 0 && payment.numero.length > 0;
 
+  const applyVoucher = async () => {
+    if (!voucherCode.trim()) {
+      setVoucherError("Ingresá un código de cupón");
+      return;
+    }
+
+    setIsValidatingVoucher(true);
+    setVoucherError(null);
+
+    try {
+      const voucher = await getVoucherByCode(voucherCode.trim().toUpperCase());
+      
+      // Check if voucher has expired
+      const expirationDate = new Date(voucher.expirationDate);
+      if (expirationDate < new Date()) {
+        setVoucherError("Este cupón ha expirado");
+        setIsValidatingVoucher(false);
+        return;
+      }
+
+      setAppliedVoucher(voucher);
+      setVoucherError(null);
+    } catch (error) {
+      setVoucherError(
+        error instanceof Error ? error.message : "Cupón inválido o expirado"
+      );
+    } finally {
+      setIsValidatingVoucher(false);
+    }
+  };
+
+  const removeVoucher = () => {
+    setAppliedVoucher(null);
+    setVoucherCode("");
+    setVoucherError(null);
+  };
+
+  // Calculate discount
+  const discountAmount = appliedVoucher
+    ? (totalPrice * appliedVoucher.discountPercentage) / 100
+    : 0;
+  const finalPrice = totalPrice - discountAmount;
+
   const handleConfirm = async () => {
     if (!user || items.length === 0) return;
 
@@ -161,6 +212,10 @@ export const CheckoutScreen = () => {
         quantity: item.quantity,
         unitPrice: item.price,
       })),
+      ...(appliedVoucher && {
+        couponCode: appliedVoucher.code,
+        discountPercentage: appliedVoucher.discountPercentage,
+      }),
     };
 
     setIsSubmitting(true);
@@ -586,11 +641,84 @@ export const CheckoutScreen = () => {
               </View>
             </View>
 
+            {/* Voucher Section */}
+            <Text style={styles.confirmSectionLabel}>Cupón de descuento</Text>
+            {appliedVoucher ? (
+              <View style={styles.confirmCard}>
+                <View style={styles.confirmCardContent}>
+                  <View style={styles.confirmIconRow}>
+                    <Ionicons name="ticket-outline" size={24} color="#2e7820" />
+                    <View style={styles.confirmCardTextGroup}>
+                      <Text style={styles.confirmDetail}>{appliedVoucher.code}</Text>
+                      <Text style={styles.confirmDetailSmall}>
+                        {appliedVoucher.discountPercentage}% de descuento
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.confirmDivider} />
+                  <TouchableOpacity onPress={removeVoucher}>
+                    <Text style={styles.modifyLink}>Remover cupón</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.voucherInputContainer}>
+                <View style={styles.voucherInputRow}>
+                  <TextInput
+                    style={styles.voucherInput}
+                    placeholder="Ingresá código de cupón"
+                    placeholderTextColor="#78716c"
+                    value={voucherCode}
+                    onChangeText={setVoucherCode}
+                    editable={!isValidatingVoucher}
+                    autoCapitalize="characters"
+                  />
+                  <TouchableOpacity
+                    style={[
+                      styles.voucherButton,
+                      (!voucherCode.trim() || isValidatingVoucher) && styles.voucherButtonDisabled,
+                    ]}
+                    onPress={applyVoucher}
+                    disabled={!voucherCode.trim() || isValidatingVoucher}
+                  >
+                    {isValidatingVoucher ? (
+                      <ActivityIndicator size="small" color="#ffffff" />
+                    ) : (
+                      <Ionicons name="checkmark" size={18} color="#ffffff" />
+                    )}
+                  </TouchableOpacity>
+                </View>
+                {voucherError && (
+                  <Text style={styles.voucherError}>{voucherError}</Text>
+                )}
+              </View>
+            )}
+
+            {/* Price breakdown */}
+            <View style={styles.priceBreakdownContainer}>
+              <View style={styles.confirmRow}>
+                <Text style={styles.confirmLabel}>Subtotal</Text>
+                <Text style={styles.confirmValue}>
+                  ${totalPrice.toLocaleString("es-AR")}
+                </Text>
+              </View>
+              {appliedVoucher && (
+                <View style={styles.confirmRow}>
+                  <Text style={[styles.confirmLabel, styles.discountLabel]}>
+                    Descuento ({appliedVoucher.discountPercentage}%)
+                  </Text>
+                  <Text style={[styles.confirmValue, styles.discountValue]}>
+                    -${discountAmount.toLocaleString("es-AR")}
+                  </Text>
+                </View>
+              )}
+            </View>
+
             {/* Total + confirm */}
             <View style={styles.confirmTotalRow}>
               <Text style={styles.confirmTotalLabel}>Total</Text>
               <Text style={styles.confirmTotalValue}>
-                ${totalPrice.toLocaleString("es-AR")}
+                ${finalPrice.toLocaleString("es-AR")}
               </Text>
             </View>
 
@@ -1075,4 +1203,53 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
   },
+  // Voucher styles
+  voucherInputContainer: {
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  voucherInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 10,
+  },
+  voucherInput: {
+    flex: 1,
+    fontSize: 14,
+    color: "#1c1917",
+    paddingVertical: 8,
+  },
+  voucherButton: {
+    backgroundColor: "#c2410c",
+    width: 36,
+    height: 36,
+    borderRadius: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  voucherButtonDisabled: {
+    opacity: 0.5,
+  },
+  voucherError: {
+    color: "#b91c1c",
+    fontSize: 12,
+    paddingHorizontal: 14,
+    paddingBottom: 10,
+  },
+  priceBreakdownContainer: {
+    marginTop: 12,
+    gap: 8,
+  },
+  discountLabel: {
+    color: "#2e7820",
+  },
+  discountValue: {
+    color: "#2e7820",
+  },
 });
+
