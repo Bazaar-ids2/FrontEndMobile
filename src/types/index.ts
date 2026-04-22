@@ -109,9 +109,21 @@ export interface OrderApi {
 export interface VoucherApi {
 	id: number;
 	code: string;
+	percentage: number; // Backend returns "percentage", not "discountPercentage"
+	dateExpired: string; // Backend returns "dateExpired", not "expirationDate"
+	state: "ENABLE" | "DISABLE"; // Backend state field
+	sellerId: number;
+	createdAt?: string;
+	updatedAt?: string;
+}
+
+// Internal representation with normalized field names
+export interface VoucherNormalized {
+	id: number;
+	code: string;
 	discountPercentage: number;
-	expirationDate: string; // ISO 8601 date
-	active: boolean; // CA 3: Desactivar cupón
+	expirationDate: string;
+	active: boolean; // state === "ENABLE"
 	sellerId: number;
 	createdAt?: string;
 	updatedAt?: string;
@@ -119,13 +131,13 @@ export interface VoucherApi {
 
 export interface VoucherCreateDTO {
 	code: string;
-	discountPercentage: number;
-	expirationDate: string;
+	percentage: number; // Match backend field name
+	dateExpired: string; // Match backend field name
 }
 
 export interface VoucherUpdateDTO {
 	code?: string;
-	discountPercentage?: number;
-	expirationDate?: string;
-	active?: boolean; // Toggle activo/inactivo
+	percentage?: number;
+	dateExpired?: string;
+	state?: "ENABLE" | "DISABLE";
 }

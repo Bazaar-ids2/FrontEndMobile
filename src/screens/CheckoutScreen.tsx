@@ -19,7 +19,7 @@ import { useAuth } from "@context/AuthContext";
 import { useCart } from "@context/CartContext";
 import { createOrder } from "@services/orders";
 import { getVoucherByCode } from "@services/vouchers";
-import type { OrderCreateDTO, VoucherApi } from "@/types";
+import type { OrderCreateDTO, VoucherNormalized } from "@/types";
 
 type Step = 1 | 2 | 3;
 type CheckoutState = "form" | "error" | "payment_rejected";
@@ -88,7 +88,7 @@ export const CheckoutScreen = () => {
 
   // Voucher state
   const [voucherCode, setVoucherCode] = useState("");
-  const [appliedVoucher, setAppliedVoucher] = useState<VoucherApi | null>(null);
+  const [appliedVoucher, setAppliedVoucher] = useState<VoucherNormalized | null>(null);
   const [isValidatingVoucher, setIsValidatingVoucher] = useState(false);
   const [voucherError, setVoucherError] = useState<string | null>(null);
 

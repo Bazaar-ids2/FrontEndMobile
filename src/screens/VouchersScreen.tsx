@@ -20,7 +20,7 @@ import {
   updateVoucher,
   deleteVoucher,
 } from "@services/vouchers";
-import type { VoucherApi } from "@/types";
+import type { VoucherNormalized } from "@/types";
 
 interface CreateVoucherForm {
   code: string;
@@ -33,13 +33,13 @@ type ModalState = "closed" | "create" | "edit" | "confirm_delete";
 export const VouchersScreen = () => {
   const router = useRouter();
   const { user } = useAuth();
-  const [vouchers, setVouchers] = useState<VoucherApi[]>([]);
+  const [vouchers, setVouchers] = useState<VoucherNormalized[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Modal state
   const [modalState, setModalState] = useState<ModalState>("closed");
-  const [editingVoucher, setEditingVoucher] = useState<VoucherApi | null>(null);
+  const [editingVoucher, setEditingVoucher] = useState<VoucherNormalized | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
 
   // Form state
@@ -129,8 +129,8 @@ export const VouchersScreen = () => {
     try {
       const newVoucher = await createVoucher({
         code: form.code.trim().toUpperCase(),
-        discountPercentage: parseFloat(form.discountPercentage),
-        expirationDate: form.expirationDate,
+        percentage: parseFloat(form.discountPercentage),
+        dateExpired: form.expirationDate,
       });
 
       setVouchers((prev) => [...prev, newVoucher]);
@@ -162,8 +162,8 @@ export const VouchersScreen = () => {
     try {
       const updated = await updateVoucher(editingVoucher.id, {
         code: form.code.trim().toUpperCase(),
-        discountPercentage: parseFloat(form.discountPercentage),
-        expirationDate: form.expirationDate,
+        percentage: parseFloat(form.discountPercentage),
+        dateExpired: form.expirationDate,
       });
 
       setVouchers((prev) =>
@@ -211,7 +211,7 @@ export const VouchersScreen = () => {
     setModalState("create");
   };
 
-  const openEditModal = (voucher: VoucherApi) => {
+  const openEditModal = (voucher: VoucherNormalized) => {
     setEditingVoucher(voucher);
     setForm({
       code: voucher.code,
@@ -228,12 +228,12 @@ export const VouchersScreen = () => {
   };
 
   // CA 3: Toggle activo/inactivo
-  const handleToggleActive = async (voucher: VoucherApi) => {
+  const handleToggleActive = async (voucher: VoucherNormalized) => {
     setIsSubmitting(true);
 
     try {
       const updated = await updateVoucher(voucher.id, {
-        active: !voucher.active,
+        state: voucher.active ? "DISABLE" : "ENABLE",
       });
 
       setVouchers((prev) =>
