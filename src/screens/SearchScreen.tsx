@@ -244,6 +244,7 @@ export const SearchScreen = () => {
   };
 
   const handleSortPress = () => {
+    setIsPricePanelVisible(false);
     setIsSortMenuVisible((prev) => !prev);
   };
 
