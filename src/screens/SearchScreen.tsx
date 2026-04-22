@@ -61,6 +61,7 @@ export const SearchScreen = () => {
     label: string;
   }>({ label: "Ordenar" });
   const [isSortMenuVisible, setIsSortMenuVisible] = useState(false);
+  const [isPricePanelVisible, setIsPricePanelVisible] = useState(false);
 
   const loadCategories = useCallback(async () => {
     try {
@@ -228,12 +229,28 @@ export const SearchScreen = () => {
     );
   };
 
+  const orderedCategories = [
+    ...categories.filter((cat) => selectedCategories.includes(String(cat.id))),
+    ...categories.filter((cat) => !selectedCategories.includes(String(cat.id))),
+  ];
+
   const clearPriceFilter = (setValue: (value: string) => void) => {
     setValue("");
   };
 
+  const clearPriceFilters = () => {
+    setLowPrice("");
+    setHighPrice("");
+  };
+
   const handleSortPress = () => {
+    setIsPricePanelVisible(false);
     setIsSortMenuVisible((prev) => !prev);
+  };
+
+  const handlePricePanelPress = () => {
+    setIsPricePanelVisible((prev) => !prev);
+    setIsSortMenuVisible(false);
   };
 
   const clearSort = () => {
@@ -255,7 +272,11 @@ export const SearchScreen = () => {
   const highPriceValue = highPrice.trim();
   const hasLowPrice = lowPriceValue.length > 0;
   const hasHighPrice = highPriceValue.length > 0;
+  const hasAnyPriceFilter = hasLowPrice || hasHighPrice;
   const visibleProductsCount = products.length;
+  const priceButtonLabel = hasAnyPriceFilter
+    ? `Rango: ${hasLowPrice ? `$${Number(lowPriceValue).toLocaleString("es-AR")}` : "mín"} - ${hasHighPrice ? `$${Number(highPriceValue).toLocaleString("es-AR")}` : "máx"}`
+    : "Rango de precios";
 
   return (
     <View style={styles.container}>
@@ -341,7 +362,7 @@ export const SearchScreen = () => {
               Todos
             </Text>
           </TouchableOpacity>
-          {categories.map((cat) => (
+          {orderedCategories.map((cat) => (
             <TouchableOpacity
               key={String(cat.id)}
               style={[
@@ -365,74 +386,46 @@ export const SearchScreen = () => {
 
       <View style={styles.priceFiltersContainer}>
         <View style={styles.priceFiltersRow}>
-          <View style={styles.priceInputsGroup}>
-            <View
-              style={[
-                styles.priceInputShell,
-                hasLowPrice && styles.priceInputShellActive,
-              ]}
-            >
-              {hasLowPrice ? (
-                <Text style={[styles.priceCurrencyPrefix, styles.priceInputActive]}>$</Text>
-              ) : null}
-              <TextInput
-                style={[styles.priceInput, hasLowPrice && styles.priceInputActive]}
-                placeholder="Precio min."
-                placeholderTextColor="#d6d3d1"
-                value={lowPrice}
-                onChangeText={(value) => setLowPrice(sanitizePriceInput(value))}
-                keyboardType="numeric"
-                returnKeyType="done"
-                selectionColor="#C2410C"
-              />
-              {hasLowPrice ? (
-                <TouchableOpacity
-                  style={styles.priceClearButton}
-                  onPress={() => clearPriceFilter(setLowPrice)}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="close" size={14} color="#C2410C" />
-                </TouchableOpacity>
-              ) : null}
-            </View>
-
-            <Text style={styles.priceSeparator}>-</Text>
-
-            <View
-              style={[
-                styles.priceInputShell,
-                hasHighPrice && styles.priceInputShellActive,
-              ]}
-            >
-              {hasHighPrice ? (
-                <Text style={[styles.priceCurrencyPrefix, styles.priceInputActive]}>$</Text>
-              ) : null}
-              <TextInput
-                style={[styles.priceInput, hasHighPrice && styles.priceInputActive]}
-                placeholder="Precio max."
-                placeholderTextColor="#d6d3d1"
-                value={highPrice}
-                onChangeText={(value) => setHighPrice(sanitizePriceInput(value))}
-                keyboardType="numeric"
-                returnKeyType="done"
-                selectionColor="#C2410C"
-              />
-              {hasHighPrice ? (
-                <TouchableOpacity
-                  style={styles.priceClearButton}
-                  onPress={() => clearPriceFilter(setHighPrice)}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="close" size={14} color="#C2410C" />
-                </TouchableOpacity>
-              ) : null}
-            </View>
+          <View style={styles.priceMetaRow}>
+            <Text style={styles.resultsCounter}>{visibleProductsCount} resultados</Text>
           </View>
 
-          <View style={styles.priceMetaRow}>
-            <Text style={styles.resultsCounter}>
-              {visibleProductsCount} resultados
-            </Text>
+          <View style={styles.filterActionsRow}>
+            <TouchableOpacity
+              style={[
+                styles.auxFilterButton,
+                hasAnyPriceFilter && styles.auxFilterButtonActive,
+              ]}
+              activeOpacity={0.8}
+              onPress={handlePricePanelPress}
+            >
+              <Ionicons
+                name="funnel-outline"
+                size={14}
+                color={hasAnyPriceFilter ? "#ffffff" : "#C2410C"}
+              />
+              <Text
+                style={[
+                  styles.auxFilterButtonText,
+                  hasAnyPriceFilter && styles.auxFilterButtonTextActive,
+                ]}
+                numberOfLines={1}
+              >
+                {priceButtonLabel}
+              </Text>
+              {hasAnyPriceFilter ? (
+                <TouchableOpacity
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    clearPriceFilters();
+                  }}
+                  style={styles.auxFilterClearButton}
+                >
+                  <Ionicons name="close" size={14} color="#ffffff" />
+                </TouchableOpacity>
+              ) : null}
+            </TouchableOpacity>
+
             <View style={styles.sortWrapper}>
               <TouchableOpacity
                 style={styles.sortButton}
@@ -467,9 +460,7 @@ export const SearchScreen = () => {
                       })
                     }
                   >
-                    <Text style={styles.sortMenuItemText}>
-                      Precio mayor a menor
-                    </Text>
+                    <Text style={styles.sortMenuItemText}>Precio mayor a menor</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.sortMenuItem}
@@ -481,9 +472,7 @@ export const SearchScreen = () => {
                       })
                     }
                   >
-                    <Text style={styles.sortMenuItemText}>
-                      Precio menor a mayor
-                    </Text>
+                    <Text style={styles.sortMenuItemText}>Precio menor a mayor</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.sortMenuItem}
@@ -513,6 +502,88 @@ export const SearchScreen = () => {
               )}
             </View>
           </View>
+
+          {isPricePanelVisible && (
+            <View style={styles.pricePanel}>
+              <View style={styles.pricePanelHeader}>
+                <Text style={styles.pricePanelTitle}>Rango de precios</Text>
+                <TouchableOpacity onPress={clearPriceFilters} disabled={!hasAnyPriceFilter}>
+                  <Text
+                    style={[
+                      styles.pricePanelClear,
+                      !hasAnyPriceFilter && styles.pricePanelClearDisabled,
+                    ]}
+                  >
+                    Limpiar
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.priceInputsGroup}>
+                <View style={styles.priceFieldBlock}>
+                  <Text style={styles.priceFieldLabel}>Precio min.</Text>
+                  <View
+                    style={[
+                      styles.priceInputShell,
+                      hasLowPrice && styles.priceInputShellActive,
+                    ]}
+                  >
+                    <Text style={[styles.priceCurrencyPrefix, hasLowPrice && styles.priceInputActive]}>$</Text>
+                    <TextInput
+                      style={[styles.priceInput, hasLowPrice && styles.priceInputActive]}
+                      placeholder="0"
+                      placeholderTextColor="#a8a29e"
+                      value={lowPrice}
+                      onChangeText={(value) => setLowPrice(sanitizePriceInput(value))}
+                      keyboardType="numeric"
+                      returnKeyType="done"
+                      selectionColor="#C2410C"
+                    />
+                    {hasLowPrice ? (
+                      <TouchableOpacity
+                        style={styles.priceClearButton}
+                        onPress={() => clearPriceFilter(setLowPrice)}
+                        activeOpacity={0.8}
+                      >
+                        <Ionicons name="close" size={14} color="#C2410C" />
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                </View>
+
+                <View style={styles.priceFieldBlock}>
+                  <Text style={styles.priceFieldLabel}>Precio max.</Text>
+                  <View
+                    style={[
+                      styles.priceInputShell,
+                      hasHighPrice && styles.priceInputShellActive,
+                    ]}
+                  >
+                    <Text style={[styles.priceCurrencyPrefix, hasHighPrice && styles.priceInputActive]}>$</Text>
+                    <TextInput
+                      style={[styles.priceInput, hasHighPrice && styles.priceInputActive]}
+                      placeholder="Sin limite"
+                      placeholderTextColor="#a8a29e"
+                      value={highPrice}
+                      onChangeText={(value) => setHighPrice(sanitizePriceInput(value))}
+                      keyboardType="numeric"
+                      returnKeyType="done"
+                      selectionColor="#C2410C"
+                    />
+                    {hasHighPrice ? (
+                      <TouchableOpacity
+                        style={styles.priceClearButton}
+                        onPress={() => clearPriceFilter(setHighPrice)}
+                        activeOpacity={0.8}
+                      >
+                        <Ionicons name="close" size={14} color="#C2410C" />
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                </View>
+              </View>
+            </View>
+          )}
         </View>
       </View>
 
@@ -536,7 +607,13 @@ export const SearchScreen = () => {
         ) : products.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="search-outline" size={48} color="#d6d3d1" />
-            <Text style={styles.emptyText}>No se encontraron productos</Text>
+            <Text style={styles.emptyText}>
+              {lastSubmittedQuery
+                ? `No se encontraron productos para "${lastSubmittedQuery}"`
+                : selectedCategories.length > 0 || hasAnyPriceFilter
+                  ? "No se encontraron productos con los filtros seleccionados"
+                  : "No se encontraron productos"}
+            </Text>
           </View>
         ) : (
           <>
@@ -729,26 +806,62 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     alignItems: "stretch",
     justifyContent: "flex-start",
-    gap: 12,
+    gap: 10,
+  },
+  pricePanel: {
+    padding: 12,
+    backgroundColor: "#fff7ed",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#fed7aa",
+  },
+  pricePanelHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+  pricePanelTitle: {
+    color: "#7c2d12",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  pricePanelClear: {
+    color: "#c2410c",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  pricePanelClearDisabled: {
+    color: "#a8a29e",
   },
   priceInputsGroup: {
     width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: 10,
     minWidth: 0,
   },
+  priceFieldBlock: {
+    width: "100%",
+    gap: 6,
+  },
+  priceFieldLabel: {
+    color: "#7c2d12",
+    fontSize: 12,
+    fontWeight: "700",
+    paddingLeft: 2,
+  },
   priceInputShell: {
-    flex: 1,
-    height: 46,
-    borderRadius: 18,
+    width: "100%",
+    height: 44,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: "#e7e5e4",
     backgroundColor: "#ffffff",
     flexDirection: "row",
     alignItems: "center",
-    paddingLeft: 16,
-    paddingRight: 10,
+    paddingLeft: 12,
+    paddingRight: 8,
     minWidth: 0,
   },
   priceInputShellActive: {
@@ -757,7 +870,7 @@ const styles = StyleSheet.create({
   priceInput: {
     flex: 1,
     color: "#78716c",
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: "500",
     minWidth: 0,
   },
@@ -765,7 +878,7 @@ const styles = StyleSheet.create({
     color: "#C2410C",
   },
   priceCurrencyPrefix: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: "600",
     marginRight: 4,
   },
@@ -779,8 +892,10 @@ const styles = StyleSheet.create({
   },
   priceSeparator: {
     color: "#7c2d12",
-    fontSize: 18,
-    fontWeight: "700",
+    fontSize: 13,
+    fontWeight: "600",
+    width: 10,
+    textAlign: "center",
   },
   priceMetaRow: {
     width: "100%",
@@ -794,6 +909,41 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     flexShrink: 0,
   },
+  filterActionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    width: "100%",
+  },
+  auxFilterButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#ffffff",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#fed7aa",
+    flex: 1,
+    minHeight: 38,
+  },
+  auxFilterButtonActive: {
+    backgroundColor: "#c2410c",
+    borderColor: "#c2410c",
+  },
+  auxFilterButtonText: {
+    color: "#C2410C",
+    fontSize: 13,
+    fontWeight: "600",
+    flex: 1,
+  },
+  auxFilterButtonTextActive: {
+    color: "#ffffff",
+  },
+  auxFilterClearButton: {
+    paddingLeft: 2,
+  },
   sortWrapper: {
     position: "relative",
     zIndex: 100,
@@ -802,13 +952,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    flexShrink: 0,
     backgroundColor: "#ffffff",
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: "#fed7aa",
+    minHeight: 38,
   },
   sortButtonText: {
     color: "#C2410C",

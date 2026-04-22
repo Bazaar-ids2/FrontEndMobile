@@ -120,7 +120,7 @@ export const OrderDetailScreen = () => {
       setOrder({ ...data, items: updatedItems });
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "No se pudo cargar la orden"
+        err instanceof Error ? err.message : "Hubo un problema al cargar los detalles de la orden"
       );
     } finally {
       setIsLoading(false);
@@ -145,7 +145,7 @@ export const OrderDetailScreen = () => {
       showAlert({
         type: "error",
         title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo confirmar la entrega",
+        message: err instanceof Error ? err.message : "No se pudo confirmar la entrega. Por favor, reintenta.",
       });
     } finally {
       setIsUpdating(false);
