@@ -89,6 +89,12 @@ export const VouchersScreen = () => {
       return false;
     }
 
+    // CA 2: Validar código duplicado (solo en creación)
+    if (!editingVoucher && vouchers.some(v => v.code === form.code.trim().toUpperCase())) {
+      setFormError("Este código de cupón ya está en uso");
+      return false;
+    }
+
     if (!form.discountPercentage.trim()) {
       setFormError("El porcentaje de descuento es obligatorio");
       return false;
@@ -131,9 +137,17 @@ export const VouchersScreen = () => {
       setModalState("closed");
       resetForm();
     } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : "Error al crear el cupón"
-      );
+      // CA 2: Mejorar manejo de códigos duplicados
+      let errorMsg = "Error al crear el cupón";
+      if (err instanceof Error) {
+        const message = err.message.toLowerCase();
+        if (message.includes("duplicate") || message.includes("ya existe") || message.includes("ya está en uso")) {
+          errorMsg = "Este código de cupón ya está en uso";
+        } else {
+          errorMsg = err.message;
+        }
+      }
+      setFormError(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -158,9 +172,16 @@ export const VouchersScreen = () => {
       setModalState("closed");
       resetForm();
     } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : "Error al actualizar el cupón"
-      );
+      let errorMsg = "Error al actualizar el cupón";
+      if (err instanceof Error) {
+        const message = err.message.toLowerCase();
+        if (message.includes("duplicate") || message.includes("ya existe") || message.includes("ya está en uso")) {
+          errorMsg = "Este código de cupón ya está en uso";
+        } else {
+          errorMsg = err.message;
+        }
+      }
+      setFormError(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -204,6 +225,27 @@ export const VouchersScreen = () => {
   const openDeleteConfirm = (voucherId: number) => {
     setDeleteTargetId(voucherId);
     setModalState("confirm_delete");
+  };
+
+  // CA 3: Toggle activo/inactivo
+  const handleToggleActive = async (voucher: VoucherApi) => {
+    setIsSubmitting(true);
+
+    try {
+      const updated = await updateVoucher(voucher.id, {
+        active: !voucher.active,
+      });
+
+      setVouchers((prev) =>
+        prev.map((v) => (v.id === voucher.id ? updated : v))
+      );
+    } catch (err) {
+      const errorMsg =
+        err instanceof Error ? err.message : "Error al actualizar el cupón";
+      console.error(errorMsg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const formatDate = (dateString: string) => {
@@ -274,18 +316,36 @@ export const VouchersScreen = () => {
               style={[
                 styles.voucherCard,
                 isExpired(voucher.expirationDate) && styles.voucherCardExpired,
+                !voucher.active && styles.voucherCardInactive,
               ]}
             >
               <View style={styles.voucherHeader}>
                 <View style={styles.voucherInfo}>
                   <Text style={styles.voucherCode}>{voucher.code}</Text>
-                  {isExpired(voucher.expirationDate) && (
-                    <View style={styles.expiredBadge}>
-                      <Text style={styles.expiredBadgeText}>Expirado</Text>
-                    </View>
-                  )}
+                  <View style={styles.voucherBadges}>
+                    {!voucher.active && (
+                      <View style={styles.inactiveBadge}>
+                        <Text style={styles.inactiveBadgeText}>Inactivo</Text>
+                      </View>
+                    )}
+                    {isExpired(voucher.expirationDate) && (
+                      <View style={styles.expiredBadge}>
+                        <Text style={styles.expiredBadgeText}>Expirado</Text>
+                      </View>
+                    )}
+                  </View>
                 </View>
                 <View style={styles.voucherActions}>
+                  <TouchableOpacity 
+                    onPress={() => handleToggleActive(voucher)}
+                    disabled={isSubmitting}
+                  >
+                    <Ionicons 
+                      name={voucher.active ? "toggle" : "toggle-outline"} 
+                      size={24} 
+                      color={voucher.active ? "#2e7820" : "#78716c"} 
+                    />
+                  </TouchableOpacity>
                   <TouchableOpacity onPress={() => openEditModal(voucher)}>
                     <Ionicons name="pencil" size={20} color="#c2410c" />
                   </TouchableOpacity>
@@ -556,6 +616,10 @@ const styles = StyleSheet.create({
   voucherCardExpired: {
     opacity: 0.6,
   },
+  voucherCardInactive: {
+    opacity: 0.5,
+    backgroundColor: "#f5f5f5",
+  },
   voucherHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -563,14 +627,28 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   voucherInfo: {
-    flexDirection: "row",
-    alignItems: "center",
+    flex: 1,
     gap: 8,
   },
   voucherCode: {
     color: "#1c1917",
     fontSize: 16,
     fontWeight: "700",
+  },
+  voucherBadges: {
+    flexDirection: "row",
+    gap: 6,
+  },
+  inactiveBadge: {
+    backgroundColor: "#e5e7eb",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  inactiveBadgeText: {
+    color: "#6b7280",
+    fontSize: 10,
+    fontWeight: "600",
   },
   expiredBadge: {
     backgroundColor: "#fee2e2",
@@ -585,7 +663,8 @@ const styles = StyleSheet.create({
   },
   voucherActions: {
     flexDirection: "row",
-    gap: 16,
+    gap: 12,
+    alignItems: "center",
   },
   voucherDetails: {
     gap: 8,

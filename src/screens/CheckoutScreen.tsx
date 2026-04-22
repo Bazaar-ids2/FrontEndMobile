@@ -156,7 +156,14 @@ export const CheckoutScreen = () => {
     try {
       const voucher = await getVoucherByCode(voucherCode.trim().toUpperCase());
       
-      // Check if voucher has expired
+      // CA 2: Cupón inválido o vencido - Check if voucher is active
+      if (!voucher.active) {
+        setVoucherError("Este cupón ha sido desactivado");
+        setIsValidatingVoucher(false);
+        return;
+      }
+      
+      // CA 2: Check if voucher has expired
       const expirationDate = new Date(voucher.expirationDate);
       if (expirationDate < new Date()) {
         setVoucherError("Este cupón ha expirado");
@@ -182,10 +189,14 @@ export const CheckoutScreen = () => {
   };
 
   // Calculate discount
+  // CA 4: Descuento no superior al total
   const discountAmount = appliedVoucher
-    ? (totalPrice * appliedVoucher.discountPercentage) / 100
+    ? Math.min(
+        totalPrice,
+        (totalPrice * appliedVoucher.discountPercentage) / 100
+      )
     : 0;
-  const finalPrice = totalPrice - discountAmount;
+  const finalPrice = Math.max(0, totalPrice - discountAmount);
 
   const handleConfirm = async () => {
     if (!user || items.length === 0) return;

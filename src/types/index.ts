@@ -111,6 +111,7 @@ export interface VoucherApi {
 	code: string;
 	discountPercentage: number;
 	expirationDate: string; // ISO 8601 date
+	active: boolean; // CA 3: Desactivar cupón
 	sellerId: number;
 	createdAt?: string;
 	updatedAt?: string;
@@ -126,4 +127,5 @@ export interface VoucherUpdateDTO {
 	code?: string;
 	discountPercentage?: number;
 	expirationDate?: string;
+	active?: boolean; // Toggle activo/inactivo
 }
