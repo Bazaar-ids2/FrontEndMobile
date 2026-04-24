@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  Modal,
   ActivityIndicator,
   Image,
 } from "react-native";

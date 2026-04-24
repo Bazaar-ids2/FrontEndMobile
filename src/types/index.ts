@@ -160,3 +160,15 @@ export interface VoucherUpdateDTO {
 	dateExpired?: string;
 	state?: "ENABLE" | "DISABLE";
 }
+
+export interface AuthUser {
+	id: string;
+	email: string;
+	name: string;
+	profileImageUrl: string | null;
+}
+
+export interface LoginResponse {
+	token: string;
+	user: AuthUser;
+}

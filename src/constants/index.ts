@@ -2,6 +2,8 @@ export const API_BASE_URL = "https://gateway-yuvr.onrender.com/api";
 
 export const API_TIMEOUT_MS = 30000;
 
+export const AUTH_TOKEN_KEY = "auth_token";
+
 export const API_ENDPOINTS = {
 	products: "/products",
 	productById: (id: string | number) => `/products/${id}`,
@@ -13,6 +15,8 @@ export const API_ENDPOINTS = {
 	productImage: (filename: string) => `/products/images/${filename}`,
 	addProductImage: (productId: string | number) => `/products/${productId}/images`,
 	deleteProductImage: (filename: string) => `/products/images/${filename}`,
+	login: "/auth/login",
+	register: "/users",
 	cart: (userId: number) => `/carts/${userId}`,
 	cartItem: (userId: number, productId: number) =>
 		`/carts/${userId}/${productId}`,

@@ -25,8 +25,8 @@ export const LoginScreen = () => {
   const router = useRouter();
   const { fromProtected } = useLocalSearchParams<{ fromProtected?: string | string[] }>();
   const { login } = useAuth();
-  const [email, setEmail] = useState("demo@bazaar.app");
-  const [password, setPassword] = useState("123456");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
 
   const isProtectedRedirect = useMemo(() => {
