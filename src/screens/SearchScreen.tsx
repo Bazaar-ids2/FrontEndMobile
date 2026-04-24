@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -62,6 +62,7 @@ export const SearchScreen = () => {
   }>({ label: "Ordenar" });
   const [isSortMenuVisible, setIsSortMenuVisible] = useState(false);
   const [isPricePanelVisible, setIsPricePanelVisible] = useState(false);
+  const filtersScrollRef = useRef<ScrollView>(null);
 
   const loadCategories = useCallback(async () => {
     try {
@@ -234,6 +235,10 @@ export const SearchScreen = () => {
     ...categories.filter((cat) => !selectedCategories.includes(String(cat.id))),
   ];
 
+  useEffect(() => {
+    filtersScrollRef.current?.scrollTo({ x: 0, animated: true });
+  }, [selectedCategories]);
+
   const clearPriceFilter = (setValue: (value: string) => void) => {
     setValue("");
   };
@@ -342,6 +347,7 @@ export const SearchScreen = () => {
       {/* Category filters */}
       <View style={styles.filtersContainer}>
         <ScrollView
+          ref={filtersScrollRef}
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filtersRow}

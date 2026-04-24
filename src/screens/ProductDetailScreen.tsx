@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
-import { getProductById, deleteProduct } from "@services/products";
+import { getProductById, deleteProduct, toggleProductState } from "@services/products";
 import type { ProductDetailItem } from "@/types";
 
 export const ProductDetailScreen = () => {
@@ -35,6 +35,8 @@ export const ProductDetailScreen = () => {
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isTogglingState, setIsTogglingState] = useState(false);
+  const [productState, setProductState] = useState<string>("ENABLE");
 
   const isOwner = user && product && Number(user.id) === product.sellerId;
 
@@ -51,6 +53,7 @@ export const ProductDetailScreen = () => {
     try {
       const productResponse = await getProductById(id);
       setProduct(productResponse);
+      setProductState(productResponse.rawState ?? "ENABLE");
       setQuantity(1);
       setCurrentImageIndex(0);
     } catch (err) {
@@ -153,9 +156,47 @@ export const ProductDetailScreen = () => {
 
   const handleEditProduct = () => {
     if (!product) return;
-    router.push({
-      pathname: "/edit-listing",
-      params: { id: product.id }
+    router.push(`/edit-listing/${product.id}`);
+  };
+
+  const handleToggleProductState = async () => {
+    if (!product) return;
+    const isActive = productState !== "DISABLE";
+    showAlert({
+      type: "warning",
+      title: isActive ? "Deshabilitar publicación" : "Habilitar publicación",
+      message: isActive
+        ? "El producto dejará de aparecer en el catálogo y no podrá ser comprado."
+        : "El producto volverá a aparecer en el catálogo.",
+      buttons: [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: isActive ? "Deshabilitar" : "Habilitar",
+          style: isActive ? "destructive" : "default",
+          onPress: async () => {
+            setIsTogglingState(true);
+            try {
+              const updated = await toggleProductState(product.id);
+              setProductState(updated.state);
+              showAlert({
+                type: "success",
+                title: isActive ? "Publicación deshabilitada" : "Publicación habilitada",
+                message: isActive
+                  ? "El producto ya no es visible en el catálogo."
+                  : "El producto vuelve a ser visible en el catálogo.",
+              });
+            } catch (err) {
+              showAlert({
+                type: "error",
+                title: "Error",
+                message: err instanceof Error ? err.message : "No se pudo cambiar el estado",
+              });
+            } finally {
+              setIsTogglingState(false);
+            }
+          },
+        },
+      ],
     });
   };
 
@@ -337,28 +378,49 @@ export const ProductDetailScreen = () => {
           ) : null}
           <View style={styles.bottomBar}>
             {isOwner ? (
-              <>
-                <TouchableOpacity
-                  style={[styles.deleteButton, isDeleting && styles.deleteButtonDisabled]}
-                  activeOpacity={0.8}
-                  onPress={handleDeleteProduct}
-                  disabled={isDeleting}
-                >
-                  {isDeleting ? (
-                    <ActivityIndicator size="small" color="#dc2626" />
-                  ) : (
-                    <Ionicons name="trash-outline" size={20} color="#dc2626" />
-                  )}
-                </TouchableOpacity>
+              <View style={styles.ownerActionsContainer}>
+                <View style={styles.ownerSecondaryActions}>
+                  <TouchableOpacity
+                    style={[styles.ownerSecondaryButton, styles.deleteButton, isDeleting && styles.actionDisabled]}
+                    activeOpacity={0.7}
+                    onPress={handleDeleteProduct}
+                    disabled={isDeleting || isTogglingState}
+                  >
+                    {isDeleting ? (
+                      <ActivityIndicator size="small" color="#dc2626" />
+                    ) : (
+                      <Ionicons name="trash-outline" size={20} color="#dc2626" />
+                    )}
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.ownerSecondaryButton, styles.toggleStateButton, isTogglingState && styles.actionDisabled]}
+                    activeOpacity={0.7}
+                    onPress={handleToggleProductState}
+                    disabled={isDeleting || isTogglingState}
+                  >
+                    {isTogglingState ? (
+                      <ActivityIndicator size="small" color="#c2410c" />
+                    ) : (
+                      <Ionicons
+                        name={productState !== "DISABLE" ? "eye-outline" : "eye-off-outline"}
+                        size={20}
+                        color="#c2410c"
+                      />
+                    )}
+                  </TouchableOpacity>
+                </View>
 
                 <TouchableOpacity
-                  style={styles.editButton}
+                  style={styles.ownerMainButton}
                   activeOpacity={0.8}
                   onPress={handleEditProduct}
+                  disabled={isDeleting || isTogglingState}
                 >
-                  <Text style={styles.editButtonText}>Editar publicación</Text>
+                  <Ionicons name="create-outline" size={20} color="#ffffff" style={{ marginRight: 8 }} />
+                  <Text style={styles.ownerMainButtonText}>Editar publicación</Text>
                 </TouchableOpacity>
-              </>
+              </View>
             ) : (
               <>
                 {!isOutOfStock ? (
@@ -688,30 +750,52 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
   },
-  deleteButton: {
+  ownerActionsContainer: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  ownerSecondaryActions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  ownerSecondaryButton: {
     width: 48,
     height: 48,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: "#fecaca",
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#fef2f2",
+    borderWidth: 1,
   },
-  deleteButtonDisabled: {
+  deleteButton: {
+    backgroundColor: "#fef2f2",
+    borderColor: "#fee2e2",
+  },
+  toggleStateButton: {
+    backgroundColor: "#fff7ed",
+    borderColor: "#ffedd5",
+  },
+  actionDisabled: {
     opacity: 0.5,
   },
-  editButton: {
+  ownerMainButton: {
     flex: 1,
-    backgroundColor: "#c2410c",
-    borderRadius: 8,
     height: 48,
+    backgroundColor: "#c2410c",
+    borderRadius: 12,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: "#c2410c",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  editButtonText: {
+  ownerMainButtonText: {
     color: "#ffffff",
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
   },
   bottomBarSafeArea: {

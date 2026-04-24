@@ -26,10 +26,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
         const storedUser = await SecureStore.getItemAsync('user_data');
-        
+
         if (token && storedUser) {
+          const parsed = JSON.parse(storedUser) as AuthUser;
+          // If stored user has no id, try to recover it from the JWT
+          if (!parsed.id || parsed.id === '') {
+            const payload = decodeJwt(token);
+            const recoveredId = payload?.sub ?? payload?.id ?? payload?.userId ?? payload?.user_id;
+            if (recoveredId) {
+              parsed.id = String(recoveredId);
+              await SecureStore.setItemAsync('user_data', JSON.stringify(parsed));
+            }
+          }
           setIsAuthenticated(true);
-          setUser(JSON.parse(storedUser));
+          setUser(parsed);
         }
       } catch (e) {
         console.error('Failed to load auth data', e);
@@ -43,10 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     try {
-      const response = await apiClient.post<LoginResponse>(API_ENDPOINTS.login, {
-        email,
-        password,
-      });
+      const response = await apiClient.post(API_ENDPOINTS.login, { email, password });
 
       const { access_token } = response.data;
 
@@ -55,7 +62,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       await SecureStore.setItemAsync(AUTH_TOKEN_KEY, access_token);
-      
+
       let userData: AuthUser;
       try {
         // Try to fetch user data if profile endpoint exists
@@ -71,9 +78,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           profileImageUrl: null,
         };
       }
-
       await SecureStore.setItemAsync('user_data', JSON.stringify(userData));
-      
+
       setIsAuthenticated(true);
       setUser(userData);
     } catch (error) {

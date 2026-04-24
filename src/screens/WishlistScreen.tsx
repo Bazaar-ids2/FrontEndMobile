@@ -9,9 +9,13 @@ import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "@context/AuthContext";
+import { useAppAlert } from "@context/AppAlertContext";
+import { useCart } from "@context/CartContext";
 
 interface WishlistItem {
   id: string;
+  productId: number;
   name: string;
   price: number;
   inStock: boolean;
@@ -20,14 +24,43 @@ interface WishlistItem {
 
 // TODO: reemplazar con datos de la API
 const MOCK_WISHLIST: WishlistItem[] = [
-  { id: "1", name: "", price: 1850000, inStock: true, image: null },
-  { id: "2", name: "PlayStation 5", price: 680000, inStock: true, image: null },
-  { id: "3", name: "Zapatillas Adidas", price: 0, inStock: false, image: null },
-  { id: "4", name: "Cámara Sony A7 IV", price: 2200000, inStock: true, image: null },
+  { id: "1", productId: 1, name: "", price: 1850000, inStock: true, image: null },
+  { id: "2", productId: 2, name: "PlayStation 5", price: 680000, inStock: true, image: null },
+  { id: "3", productId: 3, name: "Zapatillas Adidas", price: 0, inStock: false, image: null },
+  { id: "4", productId: 4, name: "Cámara Sony A7 IV", price: 2200000, inStock: true, image: null },
 ];
 
 export const WishlistScreen = () => {
   const router = useRouter();
+  const { isAuthenticated } = useAuth();
+  const { addItem } = useCart();
+  const { showAlert } = useAppAlert();
+
+  const handleAddToCart = async (item: WishlistItem) => {
+    if (!isAuthenticated) {
+      router.push("/login");
+      return;
+    }
+
+    try {
+      await addItem(item.productId, 1);
+      showAlert({
+        type: "success",
+        title: "Agregado al carrito",
+        message: item.name ? `${item.name} se agregó al carrito` : "El producto se agregó al carrito",
+        buttons: [
+          { text: "Seguir viendo", style: "cancel" },
+          { text: "Ir al carrito", onPress: () => router.push("/(tabs)/cart") },
+        ],
+      });
+    } catch (err) {
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "No se pudo agregar al carrito",
+      });
+    }
+  };
 
   const renderItem = ({ item }: { item: WishlistItem }) => (
     <View style={[styles.card, !item.inStock && styles.cardUnavailable]}>
@@ -55,9 +88,7 @@ export const WishlistScreen = () => {
               <TouchableOpacity
                 style={styles.addToCartButton}
                 activeOpacity={0.8}
-                onPress={() => {
-                  /* TODO: agregar al carrito */
-                }}
+                onPress={() => void handleAddToCart(item)}
               >
                 <Text style={styles.addToCartText}>Agregar al carrito</Text>
               </TouchableOpacity>
