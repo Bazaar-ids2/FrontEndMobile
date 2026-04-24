@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,6 +18,7 @@ import Animated, { FadeInUp, FadeIn } from "react-native-reanimated";
 import { AnimatedPressable } from "@components/AnimatedPressable";
 import { registerUser } from "@services/users";
 import { ApiRequestError } from "@services/api";
+import { useAppAlert } from "@context/AppAlertContext";
 
 type PasswordStrength = "none" | "low" | "medium" | "high";
 
@@ -52,16 +52,20 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const RegisterScreen = () => {
   const router = useRouter();
+  const { showAlert } = useAppAlert();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
 
   const strength = getStrength(password);
   const checks = getPasswordChecks(password);
   const isEmailValid = EMAIL_REGEX.test(email.trim());
+  const passwordsMatch = password === confirmPassword;
 
   const isFormValid =
     name.trim().length > 0 &&
@@ -69,11 +73,14 @@ export const RegisterScreen = () => {
     checks.minLength &&
     checks.hasUppercase &&
     checks.hasLowercase &&
-    checks.hasNumber;
+    checks.hasNumber &&
+    passwordsMatch &&
+    confirmPassword.length > 0;
 
   const errors = {
     name: submitted && name.trim().length === 0,
     email: submitted && (!isEmailValid || email.trim().length === 0),
+    confirmPassword: submitted && !passwordsMatch,
   };
 
   const [isRegistering, setIsRegistering] = useState(false);
@@ -91,18 +98,19 @@ export const RegisterScreen = () => {
         password: password,
       });
 
-      Alert.alert(
-        "¡Cuenta creada!",
-        "Tu cuenta ha sido creada con éxito. Ahora podés iniciar sesión.",
-        [{ text: "OK", onPress: () => router.replace("/login") }]
-      );
+      showAlert({
+        type: "success",
+        title: "¡Cuenta creada!",
+        message: "Tu cuenta ha sido creada con éxito. Ahora podés iniciar sesión.",
+        buttons: [{ text: "OK", onPress: () => router.replace("/login") }],
+      });
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === 409) {
         setRegisterError("Ya existe una cuenta con este correo electrónico");
+      } else if (error instanceof ApiRequestError || error instanceof Error) {
+        setRegisterError(error.message || "Ocurrió un error al crear la cuenta");
       } else {
-        setRegisterError(
-          error instanceof Error ? error.message : "Ocurrió un error al crear la cuenta"
-        );
+        setRegisterError("Ocurrió un error al crear la cuenta");
       }
     } finally {
       setIsRegistering(false);
@@ -241,6 +249,40 @@ export const RegisterScreen = () => {
                 <CheckMark passed={checks.hasSpecial} /> Símbolo especial
               </Text>
             </View>
+          )}
+
+          <Text style={styles.label}>Repetir contraseña</Text>
+          <View
+            style={[
+              styles.passwordContainer,
+              errors.confirmPassword && styles.inputError,
+            ]}
+          >
+            <TextInput
+              style={styles.passwordInput}
+              placeholder="••••••••"
+              placeholderTextColor="#78716c"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              secureTextEntry={!showConfirmPassword}
+              autoComplete="new-password"
+            />
+            <TouchableOpacity
+              style={styles.eyeButton}
+              onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+            >
+              <Ionicons
+                name={showConfirmPassword ? "eye-outline" : "eye-off-outline"}
+                size={20}
+                color="#78716c"
+              />
+            </TouchableOpacity>
+          </View>
+          {confirmPassword.length > 0 && !passwordsMatch && (
+            <Text style={styles.fieldError}>Las contraseñas no coinciden</Text>
+          )}
+          {confirmPassword.length > 0 && passwordsMatch && (
+            <Text style={[styles.fieldError, { color: "#16a34a" }]}>✓ Las contraseñas coinciden</Text>
           )}
 
           <AnimatedPressable

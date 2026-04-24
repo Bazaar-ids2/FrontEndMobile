@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
-import { getProductById, deleteProduct } from "@services/products";
+import { getProductById, deleteProduct, toggleProductState } from "@services/products";
 import type { ProductDetailItem } from "@/types";
 
 export const ProductDetailScreen = () => {
@@ -35,6 +35,8 @@ export const ProductDetailScreen = () => {
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isTogglingState, setIsTogglingState] = useState(false);
+  const [productState, setProductState] = useState<string>("ENABLE");
 
   const isOwner = user && product && Number(user.id) === product.sellerId;
 
@@ -51,6 +53,7 @@ export const ProductDetailScreen = () => {
     try {
       const productResponse = await getProductById(id);
       setProduct(productResponse);
+      setProductState(productResponse.rawState ?? "ENABLE");
       setQuantity(1);
       setCurrentImageIndex(0);
     } catch (err) {
@@ -156,6 +159,47 @@ export const ProductDetailScreen = () => {
     router.push({
       pathname: "/edit-listing",
       params: { id: product.id }
+    });
+  };
+
+  const handleToggleProductState = async () => {
+    if (!product) return;
+    const isActive = productState !== "DISABLE";
+    showAlert({
+      type: "warning",
+      title: isActive ? "Deshabilitar publicación" : "Habilitar publicación",
+      message: isActive
+        ? "El producto dejará de aparecer en el catálogo y no podrá ser comprado."
+        : "El producto volverá a aparecer en el catálogo.",
+      buttons: [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: isActive ? "Deshabilitar" : "Habilitar",
+          style: isActive ? "destructive" : "default",
+          onPress: async () => {
+            setIsTogglingState(true);
+            try {
+              const updated = await toggleProductState(product.id);
+              setProductState(updated.state);
+              showAlert({
+                type: "success",
+                title: isActive ? "Publicación deshabilitada" : "Publicación habilitada",
+                message: isActive
+                  ? "El producto ya no es visible en el catálogo."
+                  : "El producto vuelve a ser visible en el catálogo.",
+              });
+            } catch (err) {
+              showAlert({
+                type: "error",
+                title: "Error",
+                message: err instanceof Error ? err.message : "No se pudo cambiar el estado",
+              });
+            } finally {
+              setIsTogglingState(false);
+            }
+          },
+        },
+      ],
     });
   };
 
@@ -342,12 +386,29 @@ export const ProductDetailScreen = () => {
                   style={[styles.deleteButton, isDeleting && styles.deleteButtonDisabled]}
                   activeOpacity={0.8}
                   onPress={handleDeleteProduct}
-                  disabled={isDeleting}
+                  disabled={isDeleting || isTogglingState}
                 >
                   {isDeleting ? (
                     <ActivityIndicator size="small" color="#dc2626" />
                   ) : (
                     <Ionicons name="trash-outline" size={20} color="#dc2626" />
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.toggleStateButton, isTogglingState && styles.deleteButtonDisabled]}
+                  activeOpacity={0.8}
+                  onPress={handleToggleProductState}
+                  disabled={isDeleting || isTogglingState}
+                >
+                  {isTogglingState ? (
+                    <ActivityIndicator size="small" color="#c2410c" />
+                  ) : (
+                    <Ionicons
+                      name={productState !== "DISABLE" ? "eye-outline" : "eye-off-outline"}
+                      size={20}
+                      color="#c2410c"
+                    />
                   )}
                 </TouchableOpacity>
 
@@ -700,6 +761,16 @@ const styles = StyleSheet.create({
   },
   deleteButtonDisabled: {
     opacity: 0.5,
+  },
+  toggleStateButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: "#fdba74",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#fff7ed",
   },
   editButton: {
     flex: 1,

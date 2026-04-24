@@ -58,6 +58,7 @@ export interface ProductDetailItem {
 	};
 	sellerId: number;
 	images: string[];
+	rawState: string;
 }
 
 export interface CartApiResponse {

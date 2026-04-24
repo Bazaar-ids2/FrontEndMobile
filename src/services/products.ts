@@ -48,6 +48,7 @@ const mapProductToDetailItem = (
     avatar: null,
   },
   sellerId: product.sellerId,
+  rawState: product.state,
   images:
     product.pictures
       ?.map((filename) => buildProductImageUrl(filename))
@@ -354,6 +355,13 @@ export const createProduct = async (input: CreateProductInput) => {
 
 export const deleteProduct = async (productId: string | number) => {
   await apiClient.delete(API_ENDPOINTS.productById(productId));
+};
+
+export const toggleProductState = async (productId: string | number) => {
+  const response = await apiClient.patch<ProductApi>(
+    API_ENDPOINTS.productState(productId)
+  );
+  return response.data;
 };
 
 export const updateProduct = async (

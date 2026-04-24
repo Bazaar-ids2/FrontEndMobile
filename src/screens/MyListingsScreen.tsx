@@ -14,7 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getSellerListings, deleteProduct } from "@services/products";
+import { getSellerListings, deleteProduct, toggleProductState } from "@services/products";
 
 type ListingStatus = "active" | "no_stock" | "disabled";
 
@@ -44,6 +44,7 @@ export const MyListingsScreen = () => {
   const [listings, setListings] = useState<Listing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [isToggling, setIsToggling] = useState<string | null>(null);
 
   const loadListings = useCallback(async () => {
     if (!user) return;
@@ -98,6 +99,47 @@ export const MyListingsScreen = () => {
               setIsDeleting(null);
             }
           } 
+        },
+      ],
+    });
+  };
+
+  const handleToggleState = (item: Listing) => {
+    const currentStatus = mapStatus(item.status, item.stock);
+    const isCurrentlyActive = currentStatus === "active";
+    showAlert({
+      type: "warning",
+      title: isCurrentlyActive ? "Deshabilitar publicación" : "Habilitar publicación",
+      message: isCurrentlyActive
+        ? "La publicación \"" + item.name + "\" dejará de ser visible en el catálogo."
+        : "La publicación \"" + item.name + "\" volverá a aparecer en el catálogo.",
+      buttons: [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: isCurrentlyActive ? "Deshabilitar" : "Habilitar",
+          style: isCurrentlyActive ? "destructive" : "default",
+          onPress: async () => {
+            setIsToggling(item.id);
+            try {
+              const updated = await toggleProductState(item.id);
+              setListings(prev =>
+                prev.map(l =>
+                  l.id === item.id ? { ...l, status: updated.state, stock: updated.stock } : l
+                )
+              );
+              showAlert({
+                type: "success",
+                title: isCurrentlyActive ? "Publicación deshabilitada" : "Publicación habilitada",
+                message: isCurrentlyActive
+                  ? "La publicación ya no es visible en el catálogo."
+                  : "La publicación vuelve a ser visible en el catálogo.",
+              });
+            } catch (err) {
+              showAlert({ type: "error", title: "Error", message: "No se pudo cambiar el estado de la publicación" });
+            } finally {
+              setIsToggling(null);
+            }
+          },
         },
       ],
     });
@@ -178,6 +220,8 @@ export const MyListingsScreen = () => {
         ItemSeparatorComponent={() => <View style={styles.divider} />}
         renderItem={({ item }) => {
           const status = mapStatus(item.status, item.stock);
+          const currentStatus = status;
+          const isCurrentlyActive = currentStatus === "active";
           const isLowStock = item.stock > 0 && item.stock <= LOW_STOCK_THRESHOLD;
           const isNoStock = item.stock === 0;
           const isDisabled = status === "disabled";
@@ -225,10 +269,30 @@ export const MyListingsScreen = () => {
               </View>
 
               <View style={styles.listingActions}>
+                {currentStatus !== "no_stock" && (
+                  <TouchableOpacity
+                    style={[
+                      styles.toggleActionButton,
+                      isCurrentlyActive ? styles.toggleButtonActive : styles.toggleButtonDisabled,
+                    ]}
+                    onPress={() => handleToggleState(item)}
+                    disabled={isToggling === item.id || isDeleting === item.id}
+                  >
+                    {isToggling === item.id ? (
+                      <ActivityIndicator size="small" color={isCurrentlyActive ? "#c2410c" : "#16a34a"} />
+                    ) : (
+                      <Ionicons
+                        name={isCurrentlyActive ? "eye-outline" : "eye-off-outline"}
+                        size={18}
+                        color={isCurrentlyActive ? "#c2410c" : "#16a34a"}
+                      />
+                    )}
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity
                   style={styles.deleteActionButton}
                   onPress={() => handleDeleteListing(item)}
-                  disabled={isDeleting === item.id}
+                  disabled={isDeleting === item.id || isToggling === item.id}
                 >
                   {isDeleting === item.id ? (
                     <ActivityIndicator size="small" color="#dc2626" />
@@ -292,6 +356,9 @@ const styles = StyleSheet.create({
   stockTextLow: { color: "#F59E0B" },
   stockTextDisabled: { color: "#a8a29e" },
   listingActions: { flexDirection: "row", alignItems: "center", gap: 12 },
+  toggleActionButton: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: 1 },
+  toggleButtonActive: { backgroundColor: "#fff7ed", borderColor: "#fdba74" },
+  toggleButtonDisabled: { backgroundColor: "#f0fdf4", borderColor: "#86efac" },
   deleteActionButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#fef2f2", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#fecaca" },
   emptyState: { alignItems: "center", justifyContent: "center", paddingTop: 80, gap: 12 },
   emptyText: { color: "#78716c", fontSize: 14 },
