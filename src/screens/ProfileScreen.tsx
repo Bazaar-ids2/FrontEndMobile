@@ -23,7 +23,6 @@ const getInitials = (name: string) => {
 export const ProfileScreen = () => {
   const router = useRouter();
   const { logout, user } = useAuth();
-
   const displayName = (user?.name && user.name.trim()) ? user.name : (user?.email ?? "Usuario");
   const displayEmail = user?.email ?? "";
   const initials = getInitials(displayName);

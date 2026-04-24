@@ -18,6 +18,7 @@ export const API_ENDPOINTS = {
 	productState: (productId: string | number) => `/products/${productId}/state`,
 	productStock: (productId: string | number, quantity: number) => `/products/${productId}/stock/${quantity}`,
 	login: "/auth/login",
+	profile: "/users/me",
 	register: "/users",
 	cart: (userId: number) => `/carts/${userId}`,
 	cartItem: (userId: number, productId: number) =>
