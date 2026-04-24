@@ -58,6 +58,7 @@ export interface ProductDetailItem {
 	};
 	sellerId: number;
 	images: string[];
+	rawState: string;
 }
 
 export interface CartApiResponse {
@@ -169,6 +170,7 @@ export interface AuthUser {
 }
 
 export interface LoginResponse {
-	token: string;
-	user: AuthUser;
+	access_token: string;
+	token_type: string;
+	user?: AuthUser;
 }

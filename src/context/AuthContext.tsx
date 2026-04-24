@@ -2,7 +2,9 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { AUTH_TOKEN_KEY, API_ENDPOINTS } from '@constants/index';
 import { apiClient } from '@services/api';
-import { AuthUser, LoginResponse } from '@/types';
+import { AuthUser } from '@/types';
+import { getCurrentUser } from '@services/users';
+import { decodeJwt } from '@utils/index';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -24,10 +26,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
         const storedUser = await SecureStore.getItemAsync('user_data');
-        
+
         if (token && storedUser) {
+          const parsed = JSON.parse(storedUser) as AuthUser;
+          // If stored user has no id, try to recover it from the JWT
+          if (!parsed.id || parsed.id === '') {
+            const payload = decodeJwt(token);
+            const recoveredId = payload?.sub ?? payload?.id ?? payload?.userId ?? payload?.user_id;
+            if (recoveredId) {
+              parsed.id = String(recoveredId);
+              await SecureStore.setItemAsync('user_data', JSON.stringify(parsed));
+            }
+          }
           setIsAuthenticated(true);
-          setUser(JSON.parse(storedUser));
+          setUser(parsed);
         }
       } catch (e) {
         console.error('Failed to load auth data', e);
@@ -41,20 +53,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     try {
-      const response = await apiClient.post<LoginResponse>(API_ENDPOINTS.login, {
-        email,
-        password,
-      });
+      const response = await apiClient.post(API_ENDPOINTS.login, { email, password });
 
-      const { token, user: userData } = response.data;
+      const { access_token } = response.data;
 
-      if (!token || typeof token !== 'string') {
+      if (!access_token || typeof access_token !== 'string') {
         throw new Error('No se recibió un token válido del servidor');
       }
 
-      await SecureStore.setItemAsync(AUTH_TOKEN_KEY, token);
+      await SecureStore.setItemAsync(AUTH_TOKEN_KEY, access_token);
+
+      let userData: AuthUser;
+      try {
+        // Try to fetch user data if profile endpoint exists
+        userData = await getCurrentUser();
+      } catch (e) {
+        console.warn('[AuthContext] Profile fetch failed, using fallback from JWT:', e);
+        // Fallback: extract what we can from JWT
+        const decoded = decodeJwt(access_token);
+        const emailFromToken = typeof decoded?.email === 'string' ? decoded.email : null;
+        userData = {
+          id: decoded?.sub ? String(decoded.sub) : 'unknown',
+          email: emailFromToken || email,
+          name: emailFromToken ? emailFromToken.split('@')[0] : 'Usuario',
+          profileImageUrl: null,
+        };
+      }
       await SecureStore.setItemAsync('user_data', JSON.stringify(userData));
-      
+
       setIsAuthenticated(true);
       setUser(userData);
     } catch (error) {

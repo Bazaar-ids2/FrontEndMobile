@@ -58,37 +58,27 @@ const ALERT_THEME: Record<
 	{
 		icon: keyof typeof Ionicons.glyphMap;
 		iconColor: string;
-		bgColor: string;
-		borderColor: string;
 		accentColor: string;
 	}
 > = {
 	success: {
 		icon: "checkmark-circle",
-		iconColor: "#16a34a",
-		bgColor: "#fef3c7", // App signature cream
-		borderColor: "#16a34a",
+		iconColor: "#ffffff",
 		accentColor: "#16a34a",
 	},
 	error: {
 		icon: "close-circle",
-		iconColor: "#dc2626",
-		bgColor: "#fef3c7",
-		borderColor: "#dc2626",
+		iconColor: "#ffffff",
 		accentColor: "#dc2626",
 	},
 	warning: {
 		icon: "warning",
-		iconColor: "#c2410c",
-		bgColor: "#fef3c7",
-		borderColor: "#c2410c",
+		iconColor: "#ffffff",
 		accentColor: "#c2410c",
 	},
 	info: {
 		icon: "information-circle",
-		iconColor: "#0369a1",
-		bgColor: "#fef3c7",
-		borderColor: "#0369a1",
+		iconColor: "#ffffff",
 		accentColor: "#0369a1",
 	},
 };
@@ -208,12 +198,16 @@ export const AppAlertProvider: React.FC<{ children: React.ReactNode }> = ({
 						}}
 					>
 						<Animated.View
-							style={[
-								styles.card,
-								{ backgroundColor: theme.bgColor, borderColor: theme.borderColor },
-								cardStyle,
-							]}
+							style={[styles.card, cardStyle]}
 						>
+							{/* Colored accent top strip */}
+							<View
+								style={[
+									styles.accentStrip,
+									{ backgroundColor: theme.accentColor },
+								]}
+							/>
+
 							{/* Close button */}
 							<TouchableOpacity
 								style={styles.closeButton}
@@ -223,7 +217,7 @@ export const AppAlertProvider: React.FC<{ children: React.ReactNode }> = ({
 								}}
 								activeOpacity={0.7}
 							>
-								<Ionicons name="close" size={20} color="#a8a29e" />
+								<Ionicons name="close" size={20} color={theme.accentColor} />
 							</TouchableOpacity>
 
 							{/* Icon circle */}
@@ -289,7 +283,7 @@ export const AppAlertProvider: React.FC<{ children: React.ReactNode }> = ({
 
 							{/* Auto-dismiss indicator for no-button alerts */}
 							{buttons.length === 0 && (
-								<View style={[styles.progressBar, { backgroundColor: theme.borderColor }]}>
+								<View style={[styles.progressBar, { backgroundColor: theme.accentColor + "33" }]}>
 									<View style={[styles.progressFill, { backgroundColor: theme.accentColor }]} />
 								</View>
 							)}
@@ -328,18 +322,26 @@ const styles = StyleSheet.create({
 	card: {
 		width: SCREEN_WIDTH - 56,
 		maxWidth: 360,
-		borderRadius: 24, // Smoother rounded corners
-		borderWidth: 1.5,
+		borderRadius: 20,
+		overflow: "hidden",
+		backgroundColor: "#ffffff",
 		paddingHorizontal: 24,
 		paddingTop: 36,
 		paddingBottom: 24,
 		alignItems: "center",
 		shadowColor: "#000",
 		shadowOffset: { width: 0, height: 12 },
-		shadowOpacity: 0.12,
-		shadowRadius: 24,
-		elevation: 12,
+		shadowOpacity: 0.18,
+		shadowRadius: 28,
+		elevation: 14,
 		position: "relative",
+	},
+	accentStrip: {
+		position: "absolute",
+		top: 0,
+		left: 0,
+		right: 0,
+		height: 6,
 	},
 	closeButton: {
 		position: "absolute",
@@ -375,7 +377,7 @@ const styles = StyleSheet.create({
 	message: {
 		fontSize: 14,
 		fontWeight: "400",
-		color: "#57534e",
+		color: "#44403c",
 		textAlign: "center",
 		lineHeight: 20,
 		marginBottom: 8,

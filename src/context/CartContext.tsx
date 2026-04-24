@@ -9,9 +9,11 @@ import React, {
 import { useAuth } from "@context/AuthContext";
 import {
 	getCart,
+	createCart,
 	addToCart as addToCartApi,
 	removeFromCart as removeFromCartApi,
 } from "@services/cart";
+import { ApiRequestError } from "@services/api";
 import type { CartItem } from "@/types";
 
 interface CartContextType {
@@ -36,50 +38,79 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	const userId = user ? Number(String(user.id).trim()) : null;
+	const rawUserId = user?.id;
+	const userId = rawUserId !== undefined && rawUserId !== null && rawUserId !== ''
+		? Number(rawUserId)
+		: null;
+	const hasUserId = userId !== null && !Number.isNaN(userId) && userId > 0;
 
 	const loadCart = useCallback(async () => {
-		if (!userId) return;
+		if (!hasUserId || userId === null) {
+			console.log('[Cart] loadCart skipped — no valid userId', { rawUserId, userId });
+			return;
+		}
 
 		setIsLoading(true);
 		setError(null);
 
 		try {
+			console.log('[Cart] Loading cart for userId:', userId);
 			const cartItems = await getCart(userId);
 			setItems(cartItems);
+			console.log('[Cart] Loaded', cartItems.length, 'items');
 		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: "No se pudo cargar el carrito"
-			);
+			const msg = err instanceof Error ? err.message : 'No se pudo cargar el carrito';
+			console.error('[Cart] loadCart error:', msg);
+			setError(msg);
 		} finally {
 			setIsLoading(false);
 		}
-	}, [userId]);
+	}, [hasUserId, userId, rawUserId]);
 
 	useEffect(() => {
-		if (isAuthenticated && userId) {
+		if (isAuthenticated && hasUserId) {
 			loadCart();
 		} else {
 			setItems([]);
 		}
-	}, [isAuthenticated, userId, loadCart]);
+	}, [isAuthenticated, hasUserId, loadCart]);
 
 	const addItem = useCallback(
 		async (productId: number, quantity: number) => {
-			if (!userId) return;
+			if (!hasUserId || userId === null) {
+				console.error('[Cart] addItem blocked — no valid userId', { rawUserId, userId });
+				throw new Error('Debés iniciar sesión para agregar productos al carrito');
+			}
+
+			console.log('[Cart] addItem', { userId, productId, quantity });
 
 			try {
 				await addToCartApi(userId, productId, quantity);
 				await loadCart();
+				console.log('[Cart] addItem success');
 			} catch (err) {
+				console.error('[Cart] addItem error:', err);
+				if (err instanceof ApiRequestError && err.status === 404) {
+					console.log('[Cart] Cart not found, creating...');
+					try {
+						await createCart(userId);
+						await addToCartApi(userId, productId, quantity);
+						await loadCart();
+						return;
+					} catch (retryErr) {
+						console.error('[Cart] Retry after createCart failed:', retryErr);
+						throw retryErr instanceof Error
+							? retryErr
+							: new Error('No se pudo agregar al carrito');
+					}
+				}
+
 				throw err instanceof Error
 					? err
-					: new Error("No se pudo agregar al carrito");
+					: new Error('No se pudo agregar al carrito');
 			}
 		},
-		[userId, loadCart]
+		[hasUserId, userId, rawUserId, loadCart]
 	);
 
 	const removeItem = useCallback(
