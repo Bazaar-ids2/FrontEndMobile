@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { AUTH_TOKEN_KEY, API_ENDPOINTS } from '@constants/index';
 import { apiClient } from '@services/api';
-import { AuthUser, LoginResponse } from '@/types';
+import { AuthUser } from '@/types';
 import { getCurrentUser } from '@services/users';
 import { decodeJwt } from '@utils/index';
 

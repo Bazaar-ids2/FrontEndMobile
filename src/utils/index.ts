@@ -4,7 +4,7 @@ const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345
  * Basic Base64 decoder for environments where atob() is not available.
  */
 const base64Decode = (input: string): string => {
-  let str = input.replace(/=+$/, '');
+  const str = input.replace(/=+$/, '');
   let output = '';
 
   if (str.length % 4 === 1) {
@@ -27,7 +27,7 @@ const base64Decode = (input: string): string => {
 /**
  * Decodes a JWT token payload.
  */
-export const decodeJwt = (token: string): any => {
+export const decodeJwt = (token: string): Record<string, unknown> | null => {
   try {
     const parts = token.split('.');
     if (parts.length !== 3) {

@@ -46,7 +46,7 @@ apiClient.interceptors.response.use(
 		const isProducts404 = error.config?.url?.includes("/products") && error.response?.status === 404;
 		const isCart400 = error.config?.url?.includes("/carts/") && error.response?.status === 400;
 		
-		if (!isProducts404) {
+		if (!isProducts404 && !isCart400) {
 			console.error("[API Error]", {
 				url: error.config?.url,
 				method: error.config?.method,
