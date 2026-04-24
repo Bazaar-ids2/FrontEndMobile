@@ -52,12 +52,25 @@ export const LoginScreen = () => {
 
   const handleLogin = async () => {
     setLoginError(null);
+
+    if (!email.trim() || !password) {
+      setLoginError("Completá tu correo y contraseña para ingresar.");
+      return;
+    }
+
     try {
-      await login(email.trim() || "demo@bazaar.app", password);
+      await login(email.trim(), password);
       router.replace("/(tabs)");
-    } catch {
-      // Error genérico: no revelar qué campo es incorrecto
-      setLoginError("Credenciales inválidas. Verificá tu correo y contraseña.");
+    } catch (error: unknown) {
+      // 401 = credenciales incorrectas; cualquier otro error = problema de red/servidor
+      const status = (error as { status?: number })?.status;
+      if (status === 401 || status === 403) {
+        setLoginError("Correo o contraseña incorrectos. Verificá tus datos.");
+      } else if (error instanceof Error && error.message) {
+        setLoginError(error.message);
+      } else {
+        setLoginError("No se pudo conectar. Revisá tu conexión e intentá de nuevo.");
+      }
     }
   };
 

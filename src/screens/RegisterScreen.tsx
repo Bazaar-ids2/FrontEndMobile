@@ -74,13 +74,18 @@ export const RegisterScreen = () => {
     checks.hasUppercase &&
     checks.hasLowercase &&
     checks.hasNumber &&
+    checks.hasSpecial &&
     passwordsMatch &&
     confirmPassword.length > 0;
 
   const errors = {
     name: submitted && name.trim().length === 0,
     email: submitted && (!isEmailValid || email.trim().length === 0),
-    confirmPassword: submitted && !passwordsMatch,
+    confirmPassword: submitted && confirmPassword.length > 0 && !passwordsMatch,
+    password: submitted && password.length > 0 && (
+      !checks.minLength || !checks.hasUppercase || !checks.hasLowercase ||
+      !checks.hasNumber || !checks.hasSpecial
+    ),
   };
 
   const [isRegistering, setIsRegistering] = useState(false);
@@ -108,7 +113,12 @@ export const RegisterScreen = () => {
       if (error instanceof ApiRequestError && error.status === 409) {
         setRegisterError("Ya existe una cuenta con este correo electrónico");
       } else if (error instanceof ApiRequestError || error instanceof Error) {
-        setRegisterError(error.message || "Ocurrió un error al crear la cuenta");
+        const msg = error.message;
+        setRegisterError(
+          msg && typeof msg === "string" && msg.trim().length > 0
+            ? msg
+            : "Ocurrió un error al crear la cuenta"
+        );
       } else {
         setRegisterError("Ocurrió un error al crear la cuenta");
       }
@@ -249,6 +259,11 @@ export const RegisterScreen = () => {
                 <CheckMark passed={checks.hasSpecial} /> Símbolo especial
               </Text>
             </View>
+          )}
+          {errors.password && (
+            <Text style={styles.fieldError}>
+              La contraseña no cumple todos los requisitos indicados arriba
+            </Text>
           )}
 
           <Text style={styles.label}>Repetir contraseña</Text>
