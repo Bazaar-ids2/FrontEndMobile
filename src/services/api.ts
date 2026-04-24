@@ -34,7 +34,7 @@ apiClient.interceptors.request.use(async (config) => {
 	return config;
 });
 
-export const getAuthHeaders = async () => {
+export const getAuthHeaders = async (): Promise<Record<string, string>> => {
 	const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
 	return token ? { Authorization: `Bearer ${token}` } : {};
 };

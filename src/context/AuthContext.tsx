@@ -2,18 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { AUTH_TOKEN_KEY, API_ENDPOINTS } from '@constants/index';
 import { apiClient } from '@services/api';
-
-interface AuthUser {
-  id: string;
-  email: string;
-  name: string;
-  profileImageUrl: string | null;
-}
-
-interface LoginResponse {
-  token: string;
-  user: AuthUser;
-}
+import { AuthUser, LoginResponse } from '@/types';
 
 interface AuthContextType {
   isAuthenticated: boolean;
