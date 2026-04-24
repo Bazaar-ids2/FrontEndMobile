@@ -3,6 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 import { AUTH_TOKEN_KEY, API_ENDPOINTS } from '@constants/index';
 import { apiClient } from '@services/api';
 import { AuthUser, LoginResponse } from '@/types';
+import { getCurrentUser } from '@services/users';
+import { decodeJwt } from '@utils/index';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -46,13 +48,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         password,
       });
 
-      const { token, user: userData } = response.data;
+      const { access_token } = response.data;
 
-      if (!token || typeof token !== 'string') {
+      if (!access_token || typeof access_token !== 'string') {
         throw new Error('No se recibió un token válido del servidor');
       }
 
-      await SecureStore.setItemAsync(AUTH_TOKEN_KEY, token);
+      await SecureStore.setItemAsync(AUTH_TOKEN_KEY, access_token);
+      
+      let userData: AuthUser;
+      try {
+        // Try to fetch user data if profile endpoint exists
+        userData = await getCurrentUser();
+      } catch (e) {
+        console.warn('[AuthContext] Profile fetch failed, using fallback from JWT:', e);
+        // Fallback: extract what we can from JWT
+        const decoded = decodeJwt(access_token);
+        userData = {
+          id: decoded?.sub ? String(decoded.sub) : 'unknown',
+          email: decoded?.email || email,
+          name: decoded?.email ? decoded.email.split('@')[0] : 'Usuario',
+          profileImageUrl: null,
+        };
+      }
+
       await SecureStore.setItemAsync('user_data', JSON.stringify(userData));
       
       setIsAuthenticated(true);

@@ -169,6 +169,7 @@ export interface AuthUser {
 }
 
 export interface LoginResponse {
-	token: string;
-	user: AuthUser;
+	access_token: string;
+	token_type: string;
+	user?: AuthUser;
 }

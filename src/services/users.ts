@@ -12,3 +12,8 @@ export const registerUser = async (data: RegisterInput): Promise<AuthUser> => {
   const response = await apiClient.post<AuthUser>(API_ENDPOINTS.register, data);
   return response.data;
 };
+
+export const getCurrentUser = async (): Promise<AuthUser> => {
+  const response = await apiClient.get<AuthUser>(API_ENDPOINTS.profile);
+  return response.data;
+};

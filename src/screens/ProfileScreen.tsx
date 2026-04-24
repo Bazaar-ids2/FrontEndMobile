@@ -37,12 +37,20 @@ const MOCK_LISTINGS: Listing[] = [
 
 export const ProfileScreen = () => {
   const router = useRouter();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
 
   const handleLogout = async () => {
     await logout();
     router.replace("/");
   };
+
+  const userInitials = user?.name
+    ? user.name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+    : "??";
 
   return (
     <View style={styles.container}>
@@ -76,11 +84,11 @@ export const ProfileScreen = () => {
         >
           <View style={styles.avatarRing}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{MOCK_PROFILE.initials}</Text>
+              <Text style={styles.avatarText}>{userInitials}</Text>
             </View>
           </View>
-          <Text style={styles.profileName}>{MOCK_PROFILE.name}</Text>
-          <Text style={styles.profileBio}>{MOCK_PROFILE.bio}</Text>
+          <Text style={styles.profileName}>{user?.name || 'Usuario'}</Text>
+          <Text style={styles.profileBio}>{user?.email}</Text>
         </Animated.View>
       </SafeAreaView>
 

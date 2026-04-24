@@ -16,6 +16,7 @@ export const API_ENDPOINTS = {
 	addProductImage: (productId: string | number) => `/products/${productId}/images`,
 	deleteProductImage: (filename: string) => `/products/images/${filename}`,
 	login: "/auth/login",
+	profile: "/users/me",
 	register: "/users",
 	cart: (userId: number) => `/carts/${userId}`,
 	cartItem: (userId: number, productId: number) =>
