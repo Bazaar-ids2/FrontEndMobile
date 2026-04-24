@@ -1,5 +1,6 @@
 import axios, { AxiosError } from "axios";
-import { API_BASE_URL, API_TIMEOUT_MS } from "@constants/index";
+import * as SecureStore from "expo-secure-store";
+import { API_BASE_URL, API_TIMEOUT_MS, AUTH_TOKEN_KEY } from "@constants/index";
 
 export class ApiRequestError extends Error {
 	readonly status?: number;
@@ -19,6 +20,23 @@ export const apiClient = axios.create({
 	},
 });
 
+apiClient.interceptors.request.use(async (config) => {
+	try {
+		const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
+		if (token) {
+			config.headers.set("Authorization", `Bearer ${token}`);
+		}
+	} catch (error) {
+		console.error("[API Interceptor] Error retrieving token:", error);
+	}
+	return config;
+});
+
+export const getAuthHeaders = async () => {
+	const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
+	return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
 apiClient.interceptors.response.use(
 	(response) => response,
 	(error: AxiosError<{ message?: string; detail?: string; title?: string }>) => {
@@ -35,6 +53,13 @@ apiClient.interceptors.response.use(
 				code: error.code,
 			});
 		}
+
+		if (error.response?.status === 401) {
+			SecureStore.deleteItemAsync(AUTH_TOKEN_KEY).catch(err => 
+				console.error("[API Interceptor] Error clearing token on 401:", err)
+			);
+		}
+
 		const status = error.response?.status;
 		const responseData = error.response?.data;
 		const apiMessage = responseData?.message ?? responseData?.detail ?? responseData?.title;
