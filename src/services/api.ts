@@ -24,7 +24,9 @@ apiClient.interceptors.request.use(async (config) => {
 	try {
 		const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
 		if (token) {
-			config.headers.set("Authorization", `Bearer ${token}`);
+			const authHeader = `Bearer ${token}`;
+			config.headers.set("Authorization", authHeader);
+			console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url} - Authorization: ${authHeader}`);
 		}
 	} catch (error) {
 		console.error("[API Interceptor] Error retrieving token:", error);

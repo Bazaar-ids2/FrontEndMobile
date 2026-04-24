@@ -302,6 +302,8 @@ const buildCreateProductFormData = async (
 
 const postCreateProduct = async (formData: FormData) => {
   const authHeaders = await getAuthHeaders();
+  console.log(`[API Request] POST ${API_ENDPOINTS.products} (Fetch) - Authorization: ${authHeaders.Authorization}`);
+  
   const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.products}`, {
     method: "POST",
     headers: {
@@ -381,6 +383,8 @@ export const addProductImage = async (
   formData.append("pictures", file as unknown as Blob);
 
   const authHeaders = await getAuthHeaders();
+  console.log(`[API Request] POST ${API_ENDPOINTS.addProductImage(productId)} (Fetch) - Authorization: ${authHeaders.Authorization}`);
+
   const response = await fetch(
     `${API_BASE_URL}${API_ENDPOINTS.addProductImage(productId)}`,
     {

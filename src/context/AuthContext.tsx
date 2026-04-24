@@ -52,13 +52,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     try {
-      const response = await apiClient.post<any>(API_ENDPOINTS.login, {
+      const response = await apiClient.post<LoginResponse>(API_ENDPOINTS.login, {
         email,
         password,
       });
 
-      const token = response.data.token || response.data.accessToken || response.data.access_token;
-      const userData = response.data.user || response.data.userData || response.data;
+      const { token, user: userData } = response.data;
 
       if (!token || typeof token !== 'string') {
         throw new Error('No se recibió un token válido del servidor');

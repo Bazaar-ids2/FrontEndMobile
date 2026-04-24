@@ -9,6 +9,7 @@ import {
   Platform,
   ScrollView,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -243,11 +244,15 @@ export const RegisterScreen = () => {
           )}
 
           <AnimatedPressable
-            style={[styles.submitButton, !isFormValid && styles.submitButtonDisabled]}
+            style={[styles.submitButton, (!isFormValid || isRegistering) && styles.submitButtonDisabled]}
             onPress={handleRegister}
-            disabled={!isFormValid}
+            disabled={!isFormValid || isRegistering}
           >
-            <Text style={styles.submitButtonText}>Continuar</Text>
+            {isRegistering ? (
+              <ActivityIndicator color="#ffffff" />
+            ) : (
+              <Text style={styles.submitButtonText}>Continuar</Text>
+            )}
           </AnimatedPressable>
         </Animated.View>
 
