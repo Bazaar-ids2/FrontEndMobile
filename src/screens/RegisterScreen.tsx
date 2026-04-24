@@ -8,6 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -15,6 +16,8 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInUp, FadeIn } from "react-native-reanimated";
 import { AnimatedPressable } from "@components/AnimatedPressable";
+import { registerUser } from "@services/users";
+import { ApiRequestError } from "@services/api";
 
 type PasswordStrength = "none" | "low" | "medium" | "high";
 
@@ -72,13 +75,37 @@ export const RegisterScreen = () => {
     email: submitted && (!isEmailValid || email.trim().length === 0),
   };
 
-  const handleRegister = () => {
+  const [isRegistering, setIsRegistering] = useState(false);
+
+  const handleRegister = async () => {
     setSubmitted(true);
     setRegisterError(null);
     if (!isFormValid) return;
-    // TODO: llamar API de registro
-    // Si la API devuelve 409 (email ya existe):
-    // setRegisterError("Ya existe una cuenta con este correo electrónico");
+
+    setIsRegistering(true);
+    try {
+      await registerUser({
+        name: name.trim(),
+        email: email.trim(),
+        password: password,
+      });
+
+      Alert.alert(
+        "¡Cuenta creada!",
+        "Tu cuenta ha sido creada con éxito. Ahora podés iniciar sesión.",
+        [{ text: "OK", onPress: () => router.replace("/login") }]
+      );
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 409) {
+        setRegisterError("Ya existe una cuenta con este correo electrónico");
+      } else {
+        setRegisterError(
+          error instanceof Error ? error.message : "Ocurrió un error al crear la cuenta"
+        );
+      }
+    } finally {
+      setIsRegistering(false);
+    }
   };
 
   return (

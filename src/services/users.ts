@@ -1,0 +1,14 @@
+import { API_ENDPOINTS } from "@constants/index";
+import { apiClient } from "@services/api";
+import { AuthUser } from "@/types";
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export const registerUser = async (data: RegisterInput): Promise<AuthUser> => {
+  const response = await apiClient.post<AuthUser>(API_ENDPOINTS.register, data);
+  return response.data;
+};
