@@ -26,10 +26,11 @@ apiClient.interceptors.request.use(async (config) => {
 		if (token) {
 			const authHeader = `Bearer ${token}`;
 			config.headers.set("Authorization", authHeader);
-			console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url} - Authorization: ${authHeader}`);
+			// Masked token for security
+			console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url} - Authorization: Bearer ${token.substring(0, 5)}***`);
 		}
 	} catch (error) {
-		console.error("[API Interceptor] Error retrieving token:", error);
+		console.error("[API Interceptor] Auth retrieval error");
 	}
 	return config;
 });
