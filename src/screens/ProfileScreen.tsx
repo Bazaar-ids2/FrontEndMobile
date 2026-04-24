@@ -13,31 +13,20 @@ import { useAuth } from "@context/AuthContext";
 import Animated, { FadeInDown, FadeIn } from "react-native-reanimated";
 import { AnimatedPressable } from "@components/AnimatedPressable";
 
-interface Listing {
-  id: string;
-  name: string;
-  price: number;
-  stock: number;
-  image: string | null;
-}
-
-const LOW_STOCK_THRESHOLD = 5;
-
-// TODO: reemplazar con datos de la API
-const MOCK_PROFILE = {
-  name: "Juan García",
-  initials: "JG",
-  bio: "Vendo auriculares y anteojos",
+const getInitials = (name: string) => {
+  const parts = name.trim().split(" ").filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0][0].toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
-
-const MOCK_LISTINGS: Listing[] = [
-  { id: "1", name: "AirPods Pro 3ra Gen", price: 260999, stock: 156, image: null },
-  { id: "2", name: "Anteojos De Lectura B+d Smart...", price: 49900, stock: 3, image: null },
-];
 
 export const ProfileScreen = () => {
   const router = useRouter();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+
+  const displayName = (user?.name && user.name.trim()) ? user.name : (user?.email ?? "Usuario");
+  const displayEmail = user?.email ?? "";
+  const initials = getInitials(displayName);
 
   const handleLogout = async () => {
     await logout();
@@ -76,11 +65,13 @@ export const ProfileScreen = () => {
         >
           <View style={styles.avatarRing}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{MOCK_PROFILE.initials}</Text>
+              <Text style={styles.avatarText}>{initials}</Text>
             </View>
           </View>
-          <Text style={styles.profileName}>{MOCK_PROFILE.name}</Text>
-          <Text style={styles.profileBio}>{MOCK_PROFILE.bio}</Text>
+          <Text style={styles.profileName}>{displayName}</Text>
+          {displayEmail ? (
+            <Text style={styles.profileBio}>{displayEmail}</Text>
+          ) : null}
         </Animated.View>
       </SafeAreaView>
 
@@ -90,60 +81,16 @@ export const ProfileScreen = () => {
         showsVerticalScrollIndicator={false}
       >
         {/* Mis publicaciones */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Mis publicaciones</Text>
-
-          {MOCK_LISTINGS.map((listing, index) => {
-            const isLowStock = listing.stock <= LOW_STOCK_THRESHOLD;
-            return (
-              <View key={listing.id}>
-                <TouchableOpacity
-                  style={styles.listingRow}
-                  activeOpacity={0.7}
-                  onPress={() => router.push(`/listing-detail/${listing.id}`)}
-                >
-                  <View style={styles.listingImage}>
-                    <Ionicons name="image-outline" size={28} color="#d6d3d1" />
-                  </View>
-
-                  <View style={styles.listingInfo}>
-                    <Text style={styles.listingName} numberOfLines={1}>
-                      {listing.name}
-                    </Text>
-                    <Text style={styles.listingPrice}>
-                      ${listing.price.toLocaleString("es-AR")}
-                    </Text>
-                    <View style={styles.stockRow}>
-                      {isLowStock && (
-                        <Text style={styles.stockWarning}>⚠ </Text>
-                      )}
-                      <Text
-                        style={[
-                          styles.stockText,
-                          isLowStock && styles.stockTextLow,
-                        ]}
-                      >
-                        Stock: {listing.stock}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Ionicons name="chevron-forward" size={16} color="#78716c" />
-                </TouchableOpacity>
-                {index < MOCK_LISTINGS.length - 1 && (
-                  <View style={styles.divider} />
-                )}
-              </View>
-            );
-          })}
-
-          <TouchableOpacity
-            style={styles.verTodo}
-            onPress={() => router.push("/my-listings")}
-          >
-            <Text style={styles.verTodoText}>Ver todo</Text>
-          </TouchableOpacity>
-        </View>
+        <AnimatedPressable
+          style={styles.menuItem}
+          onPress={() => router.push("/my-listings")}
+        >
+          <View style={styles.menuItemIcon}>
+            <Ionicons name="pricetag-outline" size={20} color="#c2410c" />
+          </View>
+          <Text style={styles.menuItemText}>Mis publicaciones</Text>
+          <Ionicons name="chevron-forward" size={16} color="#a8a29e" />
+        </AnimatedPressable>
 
         <Animated.View entering={FadeIn.delay(200).duration(350)}>
           <View style={styles.dividerFull} />

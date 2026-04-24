@@ -46,7 +46,7 @@ apiClient.interceptors.response.use(
 		const isProducts404 = error.config?.url?.includes("/products") && error.response?.status === 404;
 		const isCart400 = error.config?.url?.includes("/carts/") && error.response?.status === 400;
 		
-		if (!isProducts404 && !isCart400) {
+		if (!isProducts404) {
 			console.error("[API Error]", {
 				url: error.config?.url,
 				method: error.config?.method,
@@ -64,8 +64,18 @@ apiClient.interceptors.response.use(
 		}
 
 		const status = error.response?.status;
-		const responseData = error.response?.data;
-		const apiMessage = responseData?.message ?? responseData?.detail ?? responseData?.title;
+		const responseData = error.response?.data as Record<string, unknown> | undefined;
+		// Handle string message, array of messages, or nested object
+		const extractMessage = (val: unknown): string | undefined => {
+			if (typeof val === 'string' && val.trim()) return val;
+			if (Array.isArray(val) && val.length > 0) return val.join('; ');
+			return undefined;
+		};
+		const apiMessage =
+			extractMessage(responseData?.message) ??
+			extractMessage(responseData?.detail) ??
+			extractMessage(responseData?.title) ??
+			extractMessage(responseData?.error);
 
 		let fallbackMessage: string;
 

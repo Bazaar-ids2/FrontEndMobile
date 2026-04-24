@@ -156,10 +156,7 @@ export const ProductDetailScreen = () => {
 
   const handleEditProduct = () => {
     if (!product) return;
-    router.push({
-      pathname: "/edit-listing",
-      params: { id: product.id }
-    });
+    router.push(`/edit-listing/${product.id}`);
   };
 
   const handleToggleProductState = async () => {
@@ -381,45 +378,49 @@ export const ProductDetailScreen = () => {
           ) : null}
           <View style={styles.bottomBar}>
             {isOwner ? (
-              <>
-                <TouchableOpacity
-                  style={[styles.deleteButton, isDeleting && styles.deleteButtonDisabled]}
-                  activeOpacity={0.8}
-                  onPress={handleDeleteProduct}
-                  disabled={isDeleting || isTogglingState}
-                >
-                  {isDeleting ? (
-                    <ActivityIndicator size="small" color="#dc2626" />
-                  ) : (
-                    <Ionicons name="trash-outline" size={20} color="#dc2626" />
-                  )}
-                </TouchableOpacity>
+              <View style={styles.ownerActionsContainer}>
+                <View style={styles.ownerSecondaryActions}>
+                  <TouchableOpacity
+                    style={[styles.ownerSecondaryButton, styles.deleteButton, isDeleting && styles.actionDisabled]}
+                    activeOpacity={0.7}
+                    onPress={handleDeleteProduct}
+                    disabled={isDeleting || isTogglingState}
+                  >
+                    {isDeleting ? (
+                      <ActivityIndicator size="small" color="#dc2626" />
+                    ) : (
+                      <Ionicons name="trash-outline" size={20} color="#dc2626" />
+                    )}
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.ownerSecondaryButton, styles.toggleStateButton, isTogglingState && styles.actionDisabled]}
+                    activeOpacity={0.7}
+                    onPress={handleToggleProductState}
+                    disabled={isDeleting || isTogglingState}
+                  >
+                    {isTogglingState ? (
+                      <ActivityIndicator size="small" color="#c2410c" />
+                    ) : (
+                      <Ionicons
+                        name={productState !== "DISABLE" ? "eye-outline" : "eye-off-outline"}
+                        size={20}
+                        color="#c2410c"
+                      />
+                    )}
+                  </TouchableOpacity>
+                </View>
 
                 <TouchableOpacity
-                  style={[styles.toggleStateButton, isTogglingState && styles.deleteButtonDisabled]}
-                  activeOpacity={0.8}
-                  onPress={handleToggleProductState}
-                  disabled={isDeleting || isTogglingState}
-                >
-                  {isTogglingState ? (
-                    <ActivityIndicator size="small" color="#c2410c" />
-                  ) : (
-                    <Ionicons
-                      name={productState !== "DISABLE" ? "eye-outline" : "eye-off-outline"}
-                      size={20}
-                      color="#c2410c"
-                    />
-                  )}
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.editButton}
+                  style={styles.ownerMainButton}
                   activeOpacity={0.8}
                   onPress={handleEditProduct}
+                  disabled={isDeleting || isTogglingState}
                 >
-                  <Text style={styles.editButtonText}>Editar publicación</Text>
+                  <Ionicons name="create-outline" size={20} color="#ffffff" style={{ marginRight: 8 }} />
+                  <Text style={styles.ownerMainButtonText}>Editar publicación</Text>
                 </TouchableOpacity>
-              </>
+              </View>
             ) : (
               <>
                 {!isOutOfStock ? (
@@ -749,40 +750,52 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
   },
-  deleteButton: {
+  ownerActionsContainer: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  ownerSecondaryActions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  ownerSecondaryButton: {
     width: 48,
     height: 48,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: "#fecaca",
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#fef2f2",
+    borderWidth: 1,
   },
-  deleteButtonDisabled: {
-    opacity: 0.5,
+  deleteButton: {
+    backgroundColor: "#fef2f2",
+    borderColor: "#fee2e2",
   },
   toggleStateButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: "#fdba74",
-    alignItems: "center",
-    justifyContent: "center",
     backgroundColor: "#fff7ed",
+    borderColor: "#ffedd5",
   },
-  editButton: {
+  actionDisabled: {
+    opacity: 0.5,
+  },
+  ownerMainButton: {
     flex: 1,
-    backgroundColor: "#c2410c",
-    borderRadius: 8,
     height: 48,
+    backgroundColor: "#c2410c",
+    borderRadius: 12,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: "#c2410c",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  editButtonText: {
+  ownerMainButtonText: {
     color: "#ffffff",
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
   },
   bottomBarSafeArea: {
