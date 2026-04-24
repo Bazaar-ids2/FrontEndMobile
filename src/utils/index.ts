@@ -27,7 +27,8 @@ const base64Decode = (input: string): string => {
 /**
  * Decodes a JWT token payload.
  */
-export const decodeJwt = (token: string): Record<string, unknown> | null => {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const decodeJwt = (token: string): Record<string, any> | null => {
   try {
     const parts = token.split('.');
     if (parts.length !== 3) {

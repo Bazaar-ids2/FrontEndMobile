@@ -71,10 +71,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.warn('[AuthContext] Profile fetch failed, using fallback from JWT:', e);
         // Fallback: extract what we can from JWT
         const decoded = decodeJwt(access_token);
+        const emailFromToken = typeof decoded?.email === 'string' ? decoded.email : null;
         userData = {
           id: decoded?.sub ? String(decoded.sub) : 'unknown',
-          email: decoded?.email || email,
-          name: decoded?.email ? decoded.email.split('@')[0] : 'Usuario',
+          email: emailFromToken || email,
+          name: emailFromToken ? emailFromToken.split('@')[0] : 'Usuario',
           profileImageUrl: null,
         };
       }
