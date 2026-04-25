@@ -192,12 +192,10 @@ export const searchProducts = async (query: string, page = 0) => {
 
 export const getSellerListings = async (sellerId: number, page = 0, size = 50) => {
   try {
-    const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.products, {
-      params: { page, size }
+    const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.productsBySeller(sellerId), {
+      params: { sellerId, page, size }
     });
-    // Fallback filter in case backend API doesn't support 'sellerId' query parameter
     return unwrapData(response.data)
-      .filter((p) => p.sellerId === sellerId)
       .map((product) => ({
         id: String(product.id),
         name: product.title,

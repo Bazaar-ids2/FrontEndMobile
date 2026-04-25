@@ -11,6 +11,7 @@ export const API_ENDPOINTS = {
 	productsFilter: "/products/filter",
 	productsSearchByTitle: (title: string) => `/products/title/${title}`,
 	productsSearchByDescription: (description: string) => `/products/description/${description}`,
+	productsBySeller: (sellerId: number) => `/products/seller/${sellerId}`,
 	categories: "/category",
 	productImage: (filename: string) => `/products/images/${filename}`,
 	addProductImage: (productId: string | number) => `/products/${productId}/images`,

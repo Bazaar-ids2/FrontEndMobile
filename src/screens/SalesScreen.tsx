@@ -74,7 +74,7 @@ export const SalesScreen = () => {
     try {
       const [ordersData, listingsData] = await Promise.all([
         getOrdersBySeller(sellerId),
-        getSellerListings(sellerId)
+        getSellerListings(sellerId, 0, 10)
       ]);
       setOrders(ordersData);
       setListings(listingsData);
