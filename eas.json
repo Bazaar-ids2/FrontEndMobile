@@ -22,7 +22,9 @@
       "releaseChannel": "production",
       "credentialsSource": "remote",
       "env": {
-        "APP_VARIANT": "production"
+        "APP_VARIANT": "production",
+        "GRADLE_OPTS": "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=512m -Dorg.gradle.workers.max=2",
+        "JAVA_OPTS": "-Xmx4096m"
       },
       "android": {
         "buildType": "apk"
