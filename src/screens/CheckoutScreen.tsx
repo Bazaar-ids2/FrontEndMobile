@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -9,18 +9,20 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Linking,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useCart } from "@context/CartContext";
 import { createOrder } from "@services/orders";
 import { getVoucherByCode } from "@services/vouchers";
 import type { OrderCreateDTO, VoucherNormalized } from "@/types";
 
-type Step = 1 | 2 | 3;
+type Step = 1 | 2; // Step 2 is now the review/payment step
 type CheckoutState = "form" | "error" | "payment_rejected";
 
 const PROVINCIAS = [
@@ -68,15 +70,6 @@ interface AddressData {
   indicaciones: string;
 }
 
-interface PaymentData {
-  tipoTarjeta: string;
-  numero: string;
-  titular: string;
-  vencimiento: string;
-  cvv: string;
-  dni: string;
-}
-
 export const CheckoutScreen = () => {
   const router = useRouter();
   const { user } = useAuth();
@@ -100,48 +93,35 @@ export const CheckoutScreen = () => {
     indicaciones: "",
   });
 
-  const [payment, setPayment] = useState<PaymentData>({
-    tipoTarjeta: "",
-    numero: "",
-    titular: "",
-    vencimiento: "",
-    cvv: "",
-    dni: "",
-  });
-
   const [showProvincias, setShowProvincias] = useState(false);
   const [showLocalidades, setShowLocalidades] = useState(false);
-  const [showCardTypes, setShowCardTypes] = useState(false);
+
+  // Listen for deep links to close the browser on iOS
+  useEffect(() => {
+    const handleDeepLink = (event: { url: string }) => {
+      const { url } = event;
+      if (url && url.includes("bazaar://checkout")) {
+        if (Platform.OS === "ios") {
+          WebBrowser.dismissBrowser();
+        }
+        // Navigate to the orders page or home after return
+        router.replace("/(tabs)/orders");
+        loadCart(); // Refresh cart
+      }
+    };
+
+    const subscription = Linking.addEventListener("url", handleDeepLink);
+
+    return () => {
+      subscription.remove();
+    };
+  }, [router, loadCart]);
 
   const isStep1Valid =
     address.direccion.trim().length > 0 &&
     address.codigoPostal.trim().length > 0 &&
     address.provincia.length > 0 &&
     address.localidad.length > 0;
-
-  const isStep2Valid =
-    payment.tipoTarjeta.length > 0 &&
-    payment.numero.replace(/\s/g, "").length >= 13 &&
-    payment.titular.trim().length > 0 &&
-    payment.vencimiento.length === 5 &&
-    payment.cvv.length >= 3 &&
-    payment.dni.trim().length >= 7;
-
-  const formatCardNumber = (text: string) => {
-    const cleaned = text.replace(/\D/g, "").slice(0, 16);
-    return cleaned.replace(/(\d{4})(?=\d)/g, "$1 ");
-  };
-
-  const formatExpiry = (text: string) => {
-    const cleaned = text.replace(/\D/g, "").slice(0, 4);
-    if (cleaned.length >= 3) {
-      return cleaned.slice(0, 2) + "/" + cleaned.slice(2);
-    }
-    return cleaned;
-  };
-
-  const hasPaymentData =
-    payment.tipoTarjeta.length > 0 && payment.numero.length > 0;
 
   const applyVoucher = async () => {
     if (!voucherCode.trim()) {
@@ -230,9 +210,17 @@ export const CheckoutScreen = () => {
 
     setIsSubmitting(true);
     try {
-      await createOrder(orderData);
-      await loadCart();
-      router.replace("/(tabs)");
+      const order = await createOrder(orderData);
+      
+      if (order.paymentUrl) {
+        // Open Mercado Pago Checkout Pro
+        await WebBrowser.openBrowserAsync(order.paymentUrl);
+        // After returning from browser, we rely on the Linking event or manual completion
+      } else {
+        // Fallback if no payment URL is provided (e.g. order already confirmed or free)
+        await loadCart();
+        router.replace("/(tabs)/orders");
+      }
     } catch {
       setCheckoutState("error");
     } finally {
@@ -265,11 +253,7 @@ export const CheckoutScreen = () => {
             <Ionicons name="chevron-back" size={20} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>
-            {step === 1
-              ? "Dirección de entrega"
-              : step === 2
-                ? "Datos de pago"
-                : "Confirmar compra"}
+            {step === 1 ? "Dirección de entrega" : "Confirmar compra"}
           </Text>
         </View>
       </SafeAreaView>
@@ -279,9 +263,7 @@ export const CheckoutScreen = () => {
         <View style={styles.stepIndicator}>
           <StepDot number={1} currentStep={step} label="Dirección" />
           <StepLine completed={step > 1} />
-          <StepDot number={2} currentStep={step} label="Datos de pago" />
-          <StepLine completed={step > 2} />
-          <StepDot number={3} currentStep={step} label="Comprar" />
+          <StepDot number={2} currentStep={step} label="Comprar" />
         </View>
       )}
 
@@ -454,134 +436,7 @@ export const CheckoutScreen = () => {
           </View>
         )}
 
-        {step === 2 && (
-          <View style={styles.formCard}>
-            <Text style={styles.label}>Tipo de tarjeta *</Text>
-            <TouchableOpacity
-              style={styles.selectInput}
-              onPress={() => setShowCardTypes(!showCardTypes)}
-            >
-              <Text
-                style={[
-                  styles.selectText,
-                  !payment.tipoTarjeta && styles.selectPlaceholder,
-                ]}
-              >
-                {payment.tipoTarjeta || "Seleccioná un tipo"}
-              </Text>
-              <Ionicons
-                name={showCardTypes ? "chevron-up" : "chevron-down"}
-                size={16}
-                color="#78716c"
-              />
-            </TouchableOpacity>
-            {showCardTypes && (
-              <View style={styles.dropdown}>
-                {CARD_TYPES.map((type) => (
-                  <TouchableOpacity
-                    key={type}
-                    style={[
-                      styles.dropdownItem,
-                      payment.tipoTarjeta === type && styles.dropdownItemActive,
-                    ]}
-                    onPress={() => {
-                      setPayment({ ...payment, tipoTarjeta: type });
-                      setShowCardTypes(false);
-                    }}
-                  >
-                    <Text
-                      style={[
-                        styles.dropdownItemText,
-                        payment.tipoTarjeta === type && styles.dropdownItemTextActive,
-                      ]}
-                    >
-                      {type}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-
-            <Text style={styles.label}>Número de tarjeta *</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="1234 5678 9012 3456"
-              placeholderTextColor="#78716c"
-              value={payment.numero}
-              onChangeText={(t) =>
-                setPayment({ ...payment, numero: formatCardNumber(t) })
-              }
-              keyboardType="number-pad"
-              maxLength={19}
-            />
-
-            <Text style={styles.label}>Nombre del titular *</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Como figura en la tarjeta"
-              placeholderTextColor="#78716c"
-              value={payment.titular}
-              onChangeText={(t) => setPayment({ ...payment, titular: t })}
-              autoCapitalize="characters"
-            />
-
-            <View style={styles.row}>
-              <View style={styles.halfField}>
-                <Text style={styles.label}>Vencimiento *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="MM/AA"
-                  placeholderTextColor="#78716c"
-                  value={payment.vencimiento}
-                  onChangeText={(t) =>
-                    setPayment({ ...payment, vencimiento: formatExpiry(t) })
-                  }
-                  keyboardType="number-pad"
-                  maxLength={5}
-                />
-              </View>
-              <View style={styles.halfField}>
-                <Text style={styles.label}>CVV *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="123"
-                  placeholderTextColor="#78716c"
-                  value={payment.cvv}
-                  onChangeText={(t) =>
-                    setPayment({ ...payment, cvv: t.replace(/\D/g, "").slice(0, 4) })
-                  }
-                  keyboardType="number-pad"
-                  maxLength={4}
-                  secureTextEntry
-                />
-              </View>
-            </View>
-
-            <Text style={styles.label}>DNI del titular *</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="12345678"
-              placeholderTextColor="#78716c"
-              value={payment.dni}
-              onChangeText={(t) =>
-                setPayment({ ...payment, dni: t.replace(/\D/g, "").slice(0, 8) })
-              }
-              keyboardType="number-pad"
-              maxLength={8}
-            />
-
-            <TouchableOpacity
-              style={[styles.continueButton, !isStep2Valid && styles.continueButtonDisabled]}
-              activeOpacity={0.8}
-              onPress={() => setStep(3)}
-              disabled={!isStep2Valid}
-            >
-              <Text style={styles.continueButtonText}>Continuar</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {step === 3 && checkoutState === "form" && (
+        {step === 2 && checkoutState === "form" && (
           <View style={styles.confirmContainer}>
             <Text style={styles.confirmTitle}>Revisá y confirmá</Text>
 
@@ -616,38 +471,18 @@ export const CheckoutScreen = () => {
             </View>
 
             {/* Payment summary */}
-            <Text style={styles.confirmSectionLabel}>Detalle del pago</Text>
+            <Text style={styles.confirmSectionLabel}>Método de pago</Text>
             <View style={styles.confirmCard}>
               <View style={styles.confirmCardContent}>
-                {hasPaymentData ? (
-                  <View style={styles.confirmIconRow}>
-                    <Ionicons name="card-outline" size={24} color="#c2410c" />
-                    <View style={styles.confirmCardTextGroup}>
-                      <Text style={styles.confirmDetail}>
-                        {payment.tipoTarjeta} •••• {payment.numero.slice(-4)}
-                      </Text>
-                      <Text style={styles.confirmDetailSmall}>
-                        {payment.titular}
-                      </Text>
-                    </View>
+                <View style={styles.confirmIconRow}>
+                  <Ionicons name="wallet-outline" size={24} color="#c2410c" />
+                  <View style={styles.confirmCardTextGroup}>
+                    <Text style={styles.confirmDetail}>Mercado Pago</Text>
+                    <Text style={styles.confirmDetailSmall}>
+                      Serás redirigido para completar el pago de forma segura.
+                    </Text>
                   </View>
-                ) : (
-                  <View style={styles.confirmIconRow}>
-                    <Ionicons name="alert-circle-outline" size={24} color="#F59E0B" />
-                    <Text style={styles.confirmDetail}>Pendiente de pago</Text>
-                  </View>
-                )}
-                <View
-                  style={[
-                    styles.confirmDivider,
-                    !hasPaymentData && styles.confirmDividerWarning,
-                  ]}
-                />
-                <TouchableOpacity onPress={() => setStep(2)}>
-                  <Text style={styles.modifyLink}>
-                    {hasPaymentData ? "Modificar forma de pago" : "Añadir forma de pago"}
-                  </Text>
-                </TouchableOpacity>
+                </View>
               </View>
             </View>
 
