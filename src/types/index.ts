@@ -121,6 +121,7 @@ export interface OrderApi {
 	couponCode?: string;
 	discountPercentage?: number;
 	trackingCode?: string;
+	paymentUrl?: string; // URL for Mercado Pago Checkout Pro
 	createdAt?: string;
 	updatedAt?: string;
 }
