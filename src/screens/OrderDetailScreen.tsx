@@ -13,6 +13,7 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getOrderById, updateOrderStatus } from "@services/orders";
@@ -153,7 +154,14 @@ export const OrderDetailScreen = () => {
   };
 
   const canConfirmDelivery = order?.status === "SHIPPED";
+  const canPay = order?.status === "PENDING_PAYMENT" && order.paymentUrl;
   const timeline = order ? buildTimeline(order) : [];
+
+  const handlePay = async () => {
+    if (order?.paymentUrl) {
+      await WebBrowser.openBrowserAsync(order.paymentUrl);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -310,16 +318,28 @@ export const OrderDetailScreen = () => {
             </View>
           </ScrollView>
 
-          {/* Confirm delivery button */}
-          {canConfirmDelivery && (
+          {/* Confirm delivery or Pay button */}
+          {(canConfirmDelivery || canPay) && (
             <SafeAreaView edges={["bottom"]} style={styles.bottomBar}>
-              <TouchableOpacity
-                style={styles.confirmButton}
-                activeOpacity={0.8}
-                onPress={() => setShowReceivedModal(true)}
-              >
-                <Text style={styles.confirmButtonText}>Ya lo recibí</Text>
-              </TouchableOpacity>
+              {canConfirmDelivery && (
+                <TouchableOpacity
+                  style={styles.confirmButton}
+                  activeOpacity={0.8}
+                  onPress={() => setShowReceivedModal(true)}
+                >
+                  <Text style={styles.confirmButtonText}>Ya lo recibí</Text>
+                </TouchableOpacity>
+              )}
+              {canPay && (
+                <TouchableOpacity
+                  style={[styles.confirmButton, { backgroundColor: "#009ee3" }]}
+                  activeOpacity={0.8}
+                  onPress={handlePay}
+                >
+                  <Ionicons name="wallet-outline" size={20} color="#ffffff" style={{ marginRight: 8 }} />
+                  <Text style={styles.confirmButtonText}>Pagar ahora</Text>
+                </TouchableOpacity>
+              )}
             </SafeAreaView>
           )}
         </>
@@ -562,6 +582,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 8,
+    flexDirection: "row",
   },
   confirmButtonText: {
     color: "#ffffff",

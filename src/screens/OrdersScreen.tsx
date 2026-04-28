@@ -260,7 +260,7 @@ export const OrdersScreen = () => {
                       <TouchableOpacity
                         style={styles.actionButton}
                         activeOpacity={0.8}
-                        onPress={() => router.push("/checkout")}
+                        onPress={() => router.push(`/order-detail/${item.id}`)}
                       >
                         <Text style={styles.actionButtonText}>Pagar</Text>
                       </TouchableOpacity>
