@@ -9,7 +9,8 @@ import type { CartApiResponse, CartItem, ProductApi } from "@/types";
  */
 export const getCart = async (userId: number): Promise<CartItem[]> => {
 	const cartResponse = await apiClient.get<CartApiResponse>(
-		API_ENDPOINTS.cart(userId)
+		API_ENDPOINTS.cart,
+		{ headers: { "X-User-Id": String(userId) } }
 	);
 
 	const productEntries = Object.entries(cartResponse.data.products);
@@ -53,7 +54,9 @@ export const getCart = async (userId: number): Promise<CartItem[]> => {
  * Creates an empty cart for the given user.
  */
 export const createCart = async (userId: number): Promise<void> => {
-	await apiClient.post(API_ENDPOINTS.cart(userId));
+	await apiClient.post(API_ENDPOINTS.cart, null, {
+		headers: { "X-User-Id": String(userId) },
+	});
 };
 
 /**
@@ -66,8 +69,9 @@ export const addToCart = async (
 ): Promise<void> => {
 	console.log('[Cart Service] addToCart', { userId, productId, quantity });
 	// Send quantity as query param (some APIs) AND in body (others)
-	await apiClient.post(API_ENDPOINTS.cartItem(userId, productId), { quantity }, {
+	await apiClient.post(API_ENDPOINTS.cartItem(productId), { quantity }, {
 		params: { quantity },
+		headers: { "X-User-Id": String(userId) },
 	});
 };
 
@@ -78,5 +82,7 @@ export const removeFromCart = async (
 	userId: number,
 	productId: number
 ): Promise<void> => {
-	await apiClient.delete(API_ENDPOINTS.cartItem(userId, productId));
+	await apiClient.delete(API_ENDPOINTS.cartItem(productId), {
+		headers: { "X-User-Id": String(userId) },
+	});
 };
