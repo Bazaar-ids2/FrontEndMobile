@@ -44,3 +44,15 @@ export const decodeJwt = (token: string): Record<string, any> | null => {
     return null;
   }
 };
+
+/**
+ * Extracts the user ID from a JWT token.
+ * TEMPORARY: This will be replaced by the API Gateway extracting the user ID from the token.
+ */
+export const getUserIdFromToken = (token: string): string | null => {
+  const payload = decodeJwt(token);
+  if (!payload) return null;
+  
+  // Try common ID fields in JWT
+  return payload.sub || payload.id || payload.userId || null;
+};
