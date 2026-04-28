@@ -1,6 +1,7 @@
 import axios, { AxiosError } from "axios";
 import * as SecureStore from "expo-secure-store";
 import { API_BASE_URL, API_TIMEOUT_MS, AUTH_TOKEN_KEY } from "@constants/index";
+import { getUserIdFromToken } from "@utils/index";
 
 export class ApiRequestError extends Error {
 	readonly status?: number;
@@ -26,8 +27,16 @@ apiClient.interceptors.request.use(async (config) => {
 		if (token) {
 			const authHeader = `Bearer ${token}`;
 			config.headers.set("Authorization", authHeader);
+
+			// TEMPORARY: Extract user ID and send it in X-User-Id header
+			// This will be handled by the API Gateway in the future.
+			const userId = getUserIdFromToken(token);
+			if (userId) {
+				config.headers["X-User-Id"] = String(userId);
+			}
+
 			// Masked token for security
-			console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url} - Authorization: Bearer ${token.substring(0, 5)}***`);
+			console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url} - Authorization: Bearer ${token.substring(0, 5)}***, X-User-Id: ${userId}`);
 		}
 	} catch (error) {
 		console.error("[API Interceptor] Auth retrieval error");
@@ -37,7 +46,18 @@ apiClient.interceptors.request.use(async (config) => {
 
 export const getAuthHeaders = async (): Promise<Record<string, string>> => {
 	const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
-	return token ? { Authorization: `Bearer ${token}` } : {};
+	if (!token) return {};
+	
+	const headers: Record<string, string> = {
+		Authorization: `Bearer ${token}`,
+	};
+
+	const userId = getUserIdFromToken(token);
+	if (userId) {
+		headers["X-User-Id"] = userId;
+	}
+
+	return headers;
 };
 
 apiClient.interceptors.response.use(
