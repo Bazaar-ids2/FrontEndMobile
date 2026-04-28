@@ -59,8 +59,6 @@ const LOCALIDADES: Record<string, string[]> = {
   "Santa Fe": ["Rosario", "Santa Fe Capital", "Rafaela"],
 };
 
-const CARD_TYPES = ["Visa", "Mastercard", "American Express", "Cabal"];
-
 interface AddressData {
   direccion: string;
   codigoPostal: string;
