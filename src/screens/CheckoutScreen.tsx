@@ -18,7 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useCart } from "@context/CartContext";
-import { createOrder } from "@services/orders";
+import { createOrder, createOrderPreference } from "@services/orders";
 import { getVoucherByCode } from "@services/vouchers";
 import type { OrderCreateDTO, VoucherNormalized } from "@/types";
 
@@ -208,18 +208,15 @@ export const CheckoutScreen = () => {
 
     setIsSubmitting(true);
     try {
-      const order = await createOrder(orderData);
+      const response = await createOrder(orderData);
+      console.log("[Checkout] Orders created response:", JSON.stringify(response));
       
-      if (order.paymentUrl) {
-        // Open Mercado Pago Checkout Pro
-        await WebBrowser.openBrowserAsync(order.paymentUrl);
-        // After returning from browser, we rely on the Linking event or manual completion
-      } else {
-        // Fallback if no payment URL is provided (e.g. order already confirmed or free)
-        await loadCart();
-        router.replace("/(tabs)/orders");
-      }
-    } catch {
+      // Success: Clear cart and navigate to orders history
+      // The user will pay each order individually from their order detail
+      await loadCart();
+      router.replace("/(tabs)/orders");
+    } catch (err) {
+      console.error("[Checkout] handleConfirm error:", err);
       setCheckoutState("error");
     } finally {
       setIsSubmitting(false);
