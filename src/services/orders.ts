@@ -54,6 +54,17 @@ export const getOrdersBySeller = async (
 };
 
 /**
+ * Creates a Mercado Pago preference for an existing order.
+ * Returns the payment URL (init_point).
+ */
+export const createOrderPreference = async (orderId: number): Promise<string> => {
+	const response = await apiClient.post<{ init_point: string }>(
+		API_ENDPOINTS.orderMercadoPagoPreference(orderId)
+	);
+	return response.data.init_point;
+};
+
+/**
  * Updates the status of an order (e.g. confirm delivery, mark as shipped).
  */
 export const updateOrderStatus = async (
