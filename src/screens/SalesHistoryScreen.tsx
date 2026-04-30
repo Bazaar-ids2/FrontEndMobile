@@ -32,9 +32,10 @@ const ORDER_STATUS_CONFIG: Record<
   REFUND_PROCESSED: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
 };
 
-type StatusFilter = OrderApiStatus;
+type StatusFilter = OrderApiStatus | null;
 
 const FILTERS: { key: StatusFilter; label: string }[] = [
+  { key: null, label: "Todas" },
   { key: "PENDING_PAYMENT", label: "Pendientes" },
   { key: "CONFIRMED", label: "Confirmadas" },
   { key: "IN_PREPARATION", label: "En preparación" },
@@ -66,7 +67,7 @@ export const SalesHistoryScreen = () => {
   const [orders, setOrders] = useState<OrderApi[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedFilter, setSelectedFilter] = useState<StatusFilter | null>(null);
+  const [selectedFilter, setSelectedFilter] = useState<StatusFilter>(null);
 
   const sellerId = user ? Number(user.id) : null;
 
@@ -76,7 +77,13 @@ export const SalesHistoryScreen = () => {
     setError(null);
     try {
       const data = await getOrdersBySeller(sellerId);
-      setOrders(data);
+      // CA 1: ordenar por fecha descendente (más reciente primero)
+      const sorted = [...data].sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateB - dateA;
+      });
+      setOrders(sorted);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "No se pudieron cargar las ventas"
@@ -97,7 +104,9 @@ export const SalesHistoryScreen = () => {
   );
 
   const getOrderTotal = (order: OrderApi) =>
-    order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+    order.items
+      .filter((item) => item.sellerId === sellerId)
+      .reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   const renderOrder = ({ item }: { item: OrderApi }) => {
     const conf = ORDER_STATUS_CONFIG[item.status];
@@ -160,14 +169,12 @@ export const SalesHistoryScreen = () => {
           >
             {FILTERS.map((f) => (
               <TouchableOpacity
-                key={f.key}
+                key={f.key ?? "all"}
                 style={[
                   styles.filterChip,
                   selectedFilter === f.key && styles.filterChipActive,
                 ]}
-                onPress={() =>
-                  setSelectedFilter((prev) => (prev === f.key ? null : f.key))
-                }
+                onPress={() => setSelectedFilter(f.key)}
               >
                 <Text
                   style={[
@@ -205,7 +212,13 @@ export const SalesHistoryScreen = () => {
             ListEmptyComponent={
               <View style={styles.emptyState}>
                 <Ionicons name="receipt-outline" size={48} color="#d6d3d1" />
-                <Text style={styles.emptyText}>No hay órdenes con ese estado</Text>
+                <Text style={styles.emptyText}>
+                  {selectedFilter
+                    ? `No tenés ventas con el estado "${
+                        FILTERS.find((f) => f.key === selectedFilter)?.label ?? ""
+                      }"`
+                    : "Aún no tenés ventas registradas"}
+                </Text>
               </View>
             }
           />

@@ -34,9 +34,10 @@ const STATUS_CONFIG: Record<
   REFUND_PROCESSED: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
 };
 
-type StatusFilter = OrderApiStatus;
+type StatusFilter = OrderApiStatus | null;
 
-const FILTERS: { key: StatusFilter; label: string }[] = [
+const FILTERS: { key: StatusFilter | null; label: string }[] = [
+  { key: null, label: "Todas" },
   { key: "PENDING_PAYMENT", label: "Pendientes" },
   { key: "CONFIRMED", label: "Confirmadas" },
   { key: "IN_PREPARATION", label: "En preparación" },
@@ -68,7 +69,7 @@ export const OrdersScreen = () => {
   const [orders, setOrders] = useState<OrderApi[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedFilter, setSelectedFilter] = useState<StatusFilter | null>(null);
+  const [selectedFilter, setSelectedFilter] = useState<StatusFilter>(null);
   const [showReceivedModal, setShowReceivedModal] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -82,7 +83,13 @@ export const OrdersScreen = () => {
     setError(null);
     try {
       const data = await getOrdersByBuyer(userId);
-      setOrders(data);
+      // CA 1: ordenar por fecha descendente (más reciente primero)
+      const sorted = [...data].sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateB - dateA;
+      });
+      setOrders(sorted);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "No se pudieron cargar las órdenes"
@@ -98,6 +105,7 @@ export const OrdersScreen = () => {
     }, [loadOrders])
   );
 
+  // CA 3: filtrado local por estado (todos los datos ya cargados)
   const filteredOrders = orders.filter((o) =>
     selectedFilter ? o.status === selectedFilter : true
   );
@@ -124,8 +132,11 @@ export const OrdersScreen = () => {
     }
   };
 
-  const getOrderTotal = (order: OrderApi) =>
-    order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const getOrderTotal = (order: OrderApi) => {
+    const subtotal = order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+    const discount = order.discountPercentage ? (subtotal * order.discountPercentage) / 100 : 0;
+    return subtotal - discount;
+  };
 
   const getOrderFirstProduct = (order: OrderApi) =>
     order.items[0]?.productName ?? "Orden";
@@ -161,14 +172,12 @@ export const OrdersScreen = () => {
         >
           {FILTERS.map((f) => (
             <TouchableOpacity
-              key={f.key}
+              key={f.key ?? "all"}
               style={[
                 styles.filterChip,
                 selectedFilter === f.key && styles.filterChipActive,
               ]}
-              onPress={() =>
-                setSelectedFilter((prev) => (prev === f.key ? null : f.key))
-              }
+              onPress={() => setSelectedFilter(f.key)}
             >
               <Text
                 style={[

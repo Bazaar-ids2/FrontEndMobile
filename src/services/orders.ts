@@ -7,6 +7,8 @@ import type {
 	OrderUpdateStatusDTO,
 } from "@/types";
 
+// The orders API uses X-User-Id as an HTTP header for authorization on status updates.
+
 /**
  * Creates a new order.
  */
@@ -55,14 +57,22 @@ export const getOrdersBySeller = async (
 
 /**
  * Updates the status of an order (e.g. confirm delivery, mark as shipped).
+ * The userId is sent as the X-User-Id header, as required by the API contract.
+ * The trackingCode (optional) is included in the request body only when transitioning to SHIPPED.
  */
 export const updateOrderStatus = async (
 	orderId: number,
 	data: OrderUpdateStatusDTO
 ): Promise<OrderApi> => {
+	const { userId, ...body } = data;
+	const headers: Record<string, string> = {};
+	if (userId != null) {
+		headers["X-User-Id"] = String(userId);
+	}
 	const response = await apiClient.patch<OrderApi>(
 		API_ENDPOINTS.orderStatus(orderId),
-		data
+		body,
+		{ headers }
 	);
 	return response.data;
 };
