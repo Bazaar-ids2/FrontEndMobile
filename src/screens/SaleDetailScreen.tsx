@@ -227,6 +227,25 @@ export const SaleDetailScreen = () => {
           </View>
 
           {/* Seller actions based on status */}
+          {order.status === "PENDING_PAYMENT" && (
+            <View style={styles.card}>
+              <TouchableOpacity
+                style={[styles.shipButton, !isUpdating && styles.shipButtonActive]}
+                activeOpacity={0.8}
+                disabled={isUpdating}
+                onPress={() => handleUpdateStatus("CONFIRMED")}
+              >
+                {isUpdating ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={[styles.shipButtonText, styles.shipButtonTextActive]}>
+                    Confirmar orden
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          )}
+
           {order.status === "CONFIRMED" && (
             <View style={styles.card}>
               <TouchableOpacity
@@ -313,7 +332,15 @@ export const SaleDetailScreen = () => {
 
           {order.status === "SHIPPED" && (
             <View style={styles.card}>
-              <View style={styles.infoRow}>
+              {order.trackingCode ? (
+                <View style={styles.infoRow}>
+                  <Ionicons name="barcode-outline" size={22} color="#2563eb" />
+                  <Text style={styles.infoText}>
+                    Código de seguimiento: <Text style={{ fontWeight: "700" }}>{order.trackingCode}</Text>
+                  </Text>
+                </View>
+              ) : null}
+              <View style={[styles.infoRow, order.trackingCode ? { marginTop: 10 } : null]}>
                 <Ionicons name="time-outline" size={22} color="#2563eb" />
                 <Text style={styles.infoText}>Esperando confirmación de entrega del comprador</Text>
               </View>
