@@ -103,8 +103,12 @@ export const SaleDetailScreen = () => {
     }
   };
 
+  // CA 2: total parcial — solo los items del vendedor logueado
+  const getSellerItems = () =>
+    order?.items.filter((item) => item.sellerId === userId) ?? [];
+
   const getTotal = () =>
-    order?.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0) ?? 0;
+    getSellerItems().reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   return (
     <View style={styles.container}>
@@ -155,39 +159,42 @@ export const SaleDetailScreen = () => {
             </Text>
           </View>
 
-          {/* Products */}
+          {/* Products - only this seller's items (CA 2: items parciales) */}
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>Productos</Text>
-            {order.items.map((item, index) => (
-              <View key={index}>
-                <View style={styles.productRow}>
-                  <View style={styles.productImage}>
-                    {item.image ? (
-                      <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
-                    ) : (
-                      <Ionicons name="image-outline" size={28} color="#d6d3d1" />
-                    )}
+            <Text style={styles.sectionLabel}>Mis productos en esta orden</Text>
+            {getSellerItems().map((item, index) => {
+              const sellerItems = getSellerItems();
+              return (
+                <View key={index}>
+                  <View style={styles.productRow}>
+                    <View style={styles.productImage}>
+                      {item.image ? (
+                        <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
+                      ) : (
+                        <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                      )}
+                    </View>
+                    <View style={styles.productInfo}>
+                      <Text style={styles.productName}>
+                        {item.productName}
+                      </Text>
+                      <Text style={styles.productPrice}>
+                        ${item.unitPrice.toLocaleString("es-AR")}
+                      </Text>
+                      <Text style={styles.productQty}>
+                        {item.quantity} {item.quantity === 1 ? "unidad" : "unidades"}
+                      </Text>
+                    </View>
                   </View>
-                  <View style={styles.productInfo}>
-                    <Text style={styles.productName}>
-                      {item.productName}
-                    </Text>
-                    <Text style={styles.productPrice}>
-                      ${item.unitPrice.toLocaleString("es-AR")}
-                    </Text>
-                    <Text style={styles.productQty}>
-                      {item.quantity} {item.quantity === 1 ? "unidad" : "unidades"}
-                    </Text>
-                  </View>
+                  {index < sellerItems.length - 1 && (
+                    <View style={styles.productDivider} />
+                  )}
                 </View>
-                {index < order.items.length - 1 && (
-                  <View style={styles.productDivider} />
-                )}
-              </View>
-            ))}
+              );
+            })}
 
             <Text style={styles.totalText}>
-              Total: ${getTotal().toLocaleString("es-AR")}
+              Total parcial: ${getTotal().toLocaleString("es-AR")}
             </Text>
           </View>
 
