@@ -132,8 +132,11 @@ export const OrdersScreen = () => {
     }
   };
 
-  const getOrderTotal = (order: OrderApi) =>
-    order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const getOrderTotal = (order: OrderApi) => {
+    const subtotal = order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+    const discount = order.discountPercentage ? (subtotal * order.discountPercentage) / 100 : 0;
+    return subtotal - discount;
+  };
 
   const getOrderFirstProduct = (order: OrderApi) =>
     order.items[0]?.productName ?? "Orden";

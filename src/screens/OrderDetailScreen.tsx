@@ -289,10 +289,42 @@ export const OrderDetailScreen = () => {
                   )}
                 </View>
               ))}
-              <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#f5f5f4" }}>
-                <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
-                  Total: ${order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0).toLocaleString("es-AR")}
-                </Text>
+              <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#f5f5f4", gap: 4 }}>
+                {(() => {
+                  const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+                  if (order.discountPercentage) {
+                    const discount = (subtotal * order.discountPercentage) / 100;
+                    const finalTotal = subtotal - discount;
+                    return (
+                      <>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                          <Text style={{ color: "#78716c", fontSize: 14 }}>Subtotal</Text>
+                          <Text style={{ color: "#1c1917", fontSize: 14 }}>${subtotal.toLocaleString("es-AR")}</Text>
+                        </View>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                          <Text style={{ color: "#2e7820", fontSize: 14 }}>
+                            Descuento ({order.discountPercentage}%)
+                          </Text>
+                          <Text style={{ color: "#2e7820", fontSize: 14 }}>-${discount.toLocaleString("es-AR")}</Text>
+                        </View>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 4 }}>
+                          <Text style={{ color: "#1c1917", fontSize: 16, fontWeight: "700" }}>Total</Text>
+                          <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
+                            ${finalTotal.toLocaleString("es-AR")}
+                          </Text>
+                        </View>
+                      </>
+                    );
+                  }
+                  return (
+                    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                      <Text style={{ color: "#1c1917", fontSize: 16, fontWeight: "700" }}>Total</Text>
+                      <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
+                        ${subtotal.toLocaleString("es-AR")}
+                      </Text>
+                    </View>
+                  );
+                })()}
               </View>
             </View>
 
