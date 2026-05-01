@@ -76,7 +76,13 @@ export const SalesScreen = () => {
         getOrdersBySeller(sellerId),
         getSellerListings(sellerId, 0, 10)
       ]);
-      setOrders(ordersData);
+      // CA 1: ordenar por fecha descendente
+      const sortedOrders = [...ordersData].sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateB - dateA;
+      });
+      setOrders(sortedOrders);
       setListings(listingsData);
     } catch (err) {
       setError(
@@ -95,8 +101,14 @@ export const SalesScreen = () => {
 
   const recentOrders = orders.slice(0, 3);
 
-  const getOrderTotal = (order: OrderApi) =>
-    order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const getOrderTotal = (order: OrderApi) => {
+    // Filter to this seller's items; fall back to all items if backend omits sellerId
+    const filtered = order.items.filter(
+      (item) => item.sellerId != null && Number(item.sellerId) === Number(sellerId)
+    );
+    const items = filtered.length > 0 ? filtered : order.items;
+    return items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  };
 
   return (
     <View style={styles.container}>

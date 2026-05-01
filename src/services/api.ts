@@ -34,12 +34,8 @@ apiClient.interceptors.request.use(async (config) => {
 			if (userId) {
 				config.headers["X-User-Id"] = String(userId);
 			}
-
-			// Masked token for security
-			console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url} - Authorization: Bearer ${token.substring(0, 5)}***, X-User-Id: ${userId}`);
 		}
-	} catch (error) {
-		console.error("[API Interceptor] Auth retrieval error");
+	} catch {
 	}
 	return config;
 });
@@ -65,25 +61,17 @@ apiClient.interceptors.response.use(
 	(error: AxiosError<{ message?: string; detail?: string; title?: string }>) => {
 		const isProducts404 = error.config?.url?.includes("/products") && error.response?.status === 404;
 		const isCart400 = error.config?.url?.includes("/carts/") && error.response?.status === 400;
-		
-		if (!isProducts404 && !isCart400) {
-			console.error("[API Error]", {
-				url: error.config?.url,
-				method: error.config?.method,
-				status: error.response?.status,
-				data: error.response?.data,
-				message: error.message,
-				code: error.code,
-			});
+		// CA 2 (Vouchers): 409 conflict for duplicate code is an expected business error
+		const isVoucher409 = error.config?.url?.includes("/vouchers") && error.response?.status === 409;
+		const status = error.response?.status;
+
+		if (!isProducts404 && !isCart400 && !isVoucher409 && (!error.response || (status !== undefined && status >= 500))) {
 		}
 
 		if (error.response?.status === 401) {
-			SecureStore.deleteItemAsync(AUTH_TOKEN_KEY).catch(err => 
-				console.error("[API Interceptor] Error clearing token on 401:", err)
-			);
+			SecureStore.deleteItemAsync(AUTH_TOKEN_KEY).catch(() => void 0);
 		}
 
-		const status = error.response?.status;
 		const responseData = error.response?.data as Record<string, unknown> | undefined;
 		// Handle string message, array of messages, or nested object
 		const extractMessage = (val: unknown): string | undefined => {

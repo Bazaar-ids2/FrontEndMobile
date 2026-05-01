@@ -67,7 +67,6 @@ export const addToCart = async (
 	productId: number,
 	quantity: number
 ): Promise<void> => {
-	console.log('[Cart Service] addToCart', { userId, productId, quantity });
 	// Send quantity as query param (some APIs) AND in body (others)
 	await apiClient.post(API_ENDPOINTS.cartItem(productId), { quantity }, {
 		params: { quantity },

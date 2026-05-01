@@ -12,6 +12,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
+import { forgotPassword } from "../services/users";
+import { API_BASE_URL, API_ENDPOINTS } from "../constants";
 
 export const ForgotPasswordScreen = () => {
   const router = useRouter();
@@ -42,12 +44,25 @@ export const ForgotPasswordScreen = () => {
     }, 1000);
   }, []);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!isValidEmail || cooldown > 0) return;
-    // TODO: llamar API de recupero de contraseña
-    // El TP pide respuesta generica (no revelar si el email existe)
-    setSent(true);
-    startCooldown();
+    
+    const cleanEmail = email.trim().toLowerCase();
+    
+    if (__DEV__) {
+      console.log("[DEBUG] Sending forgot password for:", cleanEmail);
+      console.log("[DEBUG] To URL:", `${API_BASE_URL}${API_ENDPOINTS.forgotPassword}`);
+    }
+
+    try {
+      await forgotPassword(cleanEmail);
+      setSent(true);
+      startCooldown();
+    } catch (error) {
+      if (__DEV__) console.error("[DEBUG] Forgot password error:", error);
+      setSent(true); 
+      startCooldown();
+    }
   };
 
   const handleResend = () => {

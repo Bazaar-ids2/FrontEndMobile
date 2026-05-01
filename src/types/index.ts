@@ -101,8 +101,11 @@ export interface OrderCreateDTO {
 	buyerName: string;
 	deliveryAddress: string;
 	items: OrderItemApi[];
-	couponCode?: string;
-	discountPercentage?: number;
+}
+
+// Voucher applied as a separate step via POST /orders/vouchers/{orderId}
+export interface ApplyVoucherToOrderDTO {
+	voucherCode: string;
 }
 
 export interface OrderUpdateStatusDTO {

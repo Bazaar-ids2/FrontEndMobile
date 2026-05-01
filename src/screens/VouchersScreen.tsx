@@ -262,10 +262,7 @@ export const VouchersScreen = () => {
       setVouchers((prev) =>
         prev.map((v) => (v.id === voucher.id ? updated : v))
       );
-    } catch (err) {
-      const errorMsg =
-        err instanceof Error ? err.message : "Error al actualizar el cupón";
-      console.error(errorMsg);
+    } catch {
     } finally {
       setIsSubmitting(false);
     }

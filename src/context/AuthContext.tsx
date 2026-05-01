@@ -1,15 +1,17 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { AUTH_TOKEN_KEY, API_ENDPOINTS } from '@constants/index';
+import { AUTH_TOKEN_KEY } from '@constants/index';
 import { apiClient } from '@services/api';
 import { AuthUser } from '@/types';
 import { getCurrentUser } from '@services/users';
 import { decodeJwt } from '@utils/index';
+import { API_ENDPOINTS } from '@constants/index';
 
 interface AuthContextType {
   isAuthenticated: boolean;
   user: AuthUser | null;
   login: (email: string, password: string) => Promise<void>;
+  loginWithToken: (token: string, emailFallback?: string) => Promise<void>;
   logout: () => Promise<void>;
   isLoading: boolean;
 }
@@ -42,7 +44,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(parsed);
         }
       } catch (e) {
-        console.error('Failed to load auth data', e);
+        if (__DEV__) {
+          console.debug('Failed to load auth data', e);
+        }
       } finally {
         setIsLoading(false);
       }
@@ -51,40 +55,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadStorageData();
   }, []);
 
+  /**
+   * Saves a token and fetches/stores user data.
+   * Shared between email/password login and federated (Google) login.
+   */
+  const loginWithToken = async (access_token: string, emailFallback?: string) => {
+    await SecureStore.setItemAsync(AUTH_TOKEN_KEY, access_token);
+
+    let userData: AuthUser;
+    try {
+      userData = await getCurrentUser();
+    } catch (e) {
+      if (__DEV__) {
+        console.warn('[AuthContext] Profile fetch failed, using JWT fallback:', e);
+      }
+      const decoded = decodeJwt(access_token);
+      const emailFromToken = typeof decoded?.email === 'string' ? decoded.email : null;
+      userData = {
+        id: decoded?.sub ? String(decoded.sub) : 'unknown',
+        email: emailFromToken || emailFallback || '',
+        name: emailFromToken ? emailFromToken.split('@')[0] : 'Usuario',
+        profileImageUrl: null,
+      };
+    }
+
+    await SecureStore.setItemAsync('user_data', JSON.stringify(userData));
+    setIsAuthenticated(true);
+    setUser(userData);
+  };
+
   const login = async (email: string, password: string) => {
     try {
       const response = await apiClient.post(API_ENDPOINTS.login, { email, password });
-
       const { access_token } = response.data;
 
       if (!access_token || typeof access_token !== 'string') {
         throw new Error('No se recibió un token válido del servidor');
       }
 
-      await SecureStore.setItemAsync(AUTH_TOKEN_KEY, access_token);
-
-      let userData: AuthUser;
-      try {
-        // Try to fetch user data if profile endpoint exists
-        userData = await getCurrentUser();
-      } catch (e) {
-        console.warn('[AuthContext] Profile fetch failed, using fallback from JWT:', e);
-        // Fallback: extract what we can from JWT
-        const decoded = decodeJwt(access_token);
-        const emailFromToken = typeof decoded?.email === 'string' ? decoded.email : null;
-        userData = {
-          id: decoded?.sub ? String(decoded.sub) : 'unknown',
-          email: emailFromToken || email,
-          name: emailFromToken ? emailFromToken.split('@')[0] : 'Usuario',
-          profileImageUrl: null,
-        };
-      }
-      await SecureStore.setItemAsync('user_data', JSON.stringify(userData));
-
-      setIsAuthenticated(true);
-      setUser(userData);
+      await loginWithToken(access_token, email);
     } catch (error) {
-      console.error('[AuthContext] Login failed:', error);
+      if (__DEV__) {
+        console.debug('[AuthContext] Login failed:', error);
+      }
       throw error;
     }
   };
@@ -97,7 +110,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, login, logout, isLoading }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, login, loginWithToken, logout, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

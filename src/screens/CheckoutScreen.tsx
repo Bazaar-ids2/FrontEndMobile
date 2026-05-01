@@ -18,7 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useCart } from "@context/CartContext";
-import { createOrder, createOrderPreference } from "@services/orders";
+import { createOrder, applyVoucherToOrder, createOrderPreference } from "@services/orders";
 import { getVoucherByCode } from "@services/vouchers";
 import type { OrderCreateDTO, VoucherNormalized } from "@/types";
 
@@ -200,21 +200,40 @@ export const CheckoutScreen = () => {
         quantity: item.quantity,
         unitPrice: item.price,
       })),
-      ...(appliedVoucher && {
-        couponCode: appliedVoucher.code,
-        discountPercentage: appliedVoucher.discountPercentage,
-      }),
     };
 
     setIsSubmitting(true);
     try {
-      const response = await createOrder(orderData);
-      console.log("[Checkout] Orders created response:", JSON.stringify(response));
-      
-      // Success: Clear cart and navigate to orders history
-      // The user will pay each order individually from their order detail
-      await loadCart();
-      router.replace("/(tabs)/orders");
+      // Step 1: Create the order
+      let order = await createOrder(orderData);
+      console.log("[Checkout] Order created:", JSON.stringify(order));
+
+      // Step 2: Apply voucher if present — POST /orders/vouchers/{orderId}
+      if (appliedVoucher) {
+        try {
+          const updatedOrder = await applyVoucherToOrder(order.id, { 
+            voucherCode: appliedVoucher.code 
+          });
+          order = updatedOrder;
+          console.log("[Checkout] Voucher applied, updated order:", JSON.stringify(order));
+        } catch (voucherErr) {
+          console.error("[Checkout] Voucher application failed:", voucherErr);
+          // Voucher application failed but order was created — continue to payment
+          // The discount won't apply but the order is valid
+        }
+      }
+
+      if (order.paymentUrl) {
+        // Open Mercado Pago Checkout Pro
+        await WebBrowser.openBrowserAsync(order.paymentUrl);
+        // After returning from browser, we rely on the Linking event or manual completion
+        // We also clear the cart here because the order was successfully created
+        await loadCart();
+      } else {
+        // Fallback if no payment URL is provided (e.g. order already confirmed or free)
+        await loadCart();
+        router.replace("/(tabs)/orders");
+      }
     } catch (err) {
       console.error("[Checkout] handleConfirm error:", err);
       setCheckoutState("error");

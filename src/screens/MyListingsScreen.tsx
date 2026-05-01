@@ -52,8 +52,7 @@ export const MyListingsScreen = () => {
     try {
       const data = await getSellerListings(Number(user.id));
       setListings(data);
-    } catch (err) {
-      console.error("Error loading listings:", err);
+    } catch {
     } finally {
       setIsLoading(false);
     }
