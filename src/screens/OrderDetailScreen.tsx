@@ -13,6 +13,7 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getOrderById, updateOrderStatus } from "@services/orders";
@@ -64,9 +65,25 @@ const STATUS_LABELS: Record<OrderApiStatus, string> = {
   REFUND_PROCESSED: "Reembolso procesado",
 };
 
+const formatTimestamp = (dateStr?: string): string => {
+  if (!dateStr) return "";
+  try {
+    return new Date(dateStr).toLocaleString("es-AR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return dateStr;
+  }
+};
+
 const buildTimeline = (order: OrderApi): TimelineEntry[] => {
   const currentIndex = STATUS_ORDER.indexOf(order.status);
 
+  // Exception / non-linear states: show only the current state
   if (currentIndex === -1) {
     return [
       {
@@ -74,16 +91,29 @@ const buildTimeline = (order: OrderApi): TimelineEntry[] => {
         label: STATUS_LABELS[order.status],
         reached: true,
         trackingCode: order.trackingCode,
+        date: formatTimestamp(order.updatedAt ?? order.createdAt),
       },
     ];
   }
 
-  return STATUS_ORDER.map((status, index) => ({
-    status,
-    label: STATUS_LABELS[status],
-    reached: index <= currentIndex,
-    trackingCode: status === "SHIPPED" ? order.trackingCode : undefined,
-  }));
+  return STATUS_ORDER.map((status, index) => {
+    const isFirst = index === 0;
+    const isCurrent = index === currentIndex;
+    // Use createdAt for the first status, updatedAt for the current status, nothing for future
+    const date = isCurrent
+      ? formatTimestamp(order.updatedAt ?? order.createdAt)
+      : isFirst && index < currentIndex
+      ? formatTimestamp(order.createdAt)
+      : undefined;
+
+    return {
+      status,
+      label: STATUS_LABELS[status],
+      reached: index <= currentIndex,
+      trackingCode: status === "SHIPPED" ? order.trackingCode : undefined,
+      date,
+    };
+  });
 };
 
 export const OrderDetailScreen = () => {
@@ -153,7 +183,14 @@ export const OrderDetailScreen = () => {
   };
 
   const canConfirmDelivery = order?.status === "SHIPPED";
+  const canPay = order?.status === "PENDING_PAYMENT" && order.paymentUrl;
   const timeline = order ? buildTimeline(order) : [];
+
+  const handlePay = async () => {
+    if (order?.paymentUrl) {
+      await WebBrowser.openBrowserAsync(order.paymentUrl);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -198,12 +235,28 @@ export const OrderDetailScreen = () => {
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {/* Order number */}
+            {/* Order number + summary */}
             <View style={styles.card}>
               <Text style={styles.orderNumber}>
                 Orden #{order.id}
               </Text>
+              {order.createdAt ? (
+                <Text style={[styles.sectionLabel, { marginBottom: 0, marginTop: 4 }]}>
+                  {new Date(order.createdAt).toLocaleDateString("es-AR", { day: "2-digit", month: "short", year: "numeric" })}
+                </Text>
+              ) : null}
             </View>
+
+            {/* Delivery address */}
+            {order.deliveryAddress ? (
+              <View style={styles.card}>
+                <Text style={styles.sectionLabel}>Dirección de entrega</Text>
+                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+                  <Ionicons name="location-outline" size={18} color="#78716c" style={{ marginTop: 1 }} />
+                  <Text style={{ color: "#1c1917", fontSize: 13, flex: 1 }}>{order.deliveryAddress}</Text>
+                </View>
+              </View>
+            ) : null}
 
             {/* Products */}
             <View style={styles.card}>
@@ -236,6 +289,43 @@ export const OrderDetailScreen = () => {
                   )}
                 </View>
               ))}
+              <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#f5f5f4", gap: 4 }}>
+                {(() => {
+                  const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+                  if (order.discountPercentage) {
+                    const discount = (subtotal * order.discountPercentage) / 100;
+                    const finalTotal = subtotal - discount;
+                    return (
+                      <>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                          <Text style={{ color: "#78716c", fontSize: 14 }}>Subtotal</Text>
+                          <Text style={{ color: "#1c1917", fontSize: 14 }}>${subtotal.toLocaleString("es-AR")}</Text>
+                        </View>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                          <Text style={{ color: "#2e7820", fontSize: 14 }}>
+                            Descuento ({order.discountPercentage}%)
+                          </Text>
+                          <Text style={{ color: "#2e7820", fontSize: 14 }}>-${discount.toLocaleString("es-AR")}</Text>
+                        </View>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 4 }}>
+                          <Text style={{ color: "#1c1917", fontSize: 16, fontWeight: "700" }}>Total</Text>
+                          <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
+                            ${finalTotal.toLocaleString("es-AR")}
+                          </Text>
+                        </View>
+                      </>
+                    );
+                  }
+                  return (
+                    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                      <Text style={{ color: "#1c1917", fontSize: 16, fontWeight: "700" }}>Total</Text>
+                      <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
+                        ${subtotal.toLocaleString("es-AR")}
+                      </Text>
+                    </View>
+                  );
+                })()}
+              </View>
             </View>
 
             {/* Timeline */}
@@ -284,7 +374,7 @@ export const OrderDetailScreen = () => {
                           {entry.label}
                         </Text>
                         <Text style={styles.timelineDate}>
-                          {entry.reached ? (entry.date ?? "✓") : "—"}
+                          {entry.reached ? (entry.date ?? "Completado") : "—"}
                         </Text>
 
                         {entry.trackingCode && (
@@ -310,16 +400,28 @@ export const OrderDetailScreen = () => {
             </View>
           </ScrollView>
 
-          {/* Confirm delivery button */}
-          {canConfirmDelivery && (
+          {/* Confirm delivery or Pay button */}
+          {(canConfirmDelivery || canPay) && (
             <SafeAreaView edges={["bottom"]} style={styles.bottomBar}>
-              <TouchableOpacity
-                style={styles.confirmButton}
-                activeOpacity={0.8}
-                onPress={() => setShowReceivedModal(true)}
-              >
-                <Text style={styles.confirmButtonText}>Ya lo recibí</Text>
-              </TouchableOpacity>
+              {canConfirmDelivery && (
+                <TouchableOpacity
+                  style={styles.confirmButton}
+                  activeOpacity={0.8}
+                  onPress={() => setShowReceivedModal(true)}
+                >
+                  <Text style={styles.confirmButtonText}>Ya lo recibí</Text>
+                </TouchableOpacity>
+              )}
+              {canPay && (
+                <TouchableOpacity
+                  style={[styles.confirmButton, { backgroundColor: "#009ee3" }]}
+                  activeOpacity={0.8}
+                  onPress={handlePay}
+                >
+                  <Ionicons name="wallet-outline" size={20} color="#ffffff" style={{ marginRight: 8 }} />
+                  <Text style={styles.confirmButtonText}>Pagar ahora</Text>
+                </TouchableOpacity>
+              )}
             </SafeAreaView>
           )}
         </>
@@ -562,6 +664,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 8,
+    flexDirection: "row",
   },
   confirmButtonText: {
     color: "#ffffff",

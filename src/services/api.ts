@@ -1,6 +1,7 @@
 import axios, { AxiosError } from "axios";
 import * as SecureStore from "expo-secure-store";
 import { API_BASE_URL, API_TIMEOUT_MS, AUTH_TOKEN_KEY } from "@constants/index";
+import { getUserIdFromToken } from "@utils/index";
 
 export class ApiRequestError extends Error {
 	readonly status?: number;
@@ -26,18 +27,34 @@ apiClient.interceptors.request.use(async (config) => {
 		if (token) {
 			const authHeader = `Bearer ${token}`;
 			config.headers.set("Authorization", authHeader);
-			// Masked token for security
-			console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url} - Authorization: Bearer ${token.substring(0, 5)}***`);
+
+			// TEMPORARY: Extract user ID and send it in X-User-Id header
+			// This will be handled by the API Gateway in the future.
+			const userId = getUserIdFromToken(token);
+			if (userId) {
+				config.headers["X-User-Id"] = String(userId);
+			}
 		}
-	} catch (error) {
-		console.error("[API Interceptor] Auth retrieval error");
+	} catch (err) {
+		console.error("Error in request interceptor:", err);
 	}
 	return config;
 });
 
 export const getAuthHeaders = async (): Promise<Record<string, string>> => {
 	const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
-	return token ? { Authorization: `Bearer ${token}` } : {};
+	if (!token) return {};
+	
+	const headers: Record<string, string> = {
+		Authorization: `Bearer ${token}`,
+	};
+
+	const userId = getUserIdFromToken(token);
+	if (userId) {
+		headers["X-User-Id"] = userId;
+	}
+
+	return headers;
 };
 
 apiClient.interceptors.response.use(
@@ -45,25 +62,18 @@ apiClient.interceptors.response.use(
 	(error: AxiosError<{ message?: string; detail?: string; title?: string }>) => {
 		const isProducts404 = error.config?.url?.includes("/products") && error.response?.status === 404;
 		const isCart400 = error.config?.url?.includes("/carts/") && error.response?.status === 400;
-		
-		if (!isProducts404 && !isCart400) {
-			console.error("[API Error]", {
-				url: error.config?.url,
-				method: error.config?.method,
-				status: error.response?.status,
-				data: error.response?.data,
-				message: error.message,
-				code: error.code,
-			});
+		// CA 2 (Vouchers): 409 conflict for duplicate code is an expected business error
+		const isVoucher409 = error.config?.url?.includes("/vouchers") && error.response?.status === 409;
+		const status = error.response?.status;
+
+		if (!isProducts404 && !isCart400 && !isVoucher409 && (!error.response || (status !== undefined && status >= 500))) {
+			console.error("Server or Network Error:", error);
 		}
 
 		if (error.response?.status === 401) {
-			SecureStore.deleteItemAsync(AUTH_TOKEN_KEY).catch(err => 
-				console.error("[API Interceptor] Error clearing token on 401:", err)
-			);
+			SecureStore.deleteItemAsync(AUTH_TOKEN_KEY).catch(() => void 0);
 		}
 
-		const status = error.response?.status;
 		const responseData = error.response?.data as Record<string, unknown> | undefined;
 		// Handle string message, array of messages, or nested object
 		const extractMessage = (val: unknown): string | undefined => {

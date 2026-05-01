@@ -13,6 +13,20 @@ export const registerUser = async (data: RegisterInput): Promise<AuthUser> => {
   return response.data;
 };
 
+export const forgotPassword = async (email: string) => {
+  const response = await apiClient.post(API_ENDPOINTS.forgotPassword, { email });
+  return response.data;
+};
+
+export const resetPassword = async (token: string, password: string) => {
+  const response = await apiClient.post(API_ENDPOINTS.resetPassword, {
+    token,
+    new_password: password,
+    confirm_password: password,
+  });
+  return response.data;
+};
+
 export const getCurrentUser = async (): Promise<AuthUser> => {
   const response = await apiClient.get<AuthUser>(API_ENDPOINTS.profile);
   return response.data;

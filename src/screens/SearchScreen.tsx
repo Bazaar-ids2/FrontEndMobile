@@ -24,6 +24,7 @@ import {
 } from "@services/products";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import { AnimatedPressable } from "@components/AnimatedPressable";
+import Animated, { FadeInUp } from "react-native-reanimated";
 
 const getInitials = (fullName?: string) => {
   if (!fullName) return "US";
@@ -51,6 +52,8 @@ export const SearchScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
   const { category } = useLocalSearchParams<{ category?: string }>();
   const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
     typeof category === "string" ? [category] : []
@@ -63,6 +66,13 @@ export const SearchScreen = () => {
   const [isSortMenuVisible, setIsSortMenuVisible] = useState(false);
   const [isPricePanelVisible, setIsPricePanelVisible] = useState(false);
   const filtersScrollRef = useRef<ScrollView>(null);
+
+  const hasAnyPriceFilter = lowPrice.trim() !== "" || highPrice.trim() !== "";
+  const hasLowPrice = lowPrice.trim() !== "";
+  const hasHighPrice = highPrice.trim() !== "";
+  const priceButtonLabel = hasAnyPriceFilter
+    ? `$${lowPrice || "0"} - $${highPrice || "∞"}`
+    : "Precio";
 
   const loadCategories = useCallback(async () => {
     try {
@@ -94,10 +104,14 @@ export const SearchScreen = () => {
     searchQuery: string = "",
     sortType?: "price" | "createdAt",
     sortDesc?: boolean,
-    isRefresh = false
+    isRefresh = false,
+    append = false
   ) => {
     if (isRefresh) {
       setRefreshing(true);
+      setIsLoadingMore(false);
+    } else if (append) {
+      setIsLoadingMore(true);
     } else {
       setIsLoading(true);
     }
@@ -126,21 +140,32 @@ export const SearchScreen = () => {
         productsResponse = await getProducts(page, PRODUCTS_PAGE_SIZE);
       }
 
-      setProducts(productsResponse);
+      const hasMoreItems = productsResponse.length === PRODUCTS_PAGE_SIZE;
+      setHasMore(hasMoreItems);
+
+      if (append) {
+        setProducts((prev) => [...prev, ...productsResponse]);
+      } else {
+        setProducts(productsResponse);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "No se pudieron cargar productos"
       );
-      setProducts([]);
+      if (!append) {
+        setProducts([]);
+      }
     } finally {
       setIsLoading(false);
       setRefreshing(false);
+      setIsLoadingMore(false);
     }
   };
 
   const handleSearch = () => {
     setLastSubmittedQuery(query);
     setCurrentPage(0);
+    setHasMore(true);
     loadProducts(
       selectedCategories,
       parsePriceValue(lowPrice),
@@ -152,14 +177,34 @@ export const SearchScreen = () => {
     );
   };
 
+  const handleEndReached = () => {
+    if (!isLoadingMore && hasMore && !isLoading && !error) {
+      const nextPage = currentPage + 1;
+      setCurrentPage(nextPage);
+      loadProducts(
+        selectedCategories,
+        parsePriceValue(lowPrice),
+        parsePriceValue(highPrice),
+        nextPage,
+        lastSubmittedQuery,
+        sortConfig.type,
+        sortConfig.desc,
+        false,
+        true
+      );
+    }
+  };
+
   const onRefresh = useCallback(async () => {
+    setCurrentPage(0);
+    setHasMore(true);
     await Promise.all([
       loadCategories(),
       loadProducts(
         selectedCategories,
         parsePriceValue(lowPrice),
         parsePriceValue(highPrice),
-        currentPage,
+        0,
         lastSubmittedQuery,
         sortConfig.type,
         sortConfig.desc,
@@ -171,7 +216,6 @@ export const SearchScreen = () => {
     selectedCategories,
     lowPrice,
     highPrice,
-    currentPage,
     lastSubmittedQuery,
     sortConfig,
   ]);
@@ -189,11 +233,13 @@ export const SearchScreen = () => {
   );
 
   useEffect(() => {
+    setCurrentPage(0);
+    setHasMore(true);
     loadProducts(
       selectedCategories,
       parsePriceValue(lowPrice),
       parsePriceValue(highPrice),
-      currentPage,
+      0,
       lastSubmittedQuery,
       sortConfig.type,
       sortConfig.desc
@@ -202,25 +248,18 @@ export const SearchScreen = () => {
     selectedCategories,
     lowPrice,
     highPrice,
-    currentPage,
     lastSubmittedQuery,
     sortConfig,
   ]);
 
 
-  const canGoPrev = currentPage > 0;
-  const canGoNext = products.length === PRODUCTS_PAGE_SIZE;
-
   useEffect(() => {
     if (query.trim() === "") {
       setLastSubmittedQuery("");
       setCurrentPage(0);
+      setHasMore(true);
     }
   }, [query]);
-
-  useEffect(() => {
-    setCurrentPage(0);
-  }, [selectedCategories, lowPrice, highPrice]);
 
   const toggleCategory = (categoryId: string) => {
     setSelectedCategories((currentCategories) =>
@@ -271,17 +310,6 @@ export const SearchScreen = () => {
     setSortConfig(config);
     setIsSortMenuVisible(false);
   };
-
-  const lowPriceValue = lowPrice.trim();
-
-  const highPriceValue = highPrice.trim();
-  const hasLowPrice = lowPriceValue.length > 0;
-  const hasHighPrice = highPriceValue.length > 0;
-  const hasAnyPriceFilter = hasLowPrice || hasHighPrice;
-  const visibleProductsCount = products.length;
-  const priceButtonLabel = hasAnyPriceFilter
-    ? `Rango: ${hasLowPrice ? `$${Number(lowPriceValue).toLocaleString("es-AR")}` : "mín"} - ${hasHighPrice ? `$${Number(highPriceValue).toLocaleString("es-AR")}` : "máx"}`
-    : "Rango de precios";
 
   return (
     <View style={styles.container}>
@@ -393,7 +421,7 @@ export const SearchScreen = () => {
       <View style={styles.priceFiltersContainer}>
         <View style={styles.priceFiltersRow}>
           <View style={styles.priceMetaRow}>
-            <Text style={styles.resultsCounter}>{visibleProductsCount} resultados</Text>
+            <Text style={styles.resultsCounter}>{products.length} resultados</Text>
           </View>
 
           <View style={styles.filterActionsRow}>
@@ -625,7 +653,7 @@ export const SearchScreen = () => {
           <>
             <FlatList
               data={products}
-              keyExtractor={(item) => item.id}
+              keyExtractor={(item) => String(item.id)}
               numColumns={2}
               columnWrapperStyle={styles.productsRow}
               contentContainerStyle={styles.productsList}
@@ -640,56 +668,41 @@ export const SearchScreen = () => {
                   tintColor="#c2410c"
                 />
               }
+              onEndReached={handleEndReached}
+              onEndReachedThreshold={0.3}
               ListFooterComponent={
-                <View style={styles.paginationControls}>
-                  <TouchableOpacity
-                    style={[styles.pageArrow, !canGoPrev && styles.pageArrowDisabled]}
-                    onPress={() => canGoPrev && setCurrentPage((prev) => prev - 1)}
-                    disabled={!canGoPrev}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons
-                      name="chevron-back"
-                      size={24}
-                      color={canGoPrev ? "#7C2D12" : "#a8a29e"}
-                    />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.pageArrow, !canGoNext && styles.pageArrowDisabled]}
-                    onPress={() => canGoNext && setCurrentPage((prev) => prev + 1)}
-                    disabled={!canGoNext}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons
-                      name="chevron-forward"
-                      size={24}
-                      color={canGoNext ? "#7C2D12" : "#a8a29e"}
-                    />
-                  </TouchableOpacity>
-                </View>
-              }
-              renderItem={({ item }) => (
-                <AnimatedPressable style={styles.productCard} onPress={() => router.push(`/product/${item.id}`)}>
-                  {item.image ? (
-                    <Image source={{ uri: item.image }} style={styles.productImage} />
-                  ) : (
-                    <View style={styles.productImagePlaceholder}>
-                      <Ionicons name="image-outline" size={32} color="#d6d3d1" />
-                    </View>
-                  )}
-                  <View style={styles.productInfo}>
-                    <Text style={styles.productName} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    <Text style={styles.productPrice}>
-                      ${item.price.toLocaleString("es-AR")}
-                    </Text>
-                    <Text style={styles.productSeller} numberOfLines={1}>
-                      {item.seller}
-                    </Text>
+                isLoadingMore ? (
+                  <View style={styles.loadingMore}>
+                    <ActivityIndicator size="small" color="#c2410c" />
                   </View>
-                </AnimatedPressable>
+                ) : null
+              }
+              renderItem={({ item, index }) => (
+                <Animated.View
+                  entering={FadeInUp.delay(index * 50).duration(300)}
+                  style={{ width: "50%" }}
+                >
+                  <AnimatedPressable style={styles.productCard} onPress={() => router.push(`/product/${item.id}`)}>
+                    {item.image ? (
+                      <Image source={{ uri: item.image }} style={styles.productImage} />
+                    ) : (
+                      <View style={styles.productImagePlaceholder}>
+                        <Ionicons name="image-outline" size={32} color="#d6d3d1" />
+                      </View>
+                    )}
+                    <View style={styles.productInfo}>
+                      <Text style={styles.productName} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                      <Text style={styles.productPrice}>
+                        ${item.price.toLocaleString("es-AR")}
+                      </Text>
+                      <Text style={styles.productSeller} numberOfLines={1}>
+                        {item.seller}
+                      </Text>
+                    </View>
+                  </AnimatedPressable>
+                </Animated.View>
               )}
             />
           </>
@@ -1092,6 +1105,11 @@ const styles = StyleSheet.create({
     gap: 30,
     paddingTop: 4,
     paddingBottom: 6,
+  },
+  loadingMore: {
+    paddingVertical: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
   pageArrow: {
     width: 48,

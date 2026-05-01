@@ -192,12 +192,10 @@ export const searchProducts = async (query: string, page = 0) => {
 
 export const getSellerListings = async (sellerId: number, page = 0, size = 50) => {
   try {
-    const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.products, {
-      params: { page, size }
+    const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.productsBySeller(sellerId), {
+      params: { sellerId, page, size }
     });
-    // Fallback filter in case backend API doesn't support 'sellerId' query parameter
     return unwrapData(response.data)
-      .filter((p) => p.sellerId === sellerId)
       .map((product) => ({
         id: String(product.id),
         name: product.title,
@@ -303,8 +301,6 @@ const buildCreateProductFormData = async (
 
 const postCreateProduct = async (formData: FormData) => {
   const authHeaders = await getAuthHeaders();
-  const tokenPreview = authHeaders.Authorization?.substring(0, 15);
-  console.log(`[API Request] POST ${API_ENDPOINTS.products} (Fetch) - Auth: ${tokenPreview}***`);
   
   const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.products}`, {
     method: "POST",
@@ -392,8 +388,6 @@ export const addProductImage = async (
   formData.append("pictures", file as unknown as Blob);
 
   const authHeaders = await getAuthHeaders();
-  const tokenPreview = authHeaders.Authorization?.substring(0, 15);
-  console.log(`[API Request] POST ${API_ENDPOINTS.addProductImage(productId)} (Fetch) - Auth: ${tokenPreview}***`);
 
   const response = await fetch(
     `${API_BASE_URL}${API_ENDPOINTS.addProductImage(productId)}`,

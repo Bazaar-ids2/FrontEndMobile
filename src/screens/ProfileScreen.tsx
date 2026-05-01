@@ -108,6 +108,20 @@ export const ProfileScreen = () => {
 
           <View style={styles.dividerFull} />
 
+          {/* Mis Cupones — CA 4 (vendedor): gestión de cupones propios */}
+          <AnimatedPressable
+            style={styles.menuItem}
+            onPress={() => router.push("/vouchers")}
+          >
+            <View style={styles.menuItemIcon}>
+              <Ionicons name="ticket-outline" size={20} color="#c2410c" />
+            </View>
+            <Text style={styles.menuItemText}>Mis Cupones</Text>
+            <Ionicons name="chevron-forward" size={16} color="#a8a29e" />
+          </AnimatedPressable>
+
+          <View style={styles.dividerFull} />
+
           {/* Editar perfil */}
           <AnimatedPressable
             style={styles.menuItem}

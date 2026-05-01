@@ -7,6 +7,7 @@ import {
   StyleSheet,
   ScrollView,
   RefreshControl,
+  FlatList,
 } from "react-native";
 import { useCallback, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -16,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getCategories, getRecentProducts } from "@services/products";
 import type { CategoryApi, ProductCardItem } from "@/types";
-import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
+import Animated, { FadeInRight, FadeInUp } from "react-native-reanimated";
 import { AnimatedPressable } from "@components/AnimatedPressable";
 
 const getInitials = (fullName?: string) => {
@@ -39,19 +40,25 @@ export const HomeScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const PRODUCTS_PAGE_SIZE = 10;
 
-  const loadRecentProductsWithRetry = useCallback(async () => {
+  const loadRecentProductsWithRetry = useCallback(async (page: number) => {
     try {
-      return await getRecentProducts(0);
+      return await getRecentProducts(page, PRODUCTS_PAGE_SIZE);
     } catch {
-      // Retry once for transient gateway/network failures.
-      return getRecentProducts(0);
+      return getRecentProducts(page, PRODUCTS_PAGE_SIZE);
     }
   }, []);
 
-  const loadHomeData = useCallback(async (isRefresh = false) => {
+  const loadHomeData = useCallback(async (isRefresh = false, append = false) => {
     if (isRefresh) {
       setRefreshing(true);
+      setIsLoadingMore(false);
+    } else if (append) {
+      setIsLoadingMore(true);
     } else {
       setIsLoading(true);
     }
@@ -59,33 +66,53 @@ export const HomeScreen = () => {
 
     const [categoriesResult, productsResult] = await Promise.allSettled([
       getCategories(),
-      loadRecentProductsWithRetry(),
+      loadRecentProductsWithRetry(isRefresh ? 0 : currentPage),
     ]);
 
     if (categoriesResult.status === "fulfilled") {
       setCategories(categoriesResult.value);
-    } else {
+    } else if (!append) {
       setCategories([]);
     }
 
     if (productsResult.status === "fulfilled") {
-      setRecentProducts(productsResult.value);
+      const hasMoreItems = productsResult.value.length === PRODUCTS_PAGE_SIZE;
+      setHasMore(hasMoreItems);
+
+      if (append) {
+        setRecentProducts((prev) => [...prev, ...productsResult.value]);
+      } else {
+        setRecentProducts(productsResult.value);
+      }
     } else {
-      setRecentProducts([]);
-      setError(
-        productsResult.reason instanceof Error
-          ? productsResult.reason.message
-          : "No se pudieron cargar los productos"
-      );
+      if (!append) {
+        setRecentProducts([]);
+        setError(
+          productsResult.reason instanceof Error
+            ? productsResult.reason.message
+            : "No se pudieron cargar los productos"
+        );
+      }
     }
 
     setIsLoading(false);
     setRefreshing(false);
-  }, [loadRecentProductsWithRetry]);
+    setIsLoadingMore(false);
+  }, [loadRecentProductsWithRetry, currentPage]);
 
   const onRefresh = useCallback(() => {
+    setCurrentPage(0);
+    setHasMore(true);
     void loadHomeData(true);
   }, [loadHomeData]);
+
+  const handleEndReached = useCallback(() => {
+    if (!isLoadingMore && hasMore && !isLoading && !error) {
+      const nextPage = currentPage + 1;
+      setCurrentPage(nextPage);
+      void loadHomeData(false, true);
+    }
+  }, [isLoadingMore, hasMore, isLoading, error, currentPage, loadHomeData]);
 
   useFocusEffect(
     useCallback(() => {
@@ -155,8 +182,8 @@ export const HomeScreen = () => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={["#c2410c"]} // Android
-            tintColor="#c2410c"   // iOS
+            colors={["#c2410c"]}
+            tintColor="#c2410c"
           />
         }
       >
@@ -208,19 +235,34 @@ export const HomeScreen = () => {
               <Text style={styles.feedbackText}>Todavía no hay productos publicados</Text>
             </View>
           ) : (
-            <View style={styles.productsGrid}>
-              {recentProducts.map((product, index) => (
+            <FlatList
+              data={recentProducts}
+              keyExtractor={(item) => String(item.id)}
+              numColumns={2}
+              columnWrapperStyle={styles.productsRow}
+              contentContainerStyle={styles.productsList}
+              showsVerticalScrollIndicator={false}
+              scrollEnabled={false}
+              onEndReached={handleEndReached}
+              onEndReachedThreshold={0.3}
+              ListFooterComponent={
+                isLoadingMore ? (
+                  <View style={styles.loadingMore}>
+                    <ActivityIndicator size="small" color="#c2410c" />
+                  </View>
+                ) : null
+              }
+              renderItem={({ item, index }) => (
                 <Animated.View
-                  key={product.id}
-                  entering={FadeInDown.delay(100 + index * 80).duration(400)}
-                  style={{ width: "48%" }}
+                  entering={FadeInUp.delay(index * 50).duration(300)}
+                  style={{ width: "50%" }}
                 >
                   <AnimatedPressable
                     style={styles.productCard}
-                    onPress={() => router.push(`/product/${product.id}`)}
+                    onPress={() => router.push(`/product/${item.id}`)}
                   >
-                    {product.image ? (
-                      <Image source={{ uri: product.image }} style={styles.productImage} />
+                    {item.image ? (
+                      <Image source={{ uri: item.image }} style={styles.productImage} />
                     ) : (
                       <View style={styles.productImagePlaceholder}>
                         <Ionicons name="image-outline" size={32} color="#d6d3d1" />
@@ -228,19 +270,19 @@ export const HomeScreen = () => {
                     )}
                     <View style={styles.productInfo}>
                       <Text style={styles.productName} numberOfLines={1}>
-                        {product.name}
+                        {item.name}
                       </Text>
                       <Text style={styles.productPrice}>
-                        ${product.price.toLocaleString("es-AR")}
+                        ${item.price.toLocaleString("es-AR")}
                       </Text>
                       <Text style={styles.productSeller} numberOfLines={1}>
-                        {product.seller}
+                        {item.seller}
                       </Text>
                     </View>
                   </AnimatedPressable>
                 </Animated.View>
-              ))}
-            </View>
+              )}
+            />
           )}
         </View>
       </ScrollView>
@@ -371,6 +413,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 12,
+  },
+  productsList: {
+    paddingBottom: 12,
+  },
+  productsRow: {
+    gap: 12,
+    marginBottom: 12,
+  },
+  loadingMore: {
+    paddingVertical: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
   productCard: {
     backgroundColor: "#ffffff",

@@ -263,9 +263,7 @@ export const VouchersScreen = () => {
         prev.map((v) => (v.id === voucher.id ? updated : v))
       );
     } catch (err) {
-      const errorMsg =
-        err instanceof Error ? err.message : "Error al actualizar el cupón";
-      console.error(errorMsg);
+      console.error("Error toggling voucher state:", err);
     } finally {
       setIsSubmitting(false);
     }

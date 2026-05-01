@@ -103,8 +103,20 @@ export const SaleDetailScreen = () => {
     }
   };
 
+  // CA 2: total parcial — solo los items del vendedor logueado.
+  // Fallback: if backend omits sellerId in order items, show all items
+  // (screen is only reachable from seller's own sales list).
+  const getSellerItems = () => {
+    if (!order) return [];
+    const filtered = order.items.filter(
+      (item) => item.sellerId != null && Number(item.sellerId) === Number(userId)
+    );
+    // If no items matched, backend didn't return sellerId — show all items
+    return filtered.length > 0 ? filtered : order.items;
+  };
+
   const getTotal = () =>
-    order?.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0) ?? 0;
+    getSellerItems().reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   return (
     <View style={styles.container}>
@@ -155,39 +167,49 @@ export const SaleDetailScreen = () => {
             </Text>
           </View>
 
-          {/* Products */}
+          {/* Products - only this seller's items (CA 2: items parciales) */}
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>Productos</Text>
-            {order.items.map((item, index) => (
-              <View key={index}>
-                <View style={styles.productRow}>
-                  <View style={styles.productImage}>
-                    {item.image ? (
-                      <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
-                    ) : (
-                      <Ionicons name="image-outline" size={28} color="#d6d3d1" />
-                    )}
+            <Text style={styles.sectionLabel}>Mis productos en esta orden</Text>
+            {(() => {
+              const sellerItems = getSellerItems();
+              if (sellerItems.length === 0) {
+                return (
+                  <Text style={{ color: "#78716c", fontSize: 13, marginBottom: 8 }}>
+                    No se encontraron productos.
+                  </Text>
+                );
+              }
+              return sellerItems.map((item, index) => (
+                <View key={`item-${item.productId}-${index}`}>
+                  <View style={styles.productRow}>
+                    <View style={styles.productImage}>
+                      {item.image ? (
+                        <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
+                      ) : (
+                        <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                      )}
+                    </View>
+                    <View style={styles.productInfo}>
+                      <Text style={styles.productName}>
+                        {item.productName}
+                      </Text>
+                      <Text style={styles.productPrice}>
+                        ${item.unitPrice.toLocaleString("es-AR")}
+                      </Text>
+                      <Text style={styles.productQty}>
+                        {item.quantity} {item.quantity === 1 ? "unidad" : "unidades"}
+                      </Text>
+                    </View>
                   </View>
-                  <View style={styles.productInfo}>
-                    <Text style={styles.productName}>
-                      {item.productName}
-                    </Text>
-                    <Text style={styles.productPrice}>
-                      ${item.unitPrice.toLocaleString("es-AR")}
-                    </Text>
-                    <Text style={styles.productQty}>
-                      {item.quantity} {item.quantity === 1 ? "unidad" : "unidades"}
-                    </Text>
-                  </View>
+                  {index < sellerItems.length - 1 && (
+                    <View style={styles.productDivider} />
+                  )}
                 </View>
-                {index < order.items.length - 1 && (
-                  <View style={styles.productDivider} />
-                )}
-              </View>
-            ))}
+              ));
+            })()}
 
             <Text style={styles.totalText}>
-              Total: ${getTotal().toLocaleString("es-AR")}
+              Total parcial: ${getTotal().toLocaleString("es-AR")}
             </Text>
           </View>
 
@@ -227,6 +249,25 @@ export const SaleDetailScreen = () => {
           </View>
 
           {/* Seller actions based on status */}
+          {order.status === "PENDING_PAYMENT" && (
+            <View style={styles.card}>
+              <TouchableOpacity
+                style={[styles.shipButton, !isUpdating && styles.shipButtonActive]}
+                activeOpacity={0.8}
+                disabled={isUpdating}
+                onPress={() => handleUpdateStatus("CONFIRMED")}
+              >
+                {isUpdating ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={[styles.shipButtonText, styles.shipButtonTextActive]}>
+                    Confirmar orden
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          )}
+
           {order.status === "CONFIRMED" && (
             <View style={styles.card}>
               <TouchableOpacity
@@ -313,7 +354,15 @@ export const SaleDetailScreen = () => {
 
           {order.status === "SHIPPED" && (
             <View style={styles.card}>
-              <View style={styles.infoRow}>
+              {order.trackingCode ? (
+                <View style={styles.infoRow}>
+                  <Ionicons name="barcode-outline" size={22} color="#2563eb" />
+                  <Text style={styles.infoText}>
+                    Código de seguimiento: <Text style={{ fontWeight: "700" }}>{order.trackingCode}</Text>
+                  </Text>
+                </View>
+              ) : null}
+              <View style={[styles.infoRow, order.trackingCode ? { marginTop: 10 } : null]}>
                 <Ionicons name="time-outline" size={22} color="#2563eb" />
                 <Text style={styles.infoText}>Esperando confirmación de entrega del comprador</Text>
               </View>

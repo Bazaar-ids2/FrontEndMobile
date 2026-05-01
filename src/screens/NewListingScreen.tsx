@@ -69,7 +69,7 @@ export const NewListingScreen = () => {
       const cats = await getCategories();
       setCategories(cats);
     } catch (err) {
-      console.error("Failed to load categories:", err);
+      console.error("Error loading categories:", err);
     }
   };
 

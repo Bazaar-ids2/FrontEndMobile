@@ -12,7 +12,21 @@
       "bundleIdentifier": "com.bazaar.mobile"
     },
     "android": {
-      "package": "com.bazaar.mobile"
+      "package": "com.bazaar.mobile",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": [
+            {
+              "scheme": "bazaar"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "plugins": [
       "expo-router",

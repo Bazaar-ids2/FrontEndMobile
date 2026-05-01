@@ -101,8 +101,11 @@ export interface OrderCreateDTO {
 	buyerName: string;
 	deliveryAddress: string;
 	items: OrderItemApi[];
-	couponCode?: string;
-	discountPercentage?: number;
+}
+
+// Voucher applied as a separate step via POST /orders/vouchers/{orderId}
+export interface ApplyVoucherToOrderDTO {
+	voucherCode: string;
 }
 
 export interface OrderUpdateStatusDTO {
@@ -121,6 +124,7 @@ export interface OrderApi {
 	couponCode?: string;
 	discountPercentage?: number;
 	trackingCode?: string;
+	paymentUrl?: string; // URL for Mercado Pago Checkout Pro
 	createdAt?: string;
 	updatedAt?: string;
 }
