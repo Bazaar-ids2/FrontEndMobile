@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getCategories, getRecentProducts } from "@services/products";
 import type { CategoryApi, ProductCardItem } from "@/types";
-import Animated, { FadeInDown, FadeInRight, FadeInUp } from "react-native-reanimated";
+import Animated, { FadeInRight, FadeInUp } from "react-native-reanimated";
 import { AnimatedPressable } from "@components/AnimatedPressable";
 
 const getInitials = (fullName?: string) => {
