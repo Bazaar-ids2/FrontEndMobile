@@ -21,7 +21,8 @@ export const forgotPassword = async (email: string) => {
 export const resetPassword = async (token: string, password: string) => {
   const response = await apiClient.post(API_ENDPOINTS.resetPassword, {
     token,
-    password,
+    new_password: password,
+    confirm_password: password,
   });
   return response.data;
 };
