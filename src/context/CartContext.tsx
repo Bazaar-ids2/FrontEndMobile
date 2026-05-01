@@ -61,7 +61,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 		} finally {
 			setIsLoading(false);
 		}
-	}, [hasUserId, userId, rawUserId]);
+	}, [hasUserId, userId]);
 
 	useEffect(() => {
 		if (isAuthenticated && hasUserId) {
@@ -99,7 +99,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 					: new Error('No se pudo agregar al carrito');
 			}
 		},
-		[hasUserId, userId, rawUserId, loadCart]
+		[hasUserId, userId, loadCart]
 	);
 
 	const removeItem = useCallback(
