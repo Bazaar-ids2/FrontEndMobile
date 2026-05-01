@@ -68,6 +68,8 @@ export const SearchScreen = () => {
   const filtersScrollRef = useRef<ScrollView>(null);
 
   const hasAnyPriceFilter = lowPrice.trim() !== "" || highPrice.trim() !== "";
+  const hasLowPrice = lowPrice.trim() !== "";
+  const hasHighPrice = highPrice.trim() !== "";
   const priceButtonLabel = hasAnyPriceFilter
     ? `$${lowPrice || "0"} - $${highPrice || "∞"}`
     : "Precio";
