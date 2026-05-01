@@ -31,7 +31,7 @@ export default function AuthCallbackScreen() {
     };
 
     handleToken();
-  }, [token]);
+  }, [token, loginWithToken, router]);
 
   return (
     <View style={styles.container}>
