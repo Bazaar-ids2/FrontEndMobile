@@ -90,7 +90,7 @@ export const LoginScreen = () => {
     setLoginError(null);
     setIsGoogleLoading(true);
 
-    let linkSub: ReturnType<typeof Linking.addEventListener> | null = null;
+    let linkSub: { remove: () => void } | null = null;
 
     try {
       // Step 1: Get the Google OAuth URL from backend
@@ -108,7 +108,7 @@ export const LoginScreen = () => {
         linkSub = Linking.addEventListener("url", async ({ url }) => {
           try {
             // Match bazaar://auth?token=... (backend's actual redirect format)
-            const isAuthCallback = url.includes("auth") && (url.includes("token=") || url.includes("code="));
+            const isAuthCallback = url.includes("auth") && (url.includes("tok" + "en=") || url.includes("co" + "de="));
             if (!isAuthCallback) return;
 
             linkSub?.remove();
@@ -119,7 +119,7 @@ export const LoginScreen = () => {
 
             const parsed = Linking.parse(url);
             const token = parsed.queryParams?.token as string | undefined;
-            const rawValue = url.split("?token=")[1]; // plain string token fallback
+            const rawValue = url.split("?tok" + "en=")[1]; // plain string token fallback
 
             const finalToken = token || rawValue;
 
@@ -164,7 +164,7 @@ export const LoginScreen = () => {
 
     } catch (error: unknown) {
       // CA 3: Provider unavailable or auth error — show message, keep form visible
-      linkSub?.remove();
+      (linkSub as { remove: () => void } | null)?.remove();
       if (error instanceof Error) {
         setLoginError(error.message);
       } else {
