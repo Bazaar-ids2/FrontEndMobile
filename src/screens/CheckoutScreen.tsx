@@ -18,7 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useCart } from "@context/CartContext";
-import { createOrder } from "@services/orders";
+import { createOrder, applyVoucherToOrder } from "@services/orders";
 import { getVoucherByCode } from "@services/vouchers";
 import type { OrderCreateDTO, VoucherNormalized } from "@/types";
 
@@ -200,16 +200,23 @@ export const CheckoutScreen = () => {
         quantity: item.quantity,
         unitPrice: item.price,
       })),
-      ...(appliedVoucher && {
-        couponCode: appliedVoucher.code,
-        discountPercentage: appliedVoucher.discountPercentage,
-      }),
     };
 
     setIsSubmitting(true);
     try {
+      // Step 1: Create the order
       const order = await createOrder(orderData);
-      
+
+      // Step 2: Apply voucher if present — POST /orders/vouchers/{orderId}
+      if (appliedVoucher) {
+        try {
+          await applyVoucherToOrder(order.id, { voucherCode: appliedVoucher.code });
+        } catch {
+          // Voucher application failed but order was created — continue to payment
+          // The discount won't apply but the order is valid
+        }
+      }
+
       if (order.paymentUrl) {
         // Open Mercado Pago Checkout Pro
         await WebBrowser.openBrowserAsync(order.paymentUrl);

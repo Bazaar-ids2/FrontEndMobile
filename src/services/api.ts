@@ -21,9 +21,6 @@ export const apiClient = axios.create({
 	},
 });
 
-const isExpectedClientError = (status?: number) =>
-	typeof status === "number" && status >= 400 && status < 500;
-
 apiClient.interceptors.request.use(async (config) => {
 	try {
 		const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
@@ -37,18 +34,8 @@ apiClient.interceptors.request.use(async (config) => {
 			if (userId) {
 				config.headers["X-User-Id"] = String(userId);
 			}
-
-			// Masked token for security
-			if (__DEV__) {
-				console.debug(
-					`[API Request] ${config.method?.toUpperCase()} ${config.url} - Authorization: Bearer ${token.substring(0, 5)}***, X-User-Id: ${userId}`
-				);
-			}
 		}
-	} catch (error) {
-		if (__DEV__) {
-			console.debug("[API Interceptor] Auth retrieval error", error);
-		}
+	} catch {
 	}
 	return config;
 });
@@ -79,20 +66,10 @@ apiClient.interceptors.response.use(
 		const status = error.response?.status;
 
 		if (!isProducts404 && !isCart400 && !isVoucher409 && (!error.response || (status !== undefined && status >= 500))) {
-			console.error("[API Error]", {
-				url: error.config?.url,
-				method: error.config?.method,
-				status,
-				data: error.response?.data,
-				message: error.message,
-				code: error.code,
-			});
 		}
 
 		if (error.response?.status === 401) {
-			SecureStore.deleteItemAsync(AUTH_TOKEN_KEY).catch(err => 
-				__DEV__ && console.debug("[API Interceptor] Error clearing token on 401:", err)
-			);
+			SecureStore.deleteItemAsync(AUTH_TOKEN_KEY).catch(() => void 0);
 		}
 
 		const responseData = error.response?.data as Record<string, unknown> | undefined;

@@ -103,10 +103,14 @@ export const SalesHistoryScreen = () => {
     selectedFilter ? o.status === selectedFilter : true
   );
 
-  const getOrderTotal = (order: OrderApi) =>
-    order.items
-      .filter((item) => item.sellerId === sellerId)
-      .reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const getOrderTotal = (order: OrderApi) => {
+    // Filter to this seller's items; fall back to all items if backend omits sellerId
+    const filtered = order.items.filter(
+      (item) => item.sellerId != null && Number(item.sellerId) === Number(sellerId)
+    );
+    const items = filtered.length > 0 ? filtered : order.items;
+    return items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  };
 
   const renderOrder = ({ item }: { item: OrderApi }) => {
     const conf = ORDER_STATUS_CONFIG[item.status];

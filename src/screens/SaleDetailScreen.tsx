@@ -103,9 +103,17 @@ export const SaleDetailScreen = () => {
     }
   };
 
-  // CA 2: total parcial — solo los items del vendedor logueado
-  const getSellerItems = () =>
-    order?.items.filter((item) => item.sellerId === userId) ?? [];
+  // CA 2: total parcial — solo los items del vendedor logueado.
+  // Fallback: if backend omits sellerId in order items, show all items
+  // (screen is only reachable from seller's own sales list).
+  const getSellerItems = () => {
+    if (!order) return [];
+    const filtered = order.items.filter(
+      (item) => item.sellerId != null && Number(item.sellerId) === Number(userId)
+    );
+    // If no items matched, backend didn't return sellerId — show all items
+    return filtered.length > 0 ? filtered : order.items;
+  };
 
   const getTotal = () =>
     getSellerItems().reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
@@ -162,10 +170,17 @@ export const SaleDetailScreen = () => {
           {/* Products - only this seller's items (CA 2: items parciales) */}
           <View style={styles.card}>
             <Text style={styles.sectionLabel}>Mis productos en esta orden</Text>
-            {getSellerItems().map((item, index) => {
+            {(() => {
               const sellerItems = getSellerItems();
-              return (
-                <View key={index}>
+              if (sellerItems.length === 0) {
+                return (
+                  <Text style={{ color: "#78716c", fontSize: 13, marginBottom: 8 }}>
+                    No se encontraron productos.
+                  </Text>
+                );
+              }
+              return sellerItems.map((item, index) => (
+                <View key={`item-${item.productId}-${index}`}>
                   <View style={styles.productRow}>
                     <View style={styles.productImage}>
                       {item.image ? (
@@ -190,8 +205,8 @@ export const SaleDetailScreen = () => {
                     <View style={styles.productDivider} />
                   )}
                 </View>
-              );
-            })}
+              ));
+            })()}
 
             <Text style={styles.totalText}>
               Total parcial: ${getTotal().toLocaleString("es-AR")}

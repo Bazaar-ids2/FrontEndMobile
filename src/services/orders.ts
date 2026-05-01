@@ -5,6 +5,7 @@ import type {
 	OrderApiStatus,
 	OrderCreateDTO,
 	OrderUpdateStatusDTO,
+	ApplyVoucherToOrderDTO,
 } from "@/types";
 
 // The orders API uses X-User-Id as an HTTP header for authorization on status updates.
@@ -14,6 +15,21 @@ import type {
  */
 export const createOrder = async (data: OrderCreateDTO): Promise<OrderApi> => {
 	const response = await apiClient.post<OrderApi>(API_ENDPOINTS.orders, data);
+	return response.data;
+};
+
+/**
+ * Applies a voucher to an existing order.
+ * Uses POST /orders/vouchers/{orderId} as per the backend contract.
+ */
+export const applyVoucherToOrder = async (
+	orderId: number,
+	data: ApplyVoucherToOrderDTO
+): Promise<OrderApi> => {
+	const response = await apiClient.post<OrderApi>(
+		API_ENDPOINTS.applyVoucherToOrder(orderId),
+		data
+	);
 	return response.data;
 };
 
