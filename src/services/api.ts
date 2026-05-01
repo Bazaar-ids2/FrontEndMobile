@@ -74,9 +74,11 @@ apiClient.interceptors.response.use(
 	(error: AxiosError<{ message?: string; detail?: string; title?: string }>) => {
 		const isProducts404 = error.config?.url?.includes("/products") && error.response?.status === 404;
 		const isCart400 = error.config?.url?.includes("/carts/") && error.response?.status === 400;
+		// CA 2 (Vouchers): 409 conflict for duplicate code is an expected business error
+		const isVoucher409 = error.config?.url?.includes("/vouchers") && error.response?.status === 409;
 		const status = error.response?.status;
 
-		if (!isProducts404 && !isCart400 && (!error.response || (status !== undefined && status >= 500))) {
+		if (!isProducts404 && !isCart400 && !isVoucher409 && (!error.response || (status !== undefined && status >= 500))) {
 			console.error("[API Error]", {
 				url: error.config?.url,
 				method: error.config?.method,

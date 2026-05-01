@@ -30,6 +30,7 @@ export const createVoucher = async (data: VoucherCreateDTO): Promise<VoucherNorm
 /**
  * Fetches a voucher by its code.
  * Validates the code and returns discount info if valid.
+ * CA 2 (comprador): handles 404 (not found/expired) and 400 (invalid code format).
  */
 export const getVoucherByCode = async (code: string): Promise<VoucherNormalized> => {
 	try {
@@ -38,8 +39,13 @@ export const getVoucherByCode = async (code: string): Promise<VoucherNormalized>
 		);
 		return normalizeVoucher(response.data);
 	} catch (error) {
-		if (error instanceof ApiRequestError && error.status === 404) {
-			throw new Error(`Cupón "${code}" no encontrado o expirado`);
+		if (error instanceof ApiRequestError) {
+			if (error.status === 404) {
+				throw new Error(`Cupón "${code}" no encontrado`);
+			}
+			if (error.status === 400) {
+				throw new Error("Código de cupón inválido");
+			}
 		}
 		throw error;
 	}
