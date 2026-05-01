@@ -42,7 +42,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(parsed);
         }
       } catch (e) {
-        console.error('Failed to load auth data', e);
+        if (__DEV__) {
+          console.debug('Failed to load auth data', e);
+        }
       } finally {
         setIsLoading(false);
       }
@@ -84,7 +86,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsAuthenticated(true);
       setUser(userData);
     } catch (error) {
-      console.error('[AuthContext] Login failed:', error);
+      if (__DEV__) {
+        console.debug('[AuthContext] Login failed:', error);
+      }
       throw error;
     }
   };

@@ -21,6 +21,9 @@ export const apiClient = axios.create({
 	},
 });
 
+const isExpectedClientError = (status?: number) =>
+	typeof status === "number" && status >= 400 && status < 500;
+
 apiClient.interceptors.request.use(async (config) => {
 	try {
 		const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
@@ -36,10 +39,16 @@ apiClient.interceptors.request.use(async (config) => {
 			}
 
 			// Masked token for security
-			console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url} - Authorization: Bearer ${token.substring(0, 5)}***, X-User-Id: ${userId}`);
+			if (__DEV__) {
+				console.debug(
+					`[API Request] ${config.method?.toUpperCase()} ${config.url} - Authorization: Bearer ${token.substring(0, 5)}***, X-User-Id: ${userId}`
+				);
+			}
 		}
 	} catch (error) {
-		console.error("[API Interceptor] Auth retrieval error");
+		if (__DEV__) {
+			console.debug("[API Interceptor] Auth retrieval error", error);
+		}
 	}
 	return config;
 });
@@ -65,12 +74,13 @@ apiClient.interceptors.response.use(
 	(error: AxiosError<{ message?: string; detail?: string; title?: string }>) => {
 		const isProducts404 = error.config?.url?.includes("/products") && error.response?.status === 404;
 		const isCart400 = error.config?.url?.includes("/carts/") && error.response?.status === 400;
-		
-		if (!isProducts404 && !isCart400) {
+		const status = error.response?.status;
+
+		if (!isProducts404 && !isCart400 && (!error.response || (status !== undefined && status >= 500))) {
 			console.error("[API Error]", {
 				url: error.config?.url,
 				method: error.config?.method,
-				status: error.response?.status,
+				status,
 				data: error.response?.data,
 				message: error.message,
 				code: error.code,
@@ -79,11 +89,10 @@ apiClient.interceptors.response.use(
 
 		if (error.response?.status === 401) {
 			SecureStore.deleteItemAsync(AUTH_TOKEN_KEY).catch(err => 
-				console.error("[API Interceptor] Error clearing token on 401:", err)
+				__DEV__ && console.debug("[API Interceptor] Error clearing token on 401:", err)
 			);
 		}
 
-		const status = error.response?.status;
 		const responseData = error.response?.data as Record<string, unknown> | undefined;
 		// Handle string message, array of messages, or nested object
 		const extractMessage = (val: unknown): string | undefined => {

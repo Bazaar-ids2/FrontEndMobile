@@ -40,7 +40,9 @@ export const decodeJwt = (token: string): Record<string, any> | null => {
     const decoded = base64Decode(base64);
     return JSON.parse(decoded);
   } catch (error) {
-    console.error('Error decoding JWT:', error);
+    if (__DEV__) {
+      console.debug('Error decoding JWT:', error);
+    }
     return null;
   }
 };

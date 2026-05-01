@@ -265,7 +265,9 @@ export const VouchersScreen = () => {
     } catch (err) {
       const errorMsg =
         err instanceof Error ? err.message : "Error al actualizar el cupón";
-      console.error(errorMsg);
+      if (__DEV__) {
+        console.debug(errorMsg);
+      }
     } finally {
       setIsSubmitting(false);
     }

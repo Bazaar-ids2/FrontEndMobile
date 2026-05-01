@@ -46,7 +46,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 
 	const loadCart = useCallback(async () => {
 		if (!hasUserId || userId === null) {
-			console.log('[Cart] loadCart skipped — no valid userId', { rawUserId, userId });
+			if (__DEV__) {
+				console.debug('[Cart] loadCart skipped — no valid userId', { rawUserId, userId });
+			}
 			return;
 		}
 
@@ -54,13 +56,19 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 		setError(null);
 
 		try {
-			console.log('[Cart] Loading cart for userId:', userId);
+			if (__DEV__) {
+				console.debug('[Cart] Loading cart for userId:', userId);
+			}
 			const cartItems = await getCart(userId);
 			setItems(cartItems);
-			console.log('[Cart] Loaded', cartItems.length, 'items');
+			if (__DEV__) {
+				console.debug('[Cart] Loaded', cartItems.length, 'items');
+			}
 		} catch (err) {
 			const msg = err instanceof Error ? err.message : 'No se pudo cargar el carrito';
-			console.error('[Cart] loadCart error:', msg);
+			if (__DEV__) {
+				console.debug('[Cart] loadCart warning:', msg);
+			}
 			setError(msg);
 		} finally {
 			setIsLoading(false);
@@ -78,27 +86,39 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 	const addItem = useCallback(
 		async (productId: number, quantity: number) => {
 			if (!hasUserId || userId === null) {
-				console.error('[Cart] addItem blocked — no valid userId', { rawUserId, userId });
+				if (__DEV__) {
+					console.debug('[Cart] addItem blocked — no valid userId', { rawUserId, userId });
+				}
 				throw new Error('Debés iniciar sesión para agregar productos al carrito');
 			}
 
-			console.log('[Cart] addItem', { userId, productId, quantity });
+			if (__DEV__) {
+				console.debug('[Cart] addItem', { userId, productId, quantity });
+			}
 
 			try {
 				await addToCartApi(userId, productId, quantity);
 				await loadCart();
-				console.log('[Cart] addItem success');
+				if (__DEV__) {
+					console.debug('[Cart] addItem success');
+				}
 			} catch (err) {
-				console.error('[Cart] addItem error:', err);
+				if (__DEV__) {
+					console.debug('[Cart] addItem warning:', err);
+				}
 				if (err instanceof ApiRequestError && err.status === 404) {
-					console.log('[Cart] Cart not found, creating...');
+					if (__DEV__) {
+						console.debug('[Cart] Cart not found, creating...');
+					}
 					try {
 						await createCart(userId);
 						await addToCartApi(userId, productId, quantity);
 						await loadCart();
 						return;
 					} catch (retryErr) {
-						console.error('[Cart] Retry after createCart failed:', retryErr);
+						if (__DEV__) {
+							console.debug('[Cart] Retry after createCart warning:', retryErr);
+						}
 						throw retryErr instanceof Error
 							? retryErr
 							: new Error('No se pudo agregar al carrito');
