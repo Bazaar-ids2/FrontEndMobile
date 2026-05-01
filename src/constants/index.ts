@@ -21,6 +21,8 @@ export const API_ENDPOINTS = {
 	login: "/auth/login",
 	profile: "/users/me",
 	register: "/users",
+	forgotPassword: "/auth/forgot-password",
+	resetPassword: "/auth/reset-password",
 	cart: "/carts",
 	cartItem: (productId: number) => `/carts/${productId}`,
 	orders: "/orders",
