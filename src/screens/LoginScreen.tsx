@@ -25,7 +25,7 @@ import { AnimatedPressable } from "@components/AnimatedPressable";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { apiClient } from "@services/api";
-import { API_ENDPOINTS, API_BASE_URL } from "@constants/index";
+import { API_ENDPOINTS } from "@constants/index";
 
 // Required for expo-web-browser OAuth session on Android
 WebBrowser.maybeCompleteAuthSession();
@@ -77,72 +77,94 @@ export const LoginScreen = () => {
   /**
    * Federated login with Google.
    *
-   * CA 1 & CA 2: Calls GET /auth/google → opens the OAuth URL in a browser →
-   *   on return, extracts the JWT token and completes login.
+   * Flow:
+   *  1. GET /auth/google → { url } — backend's Google OAuth URL
+   *  2. Open URL in browser (non-blocking)
+   *  3. Backend processes Google auth → redirects to bazaar://auth/callback?token=JWT
+   *  4. OS receives bazaar:// deep link → Linking listener fires → we extract token
+   *  5. loginWithToken(token) → navigate to tabs
    *
-   * CA 3: If GET /auth/google fails (provider down/unavailable), shows the error
-   *   message while leaving the email/password form visible as the fallback.
+   * CA 3: If step 1 fails, show error and leave email/password form visible.
    */
   const handleGoogleLogin = async () => {
     setLoginError(null);
     setIsGoogleLoading(true);
 
+    let linkSub: ReturnType<typeof Linking.addEventListener> | null = null;
+
     try {
-      // Step 1: Ask the backend for the Google OAuth URL
-      // CA 3: If this fails, catch below will handle it
+      // Step 1: Get the Google OAuth URL from backend
+      // CA 3: If this throws, the catch block shows the error
       const { data } = await apiClient.get<{ url: string }>(API_ENDPOINTS.googleAuth);
 
       if (!data?.url) {
         throw new Error("El proveedor de Google no está disponible en este momento.");
       }
 
-      // Step 2: Open Google OAuth. The backend must redirect to bazaar://auth/callback
-      // after processing the Google code. openAuthSessionAsync intercepts
-      // that custom-scheme redirect before the OS opens it externally.
-      const redirectUri = "bazaar://auth/callback";
-      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectUri);
+      // Step 2: Register deep link listener BEFORE opening the browser.
+      // When the backend redirects to bazaar://auth/callback?token=JWT,
+      // the OS brings the app to foreground and fires this listener.
+      await new Promise<void>((resolve, reject) => {
+        linkSub = Linking.addEventListener("url", async ({ url }) => {
+          try {
+            // Match bazaar://auth?token=... (backend's actual redirect format)
+            const isAuthCallback = url.includes("auth") && (url.includes("token=") || url.includes("code="));
+            if (!isAuthCallback) return;
 
-      if (result.type === "cancel" || result.type === "dismiss") {
-        // User closed the browser manually — not an error
-        setIsGoogleLoading(false);
-        return;
-      }
+            linkSub?.remove();
+            linkSub = null;
 
-      if (result.type !== "success") {
-        throw new Error("La autenticación con Google no se completó.");
-      }
+            // Close the browser if still open
+            WebBrowser.dismissBrowser();
 
-      // Step 3: Extract token or code from bazaar://auth/callback?token=... or ?code=...
-      const parsed = Linking.parse(result.url);
-      const token = parsed.queryParams?.token as string | undefined;
-      const code = parsed.queryParams?.code as string | undefined;
+            const parsed = Linking.parse(url);
+            const token = parsed.queryParams?.token as string | undefined;
+            const rawValue = url.split("?token=")[1]; // plain string token fallback
 
-      if (token) {
-        await loginWithToken(token);
-        router.replace("/(tabs)");
-        return;
-      }
+            const finalToken = token || rawValue;
 
-      if (code) {
-        // Fallback: backend redirected with ?code= instead of ?token=
-        // Exchange the code via backend callback endpoint
-        const callbackRes = await apiClient.get<{ access_token: string; token_type: string }>(
-          API_ENDPOINTS.googleCallback,
-          { params: { code } }
-        );
-        const access_token = callbackRes.data?.access_token;
-        if (!access_token) {
-          throw new Error("No se recibió un token tras la autenticación con Google.");
-        }
-        await loginWithToken(access_token);
-        router.replace("/(tabs)");
-        return;
-      }
+            if (finalToken) {
+              await loginWithToken(decodeURIComponent(finalToken));
+              router.replace("/(tabs)");
+              resolve();
+              return;
+            }
 
-      throw new Error("La autenticación con Google no devolvió un código válido.");
+            // Fallback: backend sent ?code= instead of ?token=
+            const code = parsed.queryParams?.code as string | undefined;
+            if (code) {
+              const callbackRes = await apiClient.get<{ access_token: string }>(
+                API_ENDPOINTS.googleCallback,
+                { params: { code } }
+              );
+              const access_token = callbackRes.data?.access_token;
+              if (!access_token) {
+                throw new Error("No se recibió un token tras la autenticación con Google.");
+              }
+              await loginWithToken(access_token);
+              router.replace("/(tabs)");
+              resolve();
+              return;
+            }
+
+            reject(new Error("La autenticación con Google no devolvió un token válido."));
+          } catch (e) {
+            reject(e);
+          }
+        });
+
+        // Step 3: Open the OAuth URL in the browser (fire-and-forget)
+        // When the backend redirects to bazaar://auth/callback, the OS
+        // intercepts it and fires the Linking listener above.
+        WebBrowser.openBrowserAsync(data.url).catch(() => {
+          // Browser closed without a redirect — user may have cancelled
+          // The promise will remain pending until the listener fires or timeout
+        });
+      });
+
     } catch (error: unknown) {
-      // CA 3: Provider unavailable or any auth error
-      // The email/password form stays visible as the alternative
+      // CA 3: Provider unavailable or auth error — show message, keep form visible
+      linkSub?.remove();
       if (error instanceof Error) {
         setLoginError(error.message);
       } else {
