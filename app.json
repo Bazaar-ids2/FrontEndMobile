@@ -18,9 +18,7 @@
           "action": "VIEW",
           "data": [
             {
-              "scheme": "bazaar",
-              "host": "checkout",
-              "pathPrefix": "/congrats"
+              "scheme": "bazaar"
             }
           ],
           "category": [
