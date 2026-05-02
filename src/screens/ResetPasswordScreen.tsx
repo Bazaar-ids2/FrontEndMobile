@@ -41,8 +41,8 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
     try {
       await resetPassword(token, password);
       setSuccess(true);
-    } catch (error: any) {
-      const errorMessage = error.message || "No se pudo restablecer la contraseña. El enlace puede haber expirado.";
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : "No se pudo restablecer la contraseña. El enlace puede haber expirado.";
       Alert.alert("Error", errorMessage);
     } finally {
       setLoading(false);

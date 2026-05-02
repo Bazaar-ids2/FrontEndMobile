@@ -262,7 +262,8 @@ export const VouchersScreen = () => {
       setVouchers((prev) =>
         prev.map((v) => (v.id === voucher.id ? updated : v))
       );
-    } catch {
+    } catch (err) {
+      console.error("Error toggling voucher state:", err);
     } finally {
       setIsSubmitting(false);
     }

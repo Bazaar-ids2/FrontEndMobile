@@ -35,7 +35,8 @@ apiClient.interceptors.request.use(async (config) => {
 				config.headers["X-User-Id"] = String(userId);
 			}
 		}
-	} catch {
+	} catch (err) {
+		console.error("Error in request interceptor:", err);
 	}
 	return config;
 });
@@ -66,6 +67,7 @@ apiClient.interceptors.response.use(
 		const status = error.response?.status;
 
 		if (!isProducts404 && !isCart400 && !isVoucher409 && (!error.response || (status !== undefined && status >= 500))) {
+			console.error("Server or Network Error:", error);
 		}
 
 		if (error.response?.status === 401) {
