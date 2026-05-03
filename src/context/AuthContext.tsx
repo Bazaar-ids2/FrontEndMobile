@@ -6,6 +6,8 @@ import { AuthUser } from '@/types';
 import { getCurrentUser } from '@services/users';
 import { decodeJwt } from '@utils/index';
 import { API_ENDPOINTS } from '@constants/index';
+import { authEventEmitter } from '@services/authEvents';
+import { useAppAlert } from './AppAlertContext';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -22,6 +24,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { showAlert } = useAppAlert();
+
+  useEffect(() => {
+    const unsubscribe = authEventEmitter.on('logout', async () => {
+      await logout();
+      showAlert({
+        type: 'warning',
+        title: 'Sesión expirada',
+        message: 'Tu sesión ha expirado por seguridad. Por favor, inicia sesión de nuevo.',
+      });
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [showAlert]);
 
   useEffect(() => {
     const loadStorageData = async () => {
