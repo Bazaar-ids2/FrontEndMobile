@@ -190,6 +190,13 @@ export const OrderDetailScreen = () => {
   const handlePay = async () => {
     if (!order) return;
     
+    // Check if we already have a payment URL from the order details
+    if (order.paymentUrl) {
+      console.log("[OrderDetail] Using existing paymentUrl:", order.paymentUrl);
+      await WebBrowser.openBrowserAsync(order.paymentUrl);
+      return;
+    }
+
     const orderId = order.id || (order as any).orderId;
     if (!orderId) {
       showAlert({
