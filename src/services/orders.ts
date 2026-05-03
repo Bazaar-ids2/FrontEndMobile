@@ -73,13 +73,25 @@ export const getOrdersBySeller = async (
 
 /**
  * Creates a Mercado Pago preference for an existing order.
- * Returns the payment URL (init_point).
+ * Returns the payment URL (initPoint).
  */
 export const createOrderPreference = async (orderId: number): Promise<string> => {
-	const response = await apiClient.post<{ init_point: string }>(
-		API_ENDPOINTS.orderMercadoPagoPreference(orderId)
-	);
-	return response.data.init_point;
+	console.log(`>>> [OrdersService] START createOrderPreference for order: ${orderId}`);
+	try {
+		const response = await apiClient.post<{ initPoint?: string; init_point?: string }>(
+			API_ENDPOINTS.orderMercadoPagoPreference(orderId)
+		);
+		console.log(">>> [OrdersService] SUCCESS preference response:", JSON.stringify(response.data));
+		const paymentUrl = response.data.initPoint || response.data.init_point;
+		if (!paymentUrl) {
+			console.log(">>> [OrdersService] ERROR: No payment URL found in keys:", Object.keys(response.data));
+			throw new Error("No se pudo obtener la URL de pago");
+		}
+		return paymentUrl;
+	} catch (error) {
+		console.log(">>> [OrdersService] CATCH error:", error);
+		throw error;
+	}
 };
 
 /**
