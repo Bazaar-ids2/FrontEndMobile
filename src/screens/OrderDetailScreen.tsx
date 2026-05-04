@@ -197,7 +197,7 @@ export const OrderDetailScreen = () => {
       return;
     }
 
-    const orderId = order.id || (order as any).orderId;
+    const orderId = order.id || order.orderId;
     if (!orderId) {
       showAlert({
         type: "error",
