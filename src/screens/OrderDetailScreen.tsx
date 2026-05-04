@@ -16,7 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getOrderById, updateOrderStatus } from "@services/orders";
+import { getOrderById, updateOrderStatus, createOrderPreference } from "@services/orders";
 import { getProductById } from "@services/products";
 import type { OrderApi, OrderApiStatus } from "@/types";
 
@@ -135,6 +135,7 @@ export const OrderDetailScreen = () => {
     setError(null);
     try {
       const data = await getOrderById(Number(id));
+      console.log("[OrderDetail] Order data loaded:", JSON.stringify(data));
       
       const updatedItems = await Promise.all(
         data.items.map(async (item) => {
@@ -183,12 +184,41 @@ export const OrderDetailScreen = () => {
   };
 
   const canConfirmDelivery = order?.status === "SHIPPED";
-  const canPay = order?.status === "PENDING_PAYMENT" && order.paymentUrl;
+  const canPay = order?.status === "PENDING_PAYMENT";
   const timeline = order ? buildTimeline(order) : [];
 
   const handlePay = async () => {
-    if (order?.paymentUrl) {
+    if (!order) return;
+    
+    // Check if we already have a payment URL from the order details
+    if (order.paymentUrl) {
+      console.log("[OrderDetail] Using existing paymentUrl:", order.paymentUrl);
       await WebBrowser.openBrowserAsync(order.paymentUrl);
+      return;
+    }
+
+    const orderId = order.id || order.orderId;
+    if (!orderId) {
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: "No se encontró el ID de la orden",
+      });
+      return;
+    }
+
+    setIsUpdating(true);
+    try {
+      const paymentUrl = await createOrderPreference(orderId);
+      await WebBrowser.openBrowserAsync(paymentUrl);
+    } catch (err) {
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "No se pudo iniciar el pago",
+      });
+    } finally {
+      setIsUpdating(false);
     }
   };
 

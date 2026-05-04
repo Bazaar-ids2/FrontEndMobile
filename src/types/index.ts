@@ -116,6 +116,7 @@ export interface OrderUpdateStatusDTO {
 
 export interface OrderApi {
 	id: number;
+	orderId?: number; // Some endpoints might return orderId instead of id
 	buyerId: number;
 	buyerName: string;
 	deliveryAddress: string;

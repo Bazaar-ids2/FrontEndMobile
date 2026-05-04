@@ -9,8 +9,9 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Linking,
+  Linking as RNLinking,
 } from "react-native";
+import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -98,17 +99,48 @@ export const CheckoutScreen = () => {
   useEffect(() => {
     const handleDeepLink = (event: { url: string }) => {
       const { url } = event;
-      if (url && url.includes("bazaar://checkout")) {
+      console.log("[Checkout] Received Deep Link URL:", url);
+      
+      // Use expo-linking to parse the URL correctly
+      const parsed = Linking.parse(url);
+      console.log("[Checkout] Parsed Deep Link:", JSON.stringify(parsed, null, 2));
+      
+      // Check if it's our checkout return path
+      // Handle both bazaar://checkout and the parsed path 'checkout'
+      if (url.includes("bazaar://checkout") || parsed.path === "checkout") {
+        console.log("[Checkout] Match found! Processing redirect...");
+        
         if (Platform.OS === "ios") {
           WebBrowser.dismissBrowser();
         }
-        // Navigate to the orders page or home after return
-        router.replace("/(tabs)/orders");
-        loadCart(); // Refresh cart
+
+        const orderId = parsed.queryParams?.orderId;
+        console.log("[Checkout] Extracted orderId:", orderId);
+        
+        // Refresh cart to clear purchased items
+        loadCart();
+
+        if (orderId) {
+          console.log(`[Checkout] Redirecting to: /order-detail/${orderId}`);
+          router.replace(`/order-detail/${orderId}`);
+        } else {
+          console.log("[Checkout] No orderId found, redirecting to: /(tabs)/orders");
+          router.replace("/(tabs)/orders");
+        }
+      } else {
+        console.log("[Checkout] URL does not match 'bazaar://checkout' or path 'checkout'");
       }
     };
 
-    const subscription = Linking.addEventListener("url", handleDeepLink);
+    const subscription = RNLinking.addEventListener("url", handleDeepLink);
+    
+    // Also check if the app was opened via a deep link while closed
+    Linking.getInitialURL().then((url) => {
+      if (url) {
+        console.log("[Checkout] Initial URL detected:", url);
+        handleDeepLink({ url });
+      }
+    });
 
     return () => {
       subscription.remove();
@@ -205,13 +237,19 @@ export const CheckoutScreen = () => {
     setIsSubmitting(true);
     try {
       // Step 1: Create the order
-      const order = await createOrder(orderData);
+      let order = await createOrder(orderData);
+      console.log("[Checkout] Order created:", JSON.stringify(order));
 
       // Step 2: Apply voucher if present — POST /orders/vouchers/{orderId}
       if (appliedVoucher) {
         try {
-          await applyVoucherToOrder(order.id, { voucherCode: appliedVoucher.code });
-        } catch {
+          const updatedOrder = await applyVoucherToOrder(order.id, { 
+            voucherCode: appliedVoucher.code 
+          });
+          order = updatedOrder;
+          console.log("[Checkout] Voucher applied, updated order:", JSON.stringify(order));
+        } catch (voucherErr) {
+          console.error("[Checkout] Voucher application failed:", voucherErr);
           // Voucher application failed but order was created — continue to payment
           // The discount won't apply but the order is valid
         }
@@ -221,12 +259,15 @@ export const CheckoutScreen = () => {
         // Open Mercado Pago Checkout Pro
         await WebBrowser.openBrowserAsync(order.paymentUrl);
         // After returning from browser, we rely on the Linking event or manual completion
+        // We also clear the cart here because the order was successfully created
+        await loadCart();
       } else {
         // Fallback if no payment URL is provided (e.g. order already confirmed or free)
         await loadCart();
         router.replace("/(tabs)/orders");
       }
-    } catch {
+    } catch (err) {
+      console.error("[Checkout] handleConfirm error:", err);
       setCheckoutState("error");
     } finally {
       setIsSubmitting(false);

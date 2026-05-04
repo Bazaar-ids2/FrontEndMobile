@@ -60,16 +60,20 @@ export const getAuthHeaders = async (): Promise<Record<string, string>> => {
 
 apiClient.interceptors.response.use(
 	(response) => response,
-	(error: AxiosError<{ message?: string; detail?: string; title?: string }>) => {
-		const isProducts404 = error.config?.url?.includes("/products") && error.response?.status === 404;
-		const isCart400 = error.config?.url?.includes("/carts/") && error.response?.status === 400;
-		// CA 2 (Vouchers): 409 conflict for duplicate code is an expected business error
-		const isVoucher409 = error.config?.url?.includes("/vouchers") && error.response?.status === 409;
+	(error: AxiosError<{ message?: string; detail?: string; title?: string; details?: string; error_description?: string; error?: string }>) => {
 		const status = error.response?.status;
+		const method = error.config?.method?.toUpperCase();
+		const url = error.config?.url;
+		const responseData = error.response?.data;
 
-		if (!isProducts404 && !isCart400 && !isVoucher409 && (!error.response || (status !== undefined && status >= 500))) {
-			console.error("Server or Network Error:", error);
+		// Extremely loud logging for diagnostics
+		console.log("**************************************************");
+		console.log(`[API ERROR DEBUG] ${method} ${url}`);
+		console.log(`[API ERROR DEBUG] Status: ${status}`);
+		if (responseData) {
+			console.log("[API ERROR DEBUG] Response Body:", JSON.stringify(responseData, null, 2));
 		}
+		console.log("**************************************************");
 
 		if (error.response?.status === 401) {
 			const isAuthRequest = error.config?.url?.includes("/auth/login") || error.config?.url?.includes("/auth/google");
@@ -79,18 +83,27 @@ apiClient.interceptors.response.use(
 			}
 		}
 
-		const responseData = error.response?.data as Record<string, unknown> | undefined;
 		// Handle string message, array of messages, or nested object
 		const extractMessage = (val: unknown): string | undefined => {
 			if (typeof val === 'string' && val.trim()) return val;
 			if (Array.isArray(val) && val.length > 0) return val.join('; ');
 			return undefined;
 		};
-		const apiMessage =
+
+		let apiMessage = extractMessage(responseData?.detail);
+		// If detail is the generic MP error message, try title or message (case-insensitive)
+		if (apiMessage?.toLowerCase().includes("check response for details")) {
+			apiMessage = extractMessage(responseData?.title) ?? extractMessage(responseData?.message);
+		}
+
+		apiMessage =
+			apiMessage ??
 			extractMessage(responseData?.message) ??
 			extractMessage(responseData?.detail) ??
+			extractMessage(responseData?.details) ??
 			extractMessage(responseData?.title) ??
-			extractMessage(responseData?.error);
+			extractMessage(responseData?.error) ??
+			extractMessage(responseData?.error_description);
 
 		let fallbackMessage: string;
 
