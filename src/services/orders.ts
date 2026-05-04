@@ -72,6 +72,30 @@ export const getOrdersBySeller = async (
 };
 
 /**
+ * Creates a Mercado Pago preference for an existing order.
+ * Returns the payment URL (initPoint).
+ */
+export const createOrderPreference = async (orderId: number): Promise<string> => {
+	console.log(`>>> [OrdersService] START createOrderPreference for order: ${orderId}`);
+	try {
+		const response = await apiClient.post<string>(
+			API_ENDPOINTS.orderMercadoPagoPreference(orderId)
+		);
+		console.log(">>> [OrdersService] SUCCESS preference response (string):", response.data);
+		
+		const paymentUrl = response.data;
+		if (!paymentUrl || typeof paymentUrl !== "string") {
+			console.log(">>> [OrdersService] ERROR: No valid payment URL found in response body");
+			throw new Error("No se pudo obtener la URL de pago");
+		}
+		return paymentUrl;
+	} catch (error) {
+		console.log(">>> [OrdersService] CATCH error:", error);
+		throw error;
+	}
+};
+
+/**
  * Updates the status of an order (e.g. confirm delivery, mark as shipped).
  * The userId is sent as the X-User-Id header, as required by the API contract.
  * The trackingCode (optional) is included in the request body only when transitioning to SHIPPED.

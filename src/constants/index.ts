@@ -30,6 +30,7 @@ export const API_ENDPOINTS = {
 	orders: "/orders",
 	orderById: (id: number) => `/orders/${id}`,
 	orderStatus: (id: number) => `/orders/${id}/status`,
+	orderMercadoPagoPreference: (id: number) => `/orders/mercadoPago/createPreference/${id}`,
 	ordersByBuyer: (buyerId: number) => `/orders/buyer/${buyerId}`,
 	ordersBySeller: (sellerId: number) => `/orders/seller/${sellerId}`,
 	applyVoucherToOrder: (orderId: number) => `/orders/vouchers/${orderId}`,
