@@ -78,13 +78,14 @@ export const getOrdersBySeller = async (
 export const createOrderPreference = async (orderId: number): Promise<string> => {
 	console.log(`>>> [OrdersService] START createOrderPreference for order: ${orderId}`);
 	try {
-		const response = await apiClient.post<{ initPoint?: string; init_point?: string }>(
+		const response = await apiClient.post<string>(
 			API_ENDPOINTS.orderMercadoPagoPreference(orderId)
 		);
-		console.log(">>> [OrdersService] SUCCESS preference response:", JSON.stringify(response.data));
-		const paymentUrl = response.data.initPoint || response.data.init_point;
-		if (!paymentUrl) {
-			console.log(">>> [OrdersService] ERROR: No payment URL found in keys:", Object.keys(response.data));
+		console.log(">>> [OrdersService] SUCCESS preference response (string):", response.data);
+		
+		const paymentUrl = response.data;
+		if (!paymentUrl || typeof paymentUrl !== "string") {
+			console.log(">>> [OrdersService] ERROR: No valid payment URL found in response body");
 			throw new Error("No se pudo obtener la URL de pago");
 		}
 		return paymentUrl;
