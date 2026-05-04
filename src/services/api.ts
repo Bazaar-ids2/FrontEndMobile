@@ -2,6 +2,7 @@ import axios, { AxiosError } from "axios";
 import * as SecureStore from "expo-secure-store";
 import { API_BASE_URL, API_TIMEOUT_MS, AUTH_TOKEN_KEY } from "@constants/index";
 import { getUserIdFromToken } from "@utils/index";
+import { authEventEmitter } from "./authEvents";
 
 export class ApiRequestError extends Error {
 	readonly status?: number;
@@ -75,7 +76,11 @@ apiClient.interceptors.response.use(
 		console.log("**************************************************");
 
 		if (error.response?.status === 401) {
-			SecureStore.deleteItemAsync(AUTH_TOKEN_KEY).catch(() => void 0);
+			const isAuthRequest = error.config?.url?.includes("/auth/login") || error.config?.url?.includes("/auth/google");
+			if (!isAuthRequest) {
+				SecureStore.deleteItemAsync(AUTH_TOKEN_KEY).catch(() => void 0);
+				authEventEmitter.emit("logout");
+			}
 		}
 
 		// Handle string message, array of messages, or nested object
