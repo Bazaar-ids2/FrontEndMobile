@@ -114,6 +114,12 @@ export interface OrderUpdateStatusDTO {
 	userId?: number;
 }
 
+export interface OrderStatusHistoryApi {
+	id: number;
+	status: OrderApiStatus;
+	timestamp: string;
+}
+
 export interface OrderApi {
 	id: number;
 	orderId?: number; // Some endpoints might return orderId instead of id
@@ -126,6 +132,7 @@ export interface OrderApi {
 	discountPercentage?: number;
 	trackingCode?: string;
 	paymentUrl?: string; // URL for Mercado Pago Checkout Pro
+	statusHistory?: OrderStatusHistoryApi[];
 	createdAt?: string;
 	updatedAt?: string;
 }

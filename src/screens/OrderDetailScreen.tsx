@@ -82,49 +82,42 @@ const formatTimestamp = (dateStr?: string): string => {
 
 const buildTimeline = (order: OrderApi): TimelineEntry[] => {
   const status = order.status;
+  const isErrorState = ["PAYMENT_REJECTED", "CANCELLED", "REFUND_IN_PROGRESS", "REFUND_PROCESSED"].includes(status);
   
-  // If pending payment, show only this state (requirement)
-  if (status === "PENDING_PAYMENT" || status === "PAYMENT_REJECTED") {
-    return [
-      {
-        status: status,
-        label: STATUS_LABELS[status],
-        reached: true,
-        date: formatTimestamp(order.updatedAt ?? order.createdAt),
-      },
-    ];
+  const historyMap = new Map<string, string>();
+  order.statusHistory?.forEach(h => {
+    historyMap.set(h.status, h.timestamp);
+  });
+
+  const getStatusDate = (s: OrderApiStatus) => {
+    const historyDate = historyMap.get(s);
+    if (historyDate) return formatTimestamp(historyDate);
+    // Fallback for current state if history is missing for some reason
+    if (s === order.status) return formatTimestamp(order.updatedAt ?? order.createdAt);
+    return undefined;
+  };
+
+  if (isErrorState) {
+    // Show only history up to the current error status, sorted chronologically
+    const sortedHistory = [...(order.statusHistory || [])].sort((a, b) => 
+      new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+    );
+    
+    return sortedHistory.map(h => ({
+      status: h.status,
+      label: STATUS_LABELS[h.status],
+      reached: true,
+      date: formatTimestamp(h.timestamp),
+    }));
   }
 
-  // If it's a terminal exception (Cancelled, Refunded), show only that state
-  if (["CANCELLED", "REFUND_IN_PROGRESS", "REFUND_PROCESSED"].includes(status)) {
-    return [
-      {
-        status: status,
-        label: STATUS_LABELS[status],
-        reached: true,
-        date: formatTimestamp(order.updatedAt ?? order.createdAt),
-      },
-    ];
-  }
-
-  // For linear states (Confirmed onwards), show the full timeline
+  // Success path: Always show the full STATUS_ORDER (including PENDING_PAYMENT)
   const currentIndex = STATUS_ORDER.indexOf(status);
   
-  // Filter out PENDING_PAYMENT from the linear list for the final display
-  const LINEAR_TIMELINE = STATUS_ORDER.filter(s => s !== "PENDING_PAYMENT");
-  const adjustedCurrentIndex = LINEAR_TIMELINE.indexOf(status);
-
-  return LINEAR_TIMELINE.map((stepStatus, index) => {
-    const isFirst = index === 0;
-    const isCurrent = stepStatus === status;
-    const isReached = index <= adjustedCurrentIndex;
-    
-    // Date only for reached states
-    const date = isCurrent
-      ? formatTimestamp(order.updatedAt ?? order.createdAt)
-      : isFirst && isReached
-      ? formatTimestamp(order.createdAt)
-      : undefined;
+  return STATUS_ORDER.map((stepStatus, index) => {
+    // In success path, a state is reached if its index is <= current status index
+    const isReached = currentIndex !== -1 && index <= currentIndex;
+    const date = isReached ? getStatusDate(stepStatus) : undefined;
 
     return {
       status: stepStatus,
@@ -386,8 +379,15 @@ export const OrderDetailScreen = () => {
                   const config = TIMELINE_CONFIG[entry.status];
                   const isLast = index === timeline.length - 1;
                   const isReached = entry.reached;
-                  const iconColor = isReached ? config.activeColor : "#e7e5e4";
-                  const lineColor = isReached ? config.activeColor : "#e7e5e4";
+                  const isCurrent = entry.status === order.status;
+                  
+                  // Default color from config
+                  let stepColor = isReached ? config.activeColor : "#e7e5e4";
+                  
+                  // Special Case: PENDING_PAYMENT turns green if it's a past state (requirement)
+                  if (entry.status === "PENDING_PAYMENT" && isReached && !isCurrent) {
+                    stepColor = "#2e7820";
+                  }
 
                   return (
                     <View key={entry.status} style={styles.timelineItem}>
@@ -395,7 +395,7 @@ export const OrderDetailScreen = () => {
                         <View
                           style={[
                             styles.timelineLine,
-                            { backgroundColor: lineColor },
+                            { backgroundColor: stepColor },
                           ]}
                         />
                       )}
@@ -403,7 +403,7 @@ export const OrderDetailScreen = () => {
                       <View
                         style={[
                           styles.timelineIcon,
-                          { backgroundColor: iconColor },
+                          { backgroundColor: stepColor },
                         ]}
                       >
                         <Ionicons
