@@ -34,15 +34,15 @@ const TIMELINE_CONFIG: Record<
   TimelineStatus,
   { icon: keyof typeof Ionicons.glyphMap; activeColor: string }
 > = {
-  PENDING_PAYMENT: { icon: "cash-outline", activeColor: "#d97706" },
-  CONFIRMED: { icon: "checkmark-circle-outline", activeColor: "#2e7820" },
-  IN_PREPARATION: { icon: "sync-circle", activeColor: "#c2410c" },
-  SHIPPED: { icon: "airplane-outline", activeColor: "#2563eb" },
-  DELIVERED: { icon: "checkmark-done-circle-outline", activeColor: "#2e7820" },
-  PAYMENT_REJECTED: { icon: "close-circle-outline", activeColor: "#b91c1c" },
-  CANCELLED: { icon: "ban-outline", activeColor: "#b91c1c" },
-  REFUND_IN_PROGRESS: { icon: "time-outline", activeColor: "#9333ea" },
-  REFUND_PROCESSED: { icon: "checkmark-done-outline", activeColor: "#6b7280" },
+  PENDING_PAYMENT: { icon: "cash-outline", activeColor: "#d97706" }, // Amber for pending
+  CONFIRMED: { icon: "checkmark-circle-outline", activeColor: "#2e7820" }, // Green
+  IN_PREPARATION: { icon: "sync-circle", activeColor: "#2e7820" }, // Green
+  SHIPPED: { icon: "airplane-outline", activeColor: "#2e7820" }, // Green
+  DELIVERED: { icon: "checkmark-done-circle-outline", activeColor: "#2e7820" }, // Green
+  PAYMENT_REJECTED: { icon: "close-circle-outline", activeColor: "#b91c1c" }, // Red
+  CANCELLED: { icon: "ban-outline", activeColor: "#b91c1c" }, // Red
+  REFUND_IN_PROGRESS: { icon: "time-outline", activeColor: "#b91c1c" }, // Red
+  REFUND_PROCESSED: { icon: "checkmark-done-outline", activeColor: "#b91c1c" }, // Red
 };
 
 const STATUS_ORDER: OrderApiStatus[] = [
@@ -81,36 +81,56 @@ const formatTimestamp = (dateStr?: string): string => {
 };
 
 const buildTimeline = (order: OrderApi): TimelineEntry[] => {
-  const currentIndex = STATUS_ORDER.indexOf(order.status);
-
-  // Exception / non-linear states: show only the current state
-  if (currentIndex === -1) {
+  const status = order.status;
+  
+  // If pending payment, show only this state (requirement)
+  if (status === "PENDING_PAYMENT" || status === "PAYMENT_REJECTED") {
     return [
       {
-        status: order.status,
-        label: STATUS_LABELS[order.status],
+        status: status,
+        label: STATUS_LABELS[status],
         reached: true,
-        trackingCode: order.trackingCode,
         date: formatTimestamp(order.updatedAt ?? order.createdAt),
       },
     ];
   }
 
-  return STATUS_ORDER.map((status, index) => {
+  // If it's a terminal exception (Cancelled, Refunded), show only that state
+  if (["CANCELLED", "REFUND_IN_PROGRESS", "REFUND_PROCESSED"].includes(status)) {
+    return [
+      {
+        status: status,
+        label: STATUS_LABELS[status],
+        reached: true,
+        date: formatTimestamp(order.updatedAt ?? order.createdAt),
+      },
+    ];
+  }
+
+  // For linear states (Confirmed onwards), show the full timeline
+  const currentIndex = STATUS_ORDER.indexOf(status);
+  
+  // Filter out PENDING_PAYMENT from the linear list for the final display
+  const LINEAR_TIMELINE = STATUS_ORDER.filter(s => s !== "PENDING_PAYMENT");
+  const adjustedCurrentIndex = LINEAR_TIMELINE.indexOf(status);
+
+  return LINEAR_TIMELINE.map((stepStatus, index) => {
     const isFirst = index === 0;
-    const isCurrent = index === currentIndex;
-    // Use createdAt for the first status, updatedAt for the current status, nothing for future
+    const isCurrent = stepStatus === status;
+    const isReached = index <= adjustedCurrentIndex;
+    
+    // Date only for reached states
     const date = isCurrent
       ? formatTimestamp(order.updatedAt ?? order.createdAt)
-      : isFirst && index < currentIndex
+      : isFirst && isReached
       ? formatTimestamp(order.createdAt)
       : undefined;
 
     return {
-      status,
-      label: STATUS_LABELS[status],
-      reached: index <= currentIndex,
-      trackingCode: status === "SHIPPED" ? order.trackingCode : undefined,
+      status: stepStatus,
+      label: STATUS_LABELS[stepStatus],
+      reached: isReached,
+      trackingCode: stepStatus === "SHIPPED" ? order.trackingCode : undefined,
       date,
     };
   });
@@ -184,7 +204,7 @@ export const OrderDetailScreen = () => {
   };
 
   const canConfirmDelivery = order?.status === "SHIPPED";
-  const canPay = order?.status === "PENDING_PAYMENT";
+  const canPay = order?.status === "PENDING_PAYMENT" || order?.status === "PAYMENT_REJECTED";
   const timeline = order ? buildTimeline(order) : [];
 
   const handlePay = async () => {
@@ -365,9 +385,9 @@ export const OrderDetailScreen = () => {
                 {timeline.map((entry, index) => {
                   const config = TIMELINE_CONFIG[entry.status];
                   const isLast = index === timeline.length - 1;
-                  const isCurrent = entry.status === order.status;
-                  const lineColor = entry.reached ? config.activeColor : "#e7e5e4";
-                  const iconBg = entry.reached ? config.activeColor : "#e7e5e4";
+                  const isReached = entry.reached;
+                  const iconColor = isReached ? config.activeColor : "#e7e5e4";
+                  const lineColor = isReached ? config.activeColor : "#e7e5e4";
 
                   return (
                     <View key={entry.status} style={styles.timelineItem}>
@@ -383,13 +403,13 @@ export const OrderDetailScreen = () => {
                       <View
                         style={[
                           styles.timelineIcon,
-                          { backgroundColor: iconBg },
+                          { backgroundColor: iconColor },
                         ]}
                       >
                         <Ionicons
                           name={config.icon}
                           size={16}
-                          color={entry.reached ? "#ffffff" : "#a8a29e"}
+                          color={isReached ? "#ffffff" : "#a8a29e"}
                         />
                       </View>
 
@@ -397,14 +417,13 @@ export const OrderDetailScreen = () => {
                         <Text
                           style={[
                             styles.timelineLabel,
-                            isCurrent && styles.timelineLabelCurrent,
-                            !entry.reached && styles.timelineLabelPending,
+                            { color: "#1c1917" } // Label always black (requirement)
                           ]}
                         >
                           {entry.label}
                         </Text>
                         <Text style={styles.timelineDate}>
-                          {entry.reached ? (entry.date ?? "Completado") : "—"}
+                          {isReached ? (entry.date ?? "Completado") : "—"}
                         </Text>
 
                         {entry.trackingCode && (
@@ -444,12 +463,14 @@ export const OrderDetailScreen = () => {
               )}
               {canPay && (
                 <TouchableOpacity
-                  style={[styles.confirmButton, { backgroundColor: "#009ee3" }]}
+                  style={[styles.confirmButton, { backgroundColor: "#c2410c" }]}
                   activeOpacity={0.8}
                   onPress={handlePay}
                 >
                   <Ionicons name="wallet-outline" size={20} color="#ffffff" style={{ marginRight: 8 }} />
-                  <Text style={styles.confirmButtonText}>Pagar ahora</Text>
+                  <Text style={styles.confirmButtonText}>
+                    {order.status === "PAYMENT_REJECTED" ? "Reintentar pago" : "Pagar ahora"}
+                  </Text>
                 </TouchableOpacity>
               )}
             </SafeAreaView>
