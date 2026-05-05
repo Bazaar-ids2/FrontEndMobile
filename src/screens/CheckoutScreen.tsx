@@ -72,7 +72,7 @@ interface AddressData {
 export const CheckoutScreen = () => {
   const router = useRouter();
   const { user } = useAuth();
-  const { items, itemCount, totalPrice, loadCart } = useCart();
+  const { items, itemCount, totalPrice, clearCart, loadCart } = useCart();
   const [step, setStep] = useState<Step>(1);
   const [checkoutState, setCheckoutState] = useState<CheckoutState>("form");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -196,6 +196,15 @@ export const CheckoutScreen = () => {
       let order = await createOrder(orderData);
       console.log("[Checkout] Order created:", JSON.stringify(order));
 
+      // NEW: Clear the cart immediately after order creation
+      try {
+        await clearCart();
+        console.log("[Checkout] Cart cleared after order creation");
+      } catch (cartErr) {
+        console.error("[Checkout] Failed to clear cart after order creation:", cartErr);
+        // We continue even if clearing fails, as the order is already created
+      }
+
       // Step 2: Apply voucher if present — POST /orders/vouchers/{orderId}
       if (appliedVoucher) {
         try {
@@ -215,11 +224,8 @@ export const CheckoutScreen = () => {
         // Open Mercado Pago Checkout Pro
         await WebBrowser.openBrowserAsync(order.paymentUrl);
         // After returning from browser, we rely on the Linking event or manual completion
-        // We also clear the cart here because the order was successfully created
-        await loadCart();
       } else {
         // Fallback if no payment URL is provided (e.g. order already confirmed or free)
-        await loadCart();
         router.replace("/(tabs)/orders");
       }
     } catch (err) {

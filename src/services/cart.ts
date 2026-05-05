@@ -85,3 +85,12 @@ export const removeFromCart = async (
 		headers: { "X-User-Id": String(userId) },
 	});
 };
+
+/**
+ * Clears the entire cart for the given user.
+ */
+export const clearCart = async (userId: number): Promise<void> => {
+	await apiClient.delete(API_ENDPOINTS.cart, {
+		headers: { "X-User-Id": String(userId) },
+	});
+};

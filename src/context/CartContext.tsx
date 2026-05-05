@@ -10,6 +10,7 @@ import { useAuth } from "@context/AuthContext";
 import {
 	getCart,
 	createCart,
+	clearCart as clearCartApi,
 	addToCart as addToCartApi,
 	removeFromCart as removeFromCartApi,
 } from "@services/cart";
@@ -26,6 +27,7 @@ interface CartContextType {
 	addItem: (productId: number, quantity: number) => Promise<void>;
 	removeItem: (productId: number) => Promise<void>;
 	updateItemQuantity: (productId: number, newQuantity: number) => Promise<void>;
+	clearCart: () => Promise<void>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -153,6 +155,22 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 		[userId, items, loadCart]
 	);
 
+	const clearCart = useCallback(async () => {
+		if (!userId) return;
+
+		try {
+			await clearCartApi(userId);
+			setItems([]);
+		} catch (err) {
+			console.error("[CartContext] Error clearing cart:", err);
+			// Optionally reload to sync state if delete failed
+			await loadCart();
+			throw err instanceof Error
+				? err
+				: new Error("No se pudo limpiar el carrito");
+		}
+	}, [userId, loadCart]);
+
 	const itemCount = useMemo(
 		() => items.reduce((sum, item) => sum + item.quantity, 0),
 		[items]
@@ -174,6 +192,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 			addItem,
 			removeItem,
 			updateItemQuantity,
+			clearCart,
 		}),
 		[
 			items,
@@ -185,6 +204,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 			addItem,
 			removeItem,
 			updateItemQuantity,
+			clearCart,
 		]
 	);
 
