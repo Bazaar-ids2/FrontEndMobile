@@ -137,6 +137,7 @@ export const OrderDetailScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showReceivedModal, setShowReceivedModal] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
   const userId = user ? Number(user.id) : null;
@@ -196,7 +197,29 @@ export const OrderDetailScreen = () => {
     }
   };
 
+  const handleCancelOrder = async () => {
+    if (!order || !userId) return;
+    setIsUpdating(true);
+    try {
+      await updateOrderStatus(order.id, {
+        status: "CANCELLED",
+        userId,
+      });
+      setShowCancelModal(false);
+      await loadOrder();
+    } catch (err) {
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "No se pudo cancelar la orden. Por favor, reintenta.",
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
   const canConfirmDelivery = order?.status === "SHIPPED";
+  const canCancel = order?.status === "CONFIRMED" || order?.status === "IN_PREPARATION";
   const canPay = order?.status === "PENDING_PAYMENT" || order?.status === "PAYMENT_REJECTED";
   const timeline = order ? buildTimeline(order) : [];
 
@@ -449,8 +472,8 @@ export const OrderDetailScreen = () => {
             </View>
           </ScrollView>
 
-          {/* Confirm delivery or Pay button */}
-          {(canConfirmDelivery || canPay) && (
+          {/* Confirm delivery, Cancel or Pay button */}
+          {(canConfirmDelivery || canCancel || canPay) && (
             <SafeAreaView edges={["bottom"]} style={styles.bottomBar}>
               {canConfirmDelivery && (
                 <TouchableOpacity
@@ -459,6 +482,16 @@ export const OrderDetailScreen = () => {
                   onPress={() => setShowReceivedModal(true)}
                 >
                   <Text style={styles.confirmButtonText}>Ya lo recibí</Text>
+                </TouchableOpacity>
+              )}
+              {canCancel && (
+                <TouchableOpacity
+                  style={[styles.confirmButton, { backgroundColor: "#ef4444" }]}
+                  activeOpacity={0.8}
+                  onPress={() => setShowCancelModal(true)}
+                >
+                  <Ionicons name="close-circle-outline" size={20} color="#ffffff" style={{ marginRight: 8 }} />
+                  <Text style={styles.confirmButtonText}>Cancelar orden</Text>
                 </TouchableOpacity>
               )}
               {canPay && (
@@ -477,6 +510,46 @@ export const OrderDetailScreen = () => {
           )}
         </>
       )}
+
+      <Modal
+        visible={showCancelModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCancelModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>¿Cancelar orden?</Text>
+            <Text style={styles.modalSubtitle}>
+              Esta acción no se puede deshacer.
+            </Text>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalSecondaryButton}
+                activeOpacity={0.8}
+                onPress={() => setShowCancelModal(false)}
+                disabled={isUpdating}
+              >
+                <Text style={styles.modalSecondaryButtonText}>No, volver</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modalPrimaryButton, { backgroundColor: "#ef4444" }]}
+                activeOpacity={0.8}
+                onPress={handleCancelOrder}
+                disabled={isUpdating}
+              >
+                {isUpdating ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.modalPrimaryButtonText}>Sí, cancelar</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <Modal
         visible={showReceivedModal}
