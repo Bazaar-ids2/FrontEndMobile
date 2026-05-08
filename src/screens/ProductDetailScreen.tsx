@@ -18,7 +18,7 @@ import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
 import { getProductById, deleteProduct, toggleProductState } from "@services/products";
-import { addToWishlist, removeFromWishlist, getWishlist } from "@services/wishlist";
+import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
 import type { ProductDetailItem, WishlistItemApi } from "@/types";
 
 export const ProductDetailScreen = () => {
@@ -52,16 +52,14 @@ export const ProductDetailScreen = () => {
     setError(null);
 
     try {
-      const [productResponse, wishlistData] = await Promise.all([
+      const [productResponse, wishlistCheck] = await Promise.all([
         getProductById(id),
-        isAuthenticated ? getWishlist() : Promise.resolve([]),
+        isAuthenticated ? checkWishlistStatus(id) : Promise.resolve(null),
       ]);
 
       if (isAuthenticated) {
-        console.log("[API DEBUG] GET /wishlist response payload:", JSON.stringify(wishlistData, null, 2));
-        // Using productId as seen in logs: { "id": 4, "productId": 252, ... }
-        const isInWishlist = wishlistData.some((item: WishlistItemApi) => String(item.productId) === String(id));
-        setIsFavorite(isInWishlist);
+        // La API devuelve un payload con un parámetro "inWishlist" que es un boolean
+        setIsFavorite(!!wishlistCheck?.inWishlist);
       } else {
         setIsFavorite(false);
       }

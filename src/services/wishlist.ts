@@ -25,3 +25,13 @@ export const getWishlist = async (): Promise<WishlistItemApi[]> => {
 	const response = await apiClient.get("/wishlist");
 	return response.data;
 };
+
+/**
+ * Verifica si un producto específico está en la wishlist del usuario autenticado.
+ * Endpoint: GET /wishlist/{productId}/check
+ */
+export const checkWishlistStatus = async (productId: number | string): Promise<any> => {
+	const response = await apiClient.get(`/wishlist/${productId}/check`);
+	console.log(`[API DEBUG] GET /wishlist/${productId}/check response:`, response.data);
+	return response.data;
+};
