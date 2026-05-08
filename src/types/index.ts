@@ -186,3 +186,14 @@ export interface LoginResponse {
 	token_type: string;
 	user?: AuthUser;
 }
+
+export interface WishlistItemApi {
+	id: number;
+	productId: number;
+	name?: string;
+	price?: number;
+	inStock?: boolean;
+	image?: string | null;
+	createdAt?: string;
+	updatedAt?: string;
+}

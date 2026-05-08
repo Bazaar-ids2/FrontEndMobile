@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -16,6 +16,7 @@ import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
 import { getWishlist, removeFromWishlist } from "@services/wishlist";
+import { WishlistItemApi } from "@/types";
 
 interface WishlistItem {
   id: string;
@@ -35,13 +36,13 @@ export const WishlistScreen = () => {
   const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchWishlist = async () => {
+  const fetchWishlist = useCallback(async () => {
     try {
       setIsLoading(true);
       const data = await getWishlist();
       // Map API data to our WishlistItem interface based on logs:
       // { "id": 4, "productId": 252, "name": "...", "price": 1, "image": "...", "inStock": true, ... }
-      const mappedData: WishlistItem[] = data.map((item: any) => ({
+      const mappedData: WishlistItem[] = data.map((item: WishlistItemApi) => ({
         id: String(item.id),
         productId: item.productId,
         name: item.name || "Producto sin nombre",
@@ -60,7 +61,7 @@ export const WishlistScreen = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [showAlert]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -68,7 +69,7 @@ export const WishlistScreen = () => {
     } else {
       setIsLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, fetchWishlist]);
 
   const handleRemoveFromWishlist = async (productId: number) => {
     try {

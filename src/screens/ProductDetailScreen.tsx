@@ -19,7 +19,7 @@ import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
 import { getProductById, deleteProduct, toggleProductState } from "@services/products";
 import { addToWishlist, removeFromWishlist, getWishlist } from "@services/wishlist";
-import type { ProductDetailItem } from "@/types";
+import type { ProductDetailItem, WishlistItemApi } from "@/types";
 
 export const ProductDetailScreen = () => {
   const router = useRouter();
@@ -60,7 +60,7 @@ export const ProductDetailScreen = () => {
       if (isAuthenticated) {
         console.log("[API DEBUG] GET /wishlist response payload:", JSON.stringify(wishlistData, null, 2));
         // Using productId as seen in logs: { "id": 4, "productId": 252, ... }
-        const isInWishlist = wishlistData.some((item: any) => String(item.productId) === String(id));
+        const isInWishlist = wishlistData.some((item: WishlistItemApi) => String(item.productId) === String(id));
         setIsFavorite(isInWishlist);
       } else {
         setIsFavorite(false);

@@ -1,4 +1,5 @@
 import { apiClient } from "./api";
+import { WishlistItemApi } from "@/types";
 
 /**
  * Agrega un producto a la wishlist del usuario autenticado.
@@ -20,7 +21,7 @@ export const removeFromWishlist = async (productId: number | string): Promise<vo
  * Obtiene la wishlist del usuario autenticado.
  * Endpoint: GET /wishlist
  */
-export const getWishlist = async (): Promise<any[]> => {
+export const getWishlist = async (): Promise<WishlistItemApi[]> => {
 	const response = await apiClient.get("/wishlist");
 	return response.data;
 };
