@@ -1,9 +1,12 @@
+import { useEffect, useState, useCallback } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   FlatList,
+  ActivityIndicator,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -12,6 +15,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
+import { getWishlist, removeFromWishlist } from "@services/wishlist";
+import { WishlistItemApi } from "@/types";
 
 interface WishlistItem {
   id: string;
@@ -22,19 +27,62 @@ interface WishlistItem {
   image: string | null;
 }
 
-// TODO: reemplazar con datos de la API
-const MOCK_WISHLIST: WishlistItem[] = [
-  { id: "1", productId: 1, name: "", price: 1850000, inStock: true, image: null },
-  { id: "2", productId: 2, name: "PlayStation 5", price: 680000, inStock: true, image: null },
-  { id: "3", productId: 3, name: "Zapatillas Adidas", price: 0, inStock: false, image: null },
-  { id: "4", productId: 4, name: "Cámara Sony A7 IV", price: 2200000, inStock: true, image: null },
-];
-
 export const WishlistScreen = () => {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
   const { addItem } = useCart();
   const { showAlert } = useAppAlert();
+
+  const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const fetchWishlist = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const data = await getWishlist();
+      // Map API data to our WishlistItem interface based on logs:
+      // { "id": 4, "productId": 252, "name": "...", "price": 1, "image": "...", "inStock": true, ... }
+      const mappedData: WishlistItem[] = data.map((item: WishlistItemApi) => ({
+        id: String(item.id),
+        productId: item.productId,
+        name: item.name || "Producto sin nombre",
+        price: item.price || 0,
+        inStock: item.inStock ?? true,
+        image: item.image || null,
+      }));
+      setWishlist(mappedData);
+    } catch (err) {
+      console.error("Error fetching wishlist:", err);
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: "No se pudo cargar la wishlist",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [showAlert]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchWishlist();
+    } else {
+      setIsLoading(false);
+    }
+  }, [isAuthenticated, fetchWishlist]);
+
+  const handleRemoveFromWishlist = async (productId: number) => {
+    try {
+      await removeFromWishlist(productId);
+      setWishlist((prev) => prev.filter((item) => item.productId !== productId));
+    } catch (err) {
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: "No se pudo quitar de la wishlist",
+      });
+    }
+  };
 
   const handleAddToCart = async (item: WishlistItem) => {
     if (!isAuthenticated) {
@@ -63,28 +111,43 @@ export const WishlistScreen = () => {
   };
 
   const renderItem = ({ item }: { item: WishlistItem }) => (
-    <View style={[styles.card, !item.inStock && styles.cardUnavailable]}>
+    <TouchableOpacity
+      style={[styles.card, !item.inStock && styles.cardUnavailable]}
+      activeOpacity={0.9}
+      onPress={() => router.push(`/product/${item.productId}`)}
+    >
       <View style={styles.cardContent}>
         {/* Image */}
         <View
           style={[styles.itemImage, !item.inStock && styles.itemImageUnavailable]}
         >
-          <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+          {item.image ? (
+            <Image source={{ uri: item.image }} style={styles.image} />
+          ) : (
+            <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+          )}
         </View>
 
         {/* Info */}
         <View style={styles.itemInfo}>
-          {item.name ? (
-            <Text style={styles.itemName} numberOfLines={1}>
-              {item.name}
-            </Text>
-          ) : null}
+          <View>
+            {item.name ? (
+              <Text style={styles.itemName} numberOfLines={1}>
+                {item.name}
+              </Text>
+            ) : null}
 
-          {item.inStock ? (
-            <>
+            {item.inStock ? (
               <Text style={styles.itemPrice}>
                 ${item.price.toLocaleString("es-AR")}
               </Text>
+            ) : (
+              <Text style={styles.outOfStockText}>Sin stock</Text>
+            )}
+          </View>
+
+          <View style={styles.cardButtons}>
+            {item.inStock ? (
               <TouchableOpacity
                 style={styles.addToCartButton}
                 activeOpacity={0.8}
@@ -92,35 +155,28 @@ export const WishlistScreen = () => {
               >
                 <Text style={styles.addToCartText}>Agregar al carrito</Text>
               </TouchableOpacity>
-            </>
-          ) : (
-            <>
-              <Text style={styles.outOfStockText}>Sin stock</Text>
+            ) : (
               <TouchableOpacity
                 style={styles.removeButton}
                 activeOpacity={0.7}
-                onPress={() => {
-                  /* TODO: quitar de wishlist */
-                }}
+                onPress={() => handleRemoveFromWishlist(item.productId)}
               >
                 <Text style={styles.removeButtonText}>Quitar</Text>
               </TouchableOpacity>
-            </>
-          )}
+            )}
+          </View>
         </View>
 
         {/* Heart */}
         <TouchableOpacity
           style={styles.heartButton}
           activeOpacity={0.7}
-          onPress={() => {
-            /* TODO: quitar de wishlist */
-          }}
+          onPress={() => handleRemoveFromWishlist(item.productId)}
         >
           <Ionicons name="heart" size={22} color="#dc2626" />
         </TouchableOpacity>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 
   return (
@@ -141,37 +197,46 @@ export const WishlistScreen = () => {
         </View>
       </SafeAreaView>
 
-      {/* Count */}
-      <View style={styles.countContainer}>
-        <Text style={styles.countText}>
-          {MOCK_WISHLIST.length} productos guardados
-        </Text>
-      </View>
-
-      {/* List */}
-      <FlatList
-        data={MOCK_WISHLIST}
-        renderItem={renderItem}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Ionicons name="heart-outline" size={48} color="#d6d3d1" />
-            <Text style={styles.emptyText}>
-              Tu lista de deseos está vacía
+      {/* Loading state */}
+      {isLoading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#c2410c" />
+        </View>
+      ) : (
+        <>
+          {/* Count */}
+          <View style={styles.countContainer}>
+            <Text style={styles.countText}>
+              {wishlist.length} {wishlist.length === 1 ? "producto guardado" : "productos guardados"}
             </Text>
-            <TouchableOpacity
-              style={styles.exploreButton}
-              activeOpacity={0.8}
-              onPress={() => router.push("/(tabs)")}
-            >
-              <Text style={styles.exploreButtonText}>Explorá productos</Text>
-            </TouchableOpacity>
           </View>
-        }
-      />
+
+          {/* List */}
+          <FlatList
+            data={wishlist}
+            renderItem={renderItem}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={false}
+            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            ListEmptyComponent={
+              <View style={styles.emptyState}>
+                <Ionicons name="heart-outline" size={48} color="#d6d3d1" />
+                <Text style={styles.emptyText}>
+                  Tu lista de deseos está vacía
+                </Text>
+                <TouchableOpacity
+                  style={styles.exploreButton}
+                  activeOpacity={0.8}
+                  onPress={() => router.push("/(tabs)")}
+                >
+                  <Text style={styles.exploreButtonText}>Explorá productos</Text>
+                </TouchableOpacity>
+              </View>
+            }
+          />
+        </>
+      )}
     </View>
   );
 };
@@ -179,7 +244,7 @@ export const WishlistScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: "#fef3c7",
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
@@ -207,8 +272,6 @@ const styles = StyleSheet.create({
   countContainer: {
     paddingHorizontal: 14,
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e7e5e4",
   },
   countText: {
     color: "#78716c",
@@ -216,43 +279,66 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingBottom: 20,
+    paddingHorizontal: 14,
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   separator: {
-    height: 1,
-    backgroundColor: "#e7e5e4",
-    marginHorizontal: 14,
+    height: 12,
   },
   card: {
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    backgroundColor: "#ffffff",
+    borderRadius: 12,
+    padding: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
   },
   cardContent: {
     flexDirection: "row",
     gap: 12,
   },
   itemImage: {
-    width: 72,
-    height: 72,
+    width: 100,
+    height: 100,
     backgroundColor: "#f5f5f4",
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "#e7e5e4",
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+  },
+  image: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
   },
   itemInfo: {
     flex: 1,
-    gap: 4,
+    gap: 2,
+    minHeight: 100,
+    justifyContent: "space-between",
   },
   itemName: {
     color: "#1c1917",
-    fontSize: 13,
-    fontWeight: "400",
+    fontSize: 15,
+    fontWeight: "600",
   },
   itemPrice: {
     color: "#1c1917",
     fontSize: 16,
     fontWeight: "700",
+  },
+  cardButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   addToCartButton: {
     backgroundColor: "#c2410c",
@@ -287,10 +373,10 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   cardUnavailable: {
-    opacity: 0.6,
+    opacity: 0.8,
   },
   itemImageUnavailable: {
-    opacity: 0.5,
+    opacity: 0.6,
   },
   heartButton: {
     paddingTop: 2,

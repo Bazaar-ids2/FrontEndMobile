@@ -34,15 +34,15 @@ const TIMELINE_CONFIG: Record<
   TimelineStatus,
   { icon: keyof typeof Ionicons.glyphMap; activeColor: string }
 > = {
-  PENDING_PAYMENT: { icon: "cash-outline", activeColor: "#d97706" },
-  CONFIRMED: { icon: "checkmark-circle-outline", activeColor: "#2e7820" },
-  IN_PREPARATION: { icon: "sync-circle", activeColor: "#c2410c" },
-  SHIPPED: { icon: "airplane-outline", activeColor: "#2563eb" },
-  DELIVERED: { icon: "checkmark-done-circle-outline", activeColor: "#2e7820" },
-  PAYMENT_REJECTED: { icon: "close-circle-outline", activeColor: "#b91c1c" },
-  CANCELLED: { icon: "ban-outline", activeColor: "#b91c1c" },
-  REFUND_IN_PROGRESS: { icon: "time-outline", activeColor: "#9333ea" },
-  REFUND_PROCESSED: { icon: "checkmark-done-outline", activeColor: "#6b7280" },
+  PENDING_PAYMENT: { icon: "cash-outline", activeColor: "#d97706" }, // Amber for pending
+  CONFIRMED: { icon: "checkmark-circle-outline", activeColor: "#2e7820" }, // Green
+  IN_PREPARATION: { icon: "sync-circle", activeColor: "#2e7820" }, // Green
+  SHIPPED: { icon: "airplane-outline", activeColor: "#2e7820" }, // Green
+  DELIVERED: { icon: "checkmark-done-circle-outline", activeColor: "#2e7820" }, // Green
+  PAYMENT_REJECTED: { icon: "close-circle-outline", activeColor: "#b91c1c" }, // Red
+  CANCELLED: { icon: "ban-outline", activeColor: "#b91c1c" }, // Red
+  REFUND_IN_PROGRESS: { icon: "time-outline", activeColor: "#b91c1c" }, // Red
+  REFUND_PROCESSED: { icon: "checkmark-done-outline", activeColor: "#b91c1c" }, // Red
 };
 
 const STATUS_ORDER: OrderApiStatus[] = [
@@ -81,36 +81,49 @@ const formatTimestamp = (dateStr?: string): string => {
 };
 
 const buildTimeline = (order: OrderApi): TimelineEntry[] => {
-  const currentIndex = STATUS_ORDER.indexOf(order.status);
+  const status = order.status;
+  const isErrorState = ["PAYMENT_REJECTED", "CANCELLED", "REFUND_IN_PROGRESS", "REFUND_PROCESSED"].includes(status);
+  
+  const historyMap = new Map<string, string>();
+  order.statusHistory?.forEach(h => {
+    historyMap.set(h.status, h.timestamp);
+  });
 
-  // Exception / non-linear states: show only the current state
-  if (currentIndex === -1) {
-    return [
-      {
-        status: order.status,
-        label: STATUS_LABELS[order.status],
-        reached: true,
-        trackingCode: order.trackingCode,
-        date: formatTimestamp(order.updatedAt ?? order.createdAt),
-      },
-    ];
+  const getStatusDate = (s: OrderApiStatus) => {
+    const historyDate = historyMap.get(s);
+    if (historyDate) return formatTimestamp(historyDate);
+    // Fallback for current state if history is missing for some reason
+    if (s === order.status) return formatTimestamp(order.updatedAt ?? order.createdAt);
+    return undefined;
+  };
+
+  if (isErrorState) {
+    // Show only history up to the current error status, sorted chronologically
+    const sortedHistory = [...(order.statusHistory || [])].sort((a, b) => 
+      new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+    );
+    
+    return sortedHistory.map(h => ({
+      status: h.status,
+      label: STATUS_LABELS[h.status],
+      reached: true,
+      date: formatTimestamp(h.timestamp),
+    }));
   }
 
-  return STATUS_ORDER.map((status, index) => {
-    const isFirst = index === 0;
-    const isCurrent = index === currentIndex;
-    // Use createdAt for the first status, updatedAt for the current status, nothing for future
-    const date = isCurrent
-      ? formatTimestamp(order.updatedAt ?? order.createdAt)
-      : isFirst && index < currentIndex
-      ? formatTimestamp(order.createdAt)
-      : undefined;
+  // Success path: Always show the full STATUS_ORDER (including PENDING_PAYMENT)
+  const currentIndex = STATUS_ORDER.indexOf(status);
+  
+  return STATUS_ORDER.map((stepStatus, index) => {
+    // In success path, a state is reached if its index is <= current status index
+    const isReached = currentIndex !== -1 && index <= currentIndex;
+    const date = isReached ? getStatusDate(stepStatus) : undefined;
 
     return {
-      status,
-      label: STATUS_LABELS[status],
-      reached: index <= currentIndex,
-      trackingCode: status === "SHIPPED" ? order.trackingCode : undefined,
+      status: stepStatus,
+      label: STATUS_LABELS[stepStatus],
+      reached: isReached,
+      trackingCode: stepStatus === "SHIPPED" ? order.trackingCode : undefined,
       date,
     };
   });
@@ -124,6 +137,7 @@ export const OrderDetailScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showReceivedModal, setShowReceivedModal] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
   const userId = user ? Number(user.id) : null;
@@ -183,8 +197,30 @@ export const OrderDetailScreen = () => {
     }
   };
 
+  const handleCancelOrder = async () => {
+    if (!order || !userId) return;
+    setIsUpdating(true);
+    try {
+      await updateOrderStatus(order.id, {
+        status: "CANCELLED",
+        userId,
+      });
+      setShowCancelModal(false);
+      await loadOrder();
+    } catch (err) {
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "No se pudo cancelar la orden. Por favor, reintenta.",
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
   const canConfirmDelivery = order?.status === "SHIPPED";
-  const canPay = order?.status === "PENDING_PAYMENT";
+  const canCancel = order?.status === "CONFIRMED" || order?.status === "IN_PREPARATION";
+  const canPay = order?.status === "PENDING_PAYMENT" || order?.status === "PAYMENT_REJECTED";
   const timeline = order ? buildTimeline(order) : [];
 
   const handlePay = async () => {
@@ -365,9 +401,16 @@ export const OrderDetailScreen = () => {
                 {timeline.map((entry, index) => {
                   const config = TIMELINE_CONFIG[entry.status];
                   const isLast = index === timeline.length - 1;
+                  const isReached = entry.reached;
                   const isCurrent = entry.status === order.status;
-                  const lineColor = entry.reached ? config.activeColor : "#e7e5e4";
-                  const iconBg = entry.reached ? config.activeColor : "#e7e5e4";
+                  
+                  // Default color from config
+                  let stepColor = isReached ? config.activeColor : "#e7e5e4";
+                  
+                  // Special Case: PENDING_PAYMENT turns green if it's a past state (requirement)
+                  if (entry.status === "PENDING_PAYMENT" && isReached && !isCurrent) {
+                    stepColor = "#2e7820";
+                  }
 
                   return (
                     <View key={entry.status} style={styles.timelineItem}>
@@ -375,7 +418,7 @@ export const OrderDetailScreen = () => {
                         <View
                           style={[
                             styles.timelineLine,
-                            { backgroundColor: lineColor },
+                            { backgroundColor: stepColor },
                           ]}
                         />
                       )}
@@ -383,13 +426,13 @@ export const OrderDetailScreen = () => {
                       <View
                         style={[
                           styles.timelineIcon,
-                          { backgroundColor: iconBg },
+                          { backgroundColor: stepColor },
                         ]}
                       >
                         <Ionicons
                           name={config.icon}
                           size={16}
-                          color={entry.reached ? "#ffffff" : "#a8a29e"}
+                          color={isReached ? "#ffffff" : "#a8a29e"}
                         />
                       </View>
 
@@ -397,14 +440,13 @@ export const OrderDetailScreen = () => {
                         <Text
                           style={[
                             styles.timelineLabel,
-                            isCurrent && styles.timelineLabelCurrent,
-                            !entry.reached && styles.timelineLabelPending,
+                            { color: "#1c1917" } // Label always black (requirement)
                           ]}
                         >
                           {entry.label}
                         </Text>
                         <Text style={styles.timelineDate}>
-                          {entry.reached ? (entry.date ?? "Completado") : "—"}
+                          {isReached ? (entry.date ?? "Completado") : "—"}
                         </Text>
 
                         {entry.trackingCode && (
@@ -430,8 +472,8 @@ export const OrderDetailScreen = () => {
             </View>
           </ScrollView>
 
-          {/* Confirm delivery or Pay button */}
-          {(canConfirmDelivery || canPay) && (
+          {/* Confirm delivery, Cancel or Pay button */}
+          {(canConfirmDelivery || canCancel || canPay) && (
             <SafeAreaView edges={["bottom"]} style={styles.bottomBar}>
               {canConfirmDelivery && (
                 <TouchableOpacity
@@ -442,20 +484,72 @@ export const OrderDetailScreen = () => {
                   <Text style={styles.confirmButtonText}>Ya lo recibí</Text>
                 </TouchableOpacity>
               )}
+              {canCancel && (
+                <TouchableOpacity
+                  style={[styles.confirmButton, { backgroundColor: "#ef4444" }]}
+                  activeOpacity={0.8}
+                  onPress={() => setShowCancelModal(true)}
+                >
+                  <Ionicons name="close-circle-outline" size={20} color="#ffffff" style={{ marginRight: 8 }} />
+                  <Text style={styles.confirmButtonText}>Cancelar orden</Text>
+                </TouchableOpacity>
+              )}
               {canPay && (
                 <TouchableOpacity
-                  style={[styles.confirmButton, { backgroundColor: "#009ee3" }]}
+                  style={[styles.confirmButton, { backgroundColor: "#c2410c" }]}
                   activeOpacity={0.8}
                   onPress={handlePay}
                 >
                   <Ionicons name="wallet-outline" size={20} color="#ffffff" style={{ marginRight: 8 }} />
-                  <Text style={styles.confirmButtonText}>Pagar ahora</Text>
+                  <Text style={styles.confirmButtonText}>
+                    {order.status === "PAYMENT_REJECTED" ? "Reintentar pago" : "Pagar ahora"}
+                  </Text>
                 </TouchableOpacity>
               )}
             </SafeAreaView>
           )}
         </>
       )}
+
+      <Modal
+        visible={showCancelModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCancelModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>¿Cancelar orden?</Text>
+            <Text style={styles.modalSubtitle}>
+              Esta acción no se puede deshacer.
+            </Text>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalSecondaryButton}
+                activeOpacity={0.8}
+                onPress={() => setShowCancelModal(false)}
+                disabled={isUpdating}
+              >
+                <Text style={styles.modalSecondaryButtonText}>No, volver</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modalPrimaryButton, { backgroundColor: "#ef4444" }]}
+                activeOpacity={0.8}
+                onPress={handleCancelOrder}
+                disabled={isUpdating}
+              >
+                {isUpdating ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.modalPrimaryButtonText}>Sí, cancelar</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <Modal
         visible={showReceivedModal}

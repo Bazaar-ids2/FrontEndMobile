@@ -18,6 +18,7 @@ import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
 import { getProductById, deleteProduct, toggleProductState } from "@services/products";
+import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
 import type { ProductDetailItem } from "@/types";
 
 export const ProductDetailScreen = () => {
@@ -51,7 +52,18 @@ export const ProductDetailScreen = () => {
     setError(null);
 
     try {
-      const productResponse = await getProductById(id);
+      const [productResponse, wishlistCheck] = await Promise.all([
+        getProductById(id),
+        isAuthenticated ? checkWishlistStatus(id) : Promise.resolve(null),
+      ]);
+
+      if (isAuthenticated) {
+        // La API devuelve un payload con un parámetro "inWishlist" que es un boolean
+        setIsFavorite(!!wishlistCheck?.inWishlist);
+      } else {
+        setIsFavorite(false);
+      }
+
       setProduct(productResponse);
       setProductState(productResponse.rawState ?? "ENABLE");
       setQuantity(1);
@@ -62,7 +74,7 @@ export const ProductDetailScreen = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [id]);
+  }, [id, isAuthenticated]);
 
   useEffect(() => {
     loadProduct();
@@ -200,13 +212,31 @@ export const ProductDetailScreen = () => {
     });
   };
 
-  const handleToggleFavorite = () => {
+  const handleToggleFavorite = async () => {
     if (!isAuthenticated) {
       router.push("/login");
       return;
     }
-    setIsFavorite((prev) => !prev);
-    // TODO: agregar/quitar de wishlist via API
+    if (!product) return;
+
+    const newFavoriteStatus = !isFavorite;
+    setIsFavorite(newFavoriteStatus);
+
+    try {
+      if (newFavoriteStatus) {
+        await addToWishlist(product.id);
+      } else {
+        await removeFromWishlist(product.id);
+      }
+    } catch (err) {
+      // Revert UI state on error
+      setIsFavorite(!newFavoriteStatus);
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "No se pudo actualizar la wishlist",
+      });
+    }
   };
 
   const renderContent = () => {

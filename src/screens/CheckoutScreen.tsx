@@ -9,9 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Linking as RNLinking,
 } from "react-native";
-import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -72,7 +70,7 @@ interface AddressData {
 export const CheckoutScreen = () => {
   const router = useRouter();
   const { user } = useAuth();
-  const { items, itemCount, totalPrice, loadCart } = useCart();
+  const { items, itemCount, totalPrice, clearCart, loadCart } = useCart();
   const [step, setStep] = useState<Step>(1);
   const [checkoutState, setCheckoutState] = useState<CheckoutState>("form");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -95,57 +93,13 @@ export const CheckoutScreen = () => {
   const [showProvincias, setShowProvincias] = useState(false);
   const [showLocalidades, setShowLocalidades] = useState(false);
 
-  // Listen for deep links to close the browser on iOS
+  // We no longer need the local deep link listener here as it's handled 
+  // at the route level in app/checkout.tsx and globally in _layout.tsx
   useEffect(() => {
-    const handleDeepLink = (event: { url: string }) => {
-      const { url } = event;
-      console.log("[Checkout] Received Deep Link URL:", url);
-      
-      // Use expo-linking to parse the URL correctly
-      const parsed = Linking.parse(url);
-      console.log("[Checkout] Parsed Deep Link:", JSON.stringify(parsed, null, 2));
-      
-      // Check if it's our checkout return path
-      // Handle both bazaar://checkout and the parsed path 'checkout'
-      if (url.includes("bazaar://checkout") || parsed.path === "checkout") {
-        console.log("[Checkout] Match found! Processing redirect...");
-        
-        if (Platform.OS === "ios") {
-          WebBrowser.dismissBrowser();
-        }
+    // Just refresh the cart when the component mounts
+    loadCart();
+  }, [loadCart]);
 
-        const orderId = parsed.queryParams?.orderId;
-        console.log("[Checkout] Extracted orderId:", orderId);
-        
-        // Refresh cart to clear purchased items
-        loadCart();
-
-        if (orderId) {
-          console.log(`[Checkout] Redirecting to: /order-detail/${orderId}`);
-          router.replace(`/order-detail/${orderId}`);
-        } else {
-          console.log("[Checkout] No orderId found, redirecting to: /(tabs)/orders");
-          router.replace("/(tabs)/orders");
-        }
-      } else {
-        console.log("[Checkout] URL does not match 'bazaar://checkout' or path 'checkout'");
-      }
-    };
-
-    const subscription = RNLinking.addEventListener("url", handleDeepLink);
-    
-    // Also check if the app was opened via a deep link while closed
-    Linking.getInitialURL().then((url) => {
-      if (url) {
-        console.log("[Checkout] Initial URL detected:", url);
-        handleDeepLink({ url });
-      }
-    });
-
-    return () => {
-      subscription.remove();
-    };
-  }, [router, loadCart]);
 
   const isStep1Valid =
     address.direccion.trim().length > 0 &&
@@ -240,6 +194,15 @@ export const CheckoutScreen = () => {
       let order = await createOrder(orderData);
       console.log("[Checkout] Order created:", JSON.stringify(order));
 
+      // NEW: Clear the cart immediately after order creation
+      try {
+        await clearCart();
+        console.log("[Checkout] Cart cleared after order creation");
+      } catch (cartErr) {
+        console.error("[Checkout] Failed to clear cart after order creation:", cartErr);
+        // We continue even if clearing fails, as the order is already created
+      }
+
       // Step 2: Apply voucher if present — POST /orders/vouchers/{orderId}
       if (appliedVoucher) {
         try {
@@ -259,11 +222,8 @@ export const CheckoutScreen = () => {
         // Open Mercado Pago Checkout Pro
         await WebBrowser.openBrowserAsync(order.paymentUrl);
         // After returning from browser, we rely on the Linking event or manual completion
-        // We also clear the cart here because the order was successfully created
-        await loadCart();
       } else {
         // Fallback if no payment URL is provided (e.g. order already confirmed or free)
-        await loadCart();
         router.replace("/(tabs)/orders");
       }
     } catch (err) {

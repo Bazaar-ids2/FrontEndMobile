@@ -218,6 +218,8 @@ export const getProductById = async (productId: string | number) => {
     getCategories(),
   ]);
 
+  console.log(`[API DEBUG] GET products/${productId} response payload:`, JSON.stringify(productResponse.data, null, 2));
+
   const categoriesById = new Map(categories.map((category) => [category.id, category]));
 
   return mapProductToDetailItem(productResponse.data, categoriesById);

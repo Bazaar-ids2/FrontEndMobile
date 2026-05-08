@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  Modal,
   View,
   Text,
   TouchableOpacity,
@@ -43,6 +44,7 @@ export const SaleDetailScreen = () => {
   const [error, setError] = useState<string | null>(null);
   const [trackingCode, setTrackingCode] = useState("");
   const [skipTracking, setSkipTracking] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
   const userId = user ? Number(user.id) : null;
@@ -91,6 +93,7 @@ export const SaleDetailScreen = () => {
         trackingCode: code,
         userId,
       });
+      setShowCancelModal(false);
       await loadOrder();
     } catch (err) {
       showAlert({
@@ -102,6 +105,10 @@ export const SaleDetailScreen = () => {
       setIsUpdating(false);
     }
   };
+
+  const handleCancelOrder = () => handleUpdateStatus("CANCELLED");
+
+  const canCancel = order?.status === "CONFIRMED" || order?.status === "IN_PREPARATION";
 
   // CA 2: total parcial — solo los items del vendedor logueado.
   // Fallback: if backend omits sellerId in order items, show all items
@@ -160,11 +167,21 @@ export const SaleDetailScreen = () => {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Order number */}
-          <View style={styles.card}>
+          {/* Order number + Cancel button */}
+          <View style={[styles.card, { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }]}>
             <Text style={styles.orderNumber}>
               Orden #{order.id}
             </Text>
+            {canCancel && (
+              <TouchableOpacity
+                style={styles.smallCancelButton}
+                onPress={() => setShowCancelModal(true)}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="close-circle-outline" size={16} color="#ef4444" />
+                <Text style={styles.smallCancelButtonText}>Cancelar</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           {/* Products - only this seller's items (CA 2: items parciales) */}
@@ -370,6 +387,47 @@ export const SaleDetailScreen = () => {
           )}
         </ScrollView>
       )}
+
+      {/* Cancel Modal */}
+      <Modal
+        visible={showCancelModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCancelModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>¿Cancelar venta?</Text>
+            <Text style={styles.modalSubtitle}>
+              Esta acción no se puede deshacer y notificará al comprador.
+            </Text>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalSecondaryButton}
+                activeOpacity={0.8}
+                onPress={() => setShowCancelModal(false)}
+                disabled={isUpdating}
+              >
+                <Text style={styles.modalSecondaryButtonText}>No, volver</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modalPrimaryButton, { backgroundColor: "#ef4444" }]}
+                activeOpacity={0.8}
+                onPress={handleCancelOrder}
+                disabled={isUpdating}
+              >
+                {isUpdating ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.modalPrimaryButtonText}>Sí, cancelar</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -578,5 +636,80 @@ const styles = StyleSheet.create({
   checkboxLabel: {
     color: "#1c1917",
     fontSize: 13,
+  },
+  smallCancelButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderWidth: 1,
+    borderColor: "#fecaca",
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: "#fef2f2",
+  },
+  smallCancelButtonText: {
+    color: "#ef4444",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.35)",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  modalCard: {
+    backgroundColor: "#f5ebc1",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#e6d6a8",
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+  },
+  modalTitle: {
+    color: "#1c1917",
+    fontSize: 20,
+    fontWeight: "700",
+    lineHeight: 28,
+  },
+  modalSubtitle: {
+    color: "#57534e",
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 16,
+  },
+  modalSecondaryButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#f5ebc1",
+  },
+  modalSecondaryButtonText: {
+    color: "#1c1917",
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  modalPrimaryButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    backgroundColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalPrimaryButtonText: {
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "700",
   },
 });

@@ -29,8 +29,16 @@ const STATUS_CONFIG: Record<
   SHIPPED: { label: "Enviada", color: "#2563eb", bg: "#dbeafe" },
   DELIVERED: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
   CANCELLED: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
-  PAYMENT_REJECTED: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
-  REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
+  PAYMENT_REJECTED: {
+    label: "Pago rechazado",
+    color: "#b91c1c",
+    bg: "#fee2e2",
+  },
+  REFUND_IN_PROGRESS: {
+    label: "Reembolso en proceso",
+    color: "#9333ea",
+    bg: "#f3e8ff",
+  },
   REFUND_PROCESSED: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
 };
 
@@ -92,7 +100,9 @@ export const OrdersScreen = () => {
       setOrders(sorted);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "No se pudieron cargar las órdenes"
+        err instanceof Error
+          ? err.message
+          : "No se pudieron cargar las órdenes",
       );
     } finally {
       setIsLoading(false);
@@ -102,12 +112,12 @@ export const OrdersScreen = () => {
   useFocusEffect(
     useCallback(() => {
       loadOrders();
-    }, [loadOrders])
+    }, [loadOrders]),
   );
 
   // CA 3: filtrado local por estado (todos los datos ya cargados)
   const filteredOrders = orders.filter((o) =>
-    selectedFilter ? o.status === selectedFilter : true
+    selectedFilter ? o.status === selectedFilter : true,
   );
 
   const handleConfirmDelivery = async () => {
@@ -125,7 +135,10 @@ export const OrdersScreen = () => {
       showAlert({
         type: "error",
         title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo confirmar la entrega",
+        message:
+          err instanceof Error
+            ? err.message
+            : "No se pudo confirmar la entrega",
       });
     } finally {
       setIsUpdating(false);
@@ -133,8 +146,13 @@ export const OrdersScreen = () => {
   };
 
   const getOrderTotal = (order: OrderApi) => {
-    const subtotal = order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-    const discount = order.discountPercentage ? (subtotal * order.discountPercentage) / 100 : 0;
+    const subtotal = order.items.reduce(
+      (sum, item) => sum + item.unitPrice * item.quantity,
+      0,
+    );
+    const discount = order.discountPercentage
+      ? (subtotal * order.discountPercentage) / 100
+      : 0;
     return subtotal - discount;
   };
 
@@ -157,7 +175,10 @@ export const OrdersScreen = () => {
 
           <Text style={styles.headerTitle}>Mis órdenes</Text>
 
-          <TouchableOpacity style={styles.headerSideAction} onPress={() => router.push("/notifications")}>
+          <TouchableOpacity
+            style={styles.headerSideAction}
+            onPress={() => router.push("/notifications")}
+          >
             <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
           </TouchableOpacity>
         </View>
@@ -202,10 +223,7 @@ export const OrdersScreen = () => {
         <View style={styles.emptyState}>
           <Ionicons name="alert-circle-outline" size={48} color="#d6d3d1" />
           <Text style={styles.emptyText}>{error}</Text>
-          <TouchableOpacity
-            style={styles.retryButton}
-            onPress={loadOrders}
-          >
+          <TouchableOpacity style={styles.retryButton} onPress={loadOrders}>
             <Text style={styles.retryButtonText}>Reintentar</Text>
           </TouchableOpacity>
         </View>
@@ -242,7 +260,7 @@ export const OrdersScreen = () => {
                   <View style={styles.orderTopRow}>
                     <Text style={styles.orderName} numberOfLines={1}>
                       {productName}
-                      {itemCount > 1 ? ` (+${itemCount - 1} más)` : ""}
+                      {itemCount > 1 ? ` y ${itemCount - 1} más` : ""}
                     </Text>
                     <View
                       style={[
@@ -258,7 +276,9 @@ export const OrdersScreen = () => {
                     </View>
                   </View>
 
-                  <Text style={styles.orderDate}>{formatDate(item.createdAt)}</Text>
+                  <Text style={styles.orderDate}>
+                    {formatDate(item.createdAt)}
+                  </Text>
 
                   <View style={styles.orderBottomRow}>
                     <Text style={styles.orderPrice}>
@@ -283,12 +303,15 @@ export const OrdersScreen = () => {
                           setShowReceivedModal(true);
                         }}
                       >
-                        <Text style={styles.actionButtonText}>Ya lo recibí</Text>
+                        <Text style={styles.actionButtonText}>
+                          Ya lo recibí
+                        </Text>
                       </TouchableOpacity>
                     )}
-                    {item.status !== "PENDING_PAYMENT" && item.status !== "SHIPPED" && (
-                      <View style={styles.actionButtonPlaceholder} />
-                    )}
+                    {item.status !== "PENDING_PAYMENT" &&
+                      item.status !== "SHIPPED" && (
+                        <View style={styles.actionButtonPlaceholder} />
+                      )}
                   </View>
                 </View>
               </TouchableOpacity>
@@ -329,7 +352,9 @@ export const OrdersScreen = () => {
                 {isUpdating ? (
                   <ActivityIndicator size="small" color="#ffffff" />
                 ) : (
-                  <Text style={styles.modalPrimaryButtonText}>Sí, lo recibí</Text>
+                  <Text style={styles.modalPrimaryButtonText}>
+                    Sí, lo recibí
+                  </Text>
                 )}
               </TouchableOpacity>
             </View>
