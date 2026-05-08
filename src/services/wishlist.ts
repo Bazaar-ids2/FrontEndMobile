@@ -1,5 +1,5 @@
 import { apiClient } from "./api";
-import { WishlistItemApi } from "@/types";
+import type { WishlistItemApi, WishlistCheckResponse } from "@/types";
 
 /**
  * Agrega un producto a la wishlist del usuario autenticado.
@@ -10,7 +10,7 @@ export const addToWishlist = async (productId: number | string): Promise<void> =
 };
 
 /**
- * Quita un producto de la wishlist del usuario autenticado.
+ * Elimina un producto de la wishlist del usuario autenticado.
  * Endpoint: DELETE /wishlist/{productId}
  */
 export const removeFromWishlist = async (productId: number | string): Promise<void> => {
@@ -30,8 +30,9 @@ export const getWishlist = async (): Promise<WishlistItemApi[]> => {
  * Verifica si un producto específico está en la wishlist del usuario autenticado.
  * Endpoint: GET /wishlist/{productId}/check
  */
-export const checkWishlistStatus = async (productId: number | string): Promise<any> => {
+export const checkWishlistStatus = async (productId: number | string): Promise<WishlistCheckResponse> => {
 	const response = await apiClient.get(`/wishlist/${productId}/check`);
 	console.log(`[API DEBUG] GET /wishlist/${productId}/check response:`, response.data);
 	return response.data;
 };
+

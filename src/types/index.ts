@@ -197,3 +197,7 @@ export interface WishlistItemApi {
 	createdAt?: string;
 	updatedAt?: string;
 }
+
+export interface WishlistCheckResponse {
+	inWishlist: boolean;
+}

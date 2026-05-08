@@ -19,7 +19,7 @@ import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
 import { getProductById, deleteProduct, toggleProductState } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
-import type { ProductDetailItem, WishlistItemApi } from "@/types";
+import type { ProductDetailItem } from "@/types";
 
 export const ProductDetailScreen = () => {
   const router = useRouter();
