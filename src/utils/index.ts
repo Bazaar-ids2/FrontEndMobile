@@ -25,8 +25,15 @@ const base64Decode = (input: string): string => {
 };
 
 /**
- * Decodes a JWT token payload.
+ * Returns the first letters of the first and last name.
  */
+export const getInitials = (name?: string | null) => {
+  if (!name) return "??";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "??";
+  if (parts.length === 1) return parts[0][0].toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const decodeJwt = (token: string): Record<string, any> | null => {
   try {
