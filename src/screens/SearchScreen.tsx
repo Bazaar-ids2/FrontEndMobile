@@ -668,7 +668,7 @@ export const SearchScreen = () => {
               renderItem={({ item, index }) => (
                 <Animated.View
                   entering={FadeInUp.delay(index * 50).duration(300)}
-                  style={{ width: "50%" }}
+                  style={{ flex: 1 }}
                 >
                   <AnimatedPressable style={styles.productCard} onPress={() => router.push(`/product/${item.id}`)}>
                     {item.image ? (

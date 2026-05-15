@@ -244,7 +244,7 @@ export const HomeScreen = () => {
               renderItem={({ item, index }) => (
                 <Animated.View
                   entering={FadeInUp.delay(index * 50).duration(300)}
-                  style={{ width: "50%" }}
+                  style={{ flex: 1 }}
                 >
                   <AnimatedPressable
                     style={styles.productCard}
@@ -418,6 +418,7 @@ const styles = StyleSheet.create({
   productCard: {
     backgroundColor: "#ffffff",
     borderRadius: 10,
+    flex: 1,
     borderWidth: 1,
     borderColor: "#e7e5e4",
     overflow: "hidden",
