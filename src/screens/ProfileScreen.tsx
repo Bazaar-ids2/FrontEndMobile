@@ -1,31 +1,35 @@
+import { useCallback } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Image,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
+import { getInitials } from "@utils/index";
 import Animated, { FadeInDown, FadeIn } from "react-native-reanimated";
 import { AnimatedPressable } from "@components/AnimatedPressable";
 
-const getInitials = (name: string) => {
-  const parts = name.trim().split(" ").filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0].toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-};
-
 export const ProfileScreen = () => {
   const router = useRouter();
-  const { logout, user } = useAuth();
+  const { logout, user, refreshUser } = useAuth();
   const displayName = (user?.name && user.name.trim()) ? user.name : (user?.email ?? "Usuario");
   const displayEmail = user?.email ?? "";
+  const displayDescription = user?.description ?? "";
+  const profilePicture = user?.profile_picture_url;
   const initials = getInitials(displayName);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshUser();
+    }, [])
+  );
 
   const handleLogout = async () => {
     await logout();
@@ -64,12 +68,19 @@ export const ProfileScreen = () => {
         >
           <View style={styles.avatarRing}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{initials}</Text>
+              {profilePicture ? (
+                <Image source={{ uri: profilePicture }} style={styles.avatarImage} />
+              ) : (
+                <Text style={styles.avatarText}>{initials}</Text>
+              )}
             </View>
           </View>
           <Text style={styles.profileName}>{displayName}</Text>
           {displayEmail ? (
-            <Text style={styles.profileBio}>{displayEmail}</Text>
+            <Text style={styles.profileEmail}>{displayEmail}</Text>
+          ) : null}
+          {displayDescription ? (
+            <Text style={styles.profileBio} numberOfLines={2}>{displayDescription}</Text>
           ) : null}
         </Animated.View>
       </SafeAreaView>
@@ -212,7 +223,7 @@ const styles = StyleSheet.create({
     width: 86,
     height: 86,
     borderRadius: 43,
-    backgroundColor: "#fef3c7",
+    backgroundColor: "#f59e0b",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -227,7 +238,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   avatarText: {
-    color: "#c2410c",
+    color: "#7c2d12",
     fontSize: 28,
     fontWeight: "700",
   },
@@ -235,12 +246,26 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontSize: 20,
     fontWeight: "700",
-    marginBottom: 4,
+    marginBottom: 2,
   },
-  profileBio: {
+  profileEmail: {
     color: "#fed7aa",
     fontSize: 14,
     fontWeight: "400",
+    marginBottom: 8,
+  },
+  profileBio: {
+    color: "#ffffff",
+    fontSize: 13,
+    fontWeight: "400",
+    textAlign: "center",
+    paddingHorizontal: 40,
+    opacity: 0.9,
+  },
+  avatarImage: {
+    width: 86,
+    height: 86,
+    borderRadius: 43,
   },
   scroll: {
     flex: 1,
