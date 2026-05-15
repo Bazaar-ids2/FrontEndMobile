@@ -1,12 +1,14 @@
 import { API_BASE_URL, API_ENDPOINTS } from "@constants/index";
 import * as FileSystem from "expo-file-system/legacy";
 import { ApiRequestError, apiClient, getAuthHeaders } from "@services/api";
+import { getPublicProfile } from "@services/users";
 import type {
   CategoryApi,
   ProductApi,
   ProductCardItem,
   ProductDetailItem,
   ProductUpdateDTO,
+  PublicUserResponse,
 } from "@/types";
 
 const toSellerName = (sellerId: number) => `Vendedor #${sellerId}`;
@@ -24,18 +26,43 @@ export const buildProductImageUrl = (filename?: string | null) => {
   return `${API_BASE_URL}${API_ENDPOINTS.productImage(safeFilename)}`;
 };
 
+// Simple cache for seller names to avoid redundant API calls
+const sellerNameCache: Record<number, string> = {};
+
+const resolveSellerNames = async (products: ProductApi[]): Promise<void> => {
+  const uniqueSellerIds = Array.from(new Set(products.map(p => p.sellerId)))
+    .filter(id => !sellerNameCache[id]);
+
+  if (uniqueSellerIds.length > 0) {
+    await Promise.all(
+      uniqueSellerIds.map(async (id) => {
+        try {
+          const profile = await getPublicProfile(id);
+          sellerNameCache[id] = profile.name;
+        } catch (error) {
+          console.warn(`[ProductsService] Could not fetch profile for seller ${id}:`, error);
+          sellerNameCache[id] = toSellerName(id);
+        }
+      })
+    );
+  }
+};
+
 const mapProductToCardItem = (product: ProductApi): ProductCardItem => ({
   id: String(product.id),
   name: product.title,
   price: product.price,
-  seller: toSellerName(product.sellerId),
+  seller: sellerNameCache[product.sellerId] || toSellerName(product.sellerId),
   image: buildProductImageUrl(product.pictures?.[0] ?? null),
   categoryId: String(product.categoryId),
+  stock: product.stock,
+  status: product.state,
 });
 
 const mapProductToDetailItem = (
   product: ProductApi,
-  categoriesById: Map<number, CategoryApi>
+  categoriesById: Map<number, CategoryApi>,
+  sellerProfile?: PublicUserResponse
 ): ProductDetailItem => ({
   id: String(product.id),
   name: product.title,
@@ -44,8 +71,8 @@ const mapProductToDetailItem = (
   description: product.description,
   category: categoriesById.get(product.categoryId)?.title ?? "Sin categoría",
   seller: {
-    name: toSellerName(product.sellerId),
-    avatar: null,
+    name: sellerProfile?.name ?? toSellerName(product.sellerId),
+    avatar: sellerProfile?.profile_picture_url ?? null,
   },
   sellerId: product.sellerId,
   rawState: product.state,
@@ -74,7 +101,9 @@ export const getProducts = async (page = 0, size = 50) => {
   const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.products, {
     params: { page, size }
   });
-  return unwrapData(response.data).map(mapProductToCardItem);
+  const products = unwrapData(response.data);
+  await resolveSellerNames(products);
+  return products.map(mapProductToCardItem);
 };
 
 export const getRecentProducts = async (page: number, size = 10) => {
@@ -82,7 +111,9 @@ export const getRecentProducts = async (page: number, size = 10) => {
     const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.recentProducts, {
       params: { page, size }
     });
-    return unwrapData(response.data).map(mapProductToCardItem);
+    const products = unwrapData(response.data);
+    await resolveSellerNames(products);
+    return products.map(mapProductToCardItem);
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 404) {
       return [];
@@ -152,7 +183,9 @@ export const getFilteredProducts = async ({
     buildProductsFilterUrl({ categoryIds, low, high, page, type, desc })
   );
 
-  return unwrapData(response.data).map(mapProductToCardItem);
+  const products = unwrapData(response.data);
+  await resolveSellerNames(products);
+  return products.map(mapProductToCardItem);
 };
 
 export const getProductsByCategory = async (
@@ -175,35 +208,28 @@ export const searchProducts = async (query: string, page = 0) => {
     ),
   ]);
 
-  const titleProducts = unwrapData(titleResponse.data).map(mapProductToCardItem);
-  const descriptionProducts = unwrapData(descriptionResponse.data).map(
-    mapProductToCardItem
-  );
+  const titleProductsData = unwrapData(titleResponse.data);
+  const descriptionProductsData = unwrapData(descriptionResponse.data);
 
-  // Merge and remove duplicates by ID
-  const allProducts = [...titleProducts, ...descriptionProducts];
-  const uniqueProductsMap = new Map<string, ProductCardItem>();
-  allProducts.forEach((product) => {
-    uniqueProductsMap.set(product.id, product);
-  });
+  // Merge and remove duplicates by ID first, then resolve names
+  const allRawProducts = [...titleProductsData, ...descriptionProductsData];
+  const uniqueRawMap = new Map<number, ProductApi>();
+  allRawProducts.forEach(p => uniqueRawMap.set(p.id, p));
+  const uniqueRawProducts = Array.from(uniqueRawMap.values());
 
-  return Array.from(uniqueProductsMap.values());
+  await resolveSellerNames(uniqueRawProducts);
+
+  return uniqueRawProducts.map(mapProductToCardItem);
 };
 
-export const getSellerListings = async (sellerId: number, page = 0, size = 50) => {
+export const getSellerListings = async (sellerId: number, page = 0, size = 50): Promise<ProductCardItem[]> => {
   try {
     const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.productsBySeller(sellerId), {
       params: { sellerId, page, size }
     });
-    return unwrapData(response.data)
-      .map((product) => ({
-        id: String(product.id),
-        name: product.title,
-        price: product.price,
-        stock: product.stock,
-        status: product.state,
-        image: buildProductImageUrl(product.pictures?.[0] ?? null),
-      }));
+    const products = unwrapData(response.data);
+    await resolveSellerNames(products);
+    return products.map(mapProductToCardItem);
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 404) {
       return [];
@@ -212,17 +238,22 @@ export const getSellerListings = async (sellerId: number, page = 0, size = 50) =
   }
 };
 
+export const getProductsBySeller = getSellerListings;
+
 export const getProductById = async (productId: string | number) => {
-  const [productResponse, categories] = await Promise.all([
-    apiClient.get<ProductApi>(API_ENDPOINTS.productById(productId)),
+  const productResponse = await apiClient.get<ProductApi>(API_ENDPOINTS.productById(productId));
+  const productData = productResponse.data;
+
+  const [categories, sellerProfile] = await Promise.all([
     getCategories(),
+    getPublicProfile(productData.sellerId).catch(() => undefined),
   ]);
 
-  console.log(`[API DEBUG] GET products/${productId} response payload:`, JSON.stringify(productResponse.data, null, 2));
+  console.log(`[API DEBUG] GET products/${productId} response payload:`, JSON.stringify(productData, null, 2));
 
   const categoriesById = new Map(categories.map((category) => [category.id, category]));
 
-  return mapProductToDetailItem(productResponse.data, categoriesById);
+  return mapProductToDetailItem(productData, categoriesById, sellerProfile);
 };
 
 export interface CreateProductInput {
