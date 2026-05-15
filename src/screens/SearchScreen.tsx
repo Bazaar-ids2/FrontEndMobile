@@ -23,6 +23,9 @@ import {
   getFilteredProducts,
   searchProducts,
 } from "@services/products";
+import type { CategoryApi, ProductCardItem } from "@/types";
+import { AnimatedPressable } from "@components/AnimatedPressable";
+import Animated, { FadeInUp } from "react-native-reanimated";
 
 export const SearchScreen = () => {
   const router = useRouter();
