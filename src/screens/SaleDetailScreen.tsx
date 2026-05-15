@@ -16,9 +16,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
+import { getInitials } from "@utils/index";
 import { getOrderById, updateOrderStatus } from "@services/orders";
 import { getProductById } from "@services/products";
-import type { OrderApi, OrderApiStatus } from "@/types";
+import { getPublicProfile } from "@services/users";
+import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
 
 const SALE_STATUS_CONFIG: Record<
   OrderApiStatus,
@@ -40,6 +42,7 @@ export const SaleDetailScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const [order, setOrder] = useState<OrderApi | null>(null);
+  const [buyerProfile, setBuyerProfile] = useState<PublicUserResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [trackingCode, setTrackingCode] = useState("");
@@ -69,6 +72,14 @@ export const SaleDetailScreen = () => {
       );
 
       setOrder({ ...data, items: updatedItems });
+
+      // Fetch buyer profile
+      try {
+        const profile = await getPublicProfile(data.buyerId);
+        setBuyerProfile(profile);
+      } catch (e) {
+        console.warn("[SaleDetail] Could not fetch buyer profile:", e);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Hubo un problema al cargar los detalles de la venta"
@@ -233,10 +244,20 @@ export const SaleDetailScreen = () => {
           {/* Buyer */}
           <View style={styles.card}>
             <Text style={styles.sectionLabel}>Comprador</Text>
-            <View style={styles.infoRow}>
-              <Ionicons name="person-outline" size={24} color="#78716c" />
-              <Text style={styles.infoText}>{order.buyerName}</Text>
-            </View>
+            <TouchableOpacity 
+              style={styles.infoRow}
+              onPress={() => router.push(`/user/${order.buyerId}`)}
+            >
+              <View style={styles.buyerAvatar}>
+                {buyerProfile?.profile_picture_url ? (
+                  <Image source={{ uri: buyerProfile.profile_picture_url }} style={styles.buyerAvatarImage} />
+                ) : (
+                  <Text style={styles.buyerAvatarText}>{getInitials(buyerProfile?.name || order.buyerName)}</Text>
+                )}
+              </View>
+              <Text style={styles.infoText}>{buyerProfile?.name || order.buyerName}</Text>
+              <Ionicons name="chevron-forward" size={16} color="#a8a29e" />
+            </TouchableOpacity>
           </View>
 
           {/* Delivery address */}
@@ -551,6 +572,25 @@ const styles = StyleSheet.create({
     color: "#c2410c",
     fontSize: 18,
     fontWeight: "700",
+  },
+  buyerAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#f59e0b",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  buyerAvatarText: {
+    color: "#7c2d12",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  buyerAvatarImage: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
   },
   infoRow: {
     flexDirection: "row",

@@ -16,6 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
+import { getInitials } from "@utils/index";
 import { useCart } from "@context/CartContext";
 import { getProductById, deleteProduct, toggleProductState } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
@@ -331,12 +332,20 @@ export const ProductDetailScreen = () => {
 
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Vendedor</Text>
-          <View style={styles.sellerRow}>
+          <TouchableOpacity 
+            style={styles.sellerRow}
+            onPress={() => router.push(`/user/${product.sellerId}`)}
+          >
             <View style={styles.sellerAvatar}>
-              <Ionicons name="person-outline" size={16} color="#78716c" />
+              {product.seller.avatar ? (
+                <Image source={{ uri: product.seller.avatar }} style={styles.sellerAvatarImage} />
+              ) : (
+                <Text style={styles.sellerAvatarText}>{getInitials(product.seller.name)}</Text>
+              )}
             </View>
             <Text style={styles.sellerName}>{product.seller.name}</Text>
-          </View>
+            <Ionicons name="chevron-forward" size={16} color="#a8a29e" style={{ marginLeft: "auto" }} />
+          </TouchableOpacity>
         </View>
 
         <View style={styles.divider} />
@@ -699,12 +708,23 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sellerAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "#e7e5e4",
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#f59e0b",
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+  },
+  sellerAvatarText: {
+    color: "#7c2d12",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  sellerAvatarImage: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
   },
   sellerName: {
     color: "#1c1917",
