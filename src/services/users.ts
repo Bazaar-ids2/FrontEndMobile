@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from "@constants/index";
 import { apiClient } from "@services/api";
-import { AuthUser } from "@/types";
+import { AuthUser, OwnProfileResponse, PublicUserResponse, UserUpdateDTO } from "@/types";
 
 export interface RegisterInput {
   name: string;
@@ -27,7 +27,39 @@ export const resetPassword = async (token: string, password: string) => {
   return response.data;
 };
 
-export const getCurrentUser = async (): Promise<AuthUser> => {
-  const response = await apiClient.get<AuthUser>(API_ENDPOINTS.profile);
+export const getCurrentUser = async (): Promise<OwnProfileResponse> => {
+  const response = await apiClient.get<OwnProfileResponse>(API_ENDPOINTS.profile);
+  return response.data;
+};
+
+export const updateProfile = async (data: UserUpdateDTO): Promise<OwnProfileResponse> => {
+  const response = await apiClient.patch<OwnProfileResponse>(API_ENDPOINTS.profile, data);
+  return response.data;
+};
+
+export const getPublicProfile = async (userId: number | string): Promise<PublicUserResponse> => {
+  const response = await apiClient.get<PublicUserResponse>(API_ENDPOINTS.publicProfile(userId));
+  return response.data;
+};
+
+export const updateProfilePicture = async (uri: string): Promise<OwnProfileResponse> => {
+  const formData = new FormData();
+  
+  // In React Native, we need to append an object with uri, name and type for file uploads
+  const filename = uri.split('/').pop() || 'profile.jpg';
+  const match = /\.(\w+)$/.exec(filename);
+  const type = match ? `image/${match[1]}` : `image`;
+
+  formData.append('file', {
+    uri,
+    name: filename,
+    type,
+  } as any);
+
+  const response = await apiClient.patch<OwnProfileResponse>(API_ENDPOINTS.profilePicture, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
   return response.data;
 };
