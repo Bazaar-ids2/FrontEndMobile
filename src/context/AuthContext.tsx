@@ -15,6 +15,8 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   loginWithToken: (token: string, emailFallback?: string) => Promise<void>;
   logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
+  updateUser: (data: Partial<AuthUser>) => Promise<void>;
   isLoading: boolean;
 }
 
@@ -82,7 +84,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     let userData: AuthUser;
     try {
-      userData = await getCurrentUser();
+      const apiUserData = await getCurrentUser();
+      userData = {
+        id: apiUserData.id,
+        email: apiUserData.email,
+        name: apiUserData.name,
+        description: apiUserData.description,
+        profile_picture_url: apiUserData.profile_picture_url,
+        is_admin: apiUserData.is_admin,
+        is_blocked: apiUserData.is_blocked,
+      };
     } catch (e) {
       if (__DEV__) {
         console.warn('[AuthContext] Profile fetch failed, using JWT fallback:', e);
@@ -93,7 +104,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         id: decoded?.sub ? String(decoded.sub) : 'unknown',
         email: emailFromToken || emailFallback || '',
         name: emailFromToken ? emailFromToken.split('@')[0] : 'Usuario',
-        profileImageUrl: null,
+        profile_picture_url: null,
+        is_admin: false,
+        is_blocked: false,
       };
     }
 
@@ -127,8 +140,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
+  const refreshUser = async () => {
+    try {
+      const userData = await getCurrentUser();
+      const updatedUser: AuthUser = {
+        id: userData.id,
+        email: userData.email,
+        name: userData.name,
+        description: userData.description,
+        profile_picture_url: userData.profile_picture_url,
+        is_admin: userData.is_admin,
+        is_blocked: userData.is_blocked,
+      };
+      await SecureStore.setItemAsync('user_data', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+    } catch (e) {
+      if (__DEV__) {
+        console.error('[AuthContext] refreshUser failed:', e);
+      }
+    }
+  };
+
+  const updateUser = async (data: Partial<AuthUser>) => {
+    if (user) {
+      const updatedUser = { ...user, ...data };
+      await SecureStore.setItemAsync('user_data', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, login, loginWithToken, logout, isLoading }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, login, loginWithToken, logout, refreshUser, updateUser, isLoading }}>
       {children}
     </AuthContext.Provider>
   );
