@@ -26,38 +26,50 @@ export const buildProductImageUrl = (filename?: string | null) => {
   return `${API_BASE_URL}${API_ENDPOINTS.productImage(safeFilename)}`;
 };
 
-// Simple cache for seller names to avoid redundant API calls
-const sellerNameCache: Record<number, string> = {};
+// Simple cache for seller profiles to avoid redundant API calls
+const sellerProfileCache: Record<number, PublicUserResponse> = {};
 
 const resolveSellerNames = async (products: ProductApi[]): Promise<void> => {
   const uniqueSellerIds = Array.from(new Set(products.map(p => p.sellerId)))
-    .filter(id => !sellerNameCache[id]);
+    .filter(id => !sellerProfileCache[id]);
 
   if (uniqueSellerIds.length > 0) {
     await Promise.all(
       uniqueSellerIds.map(async (id) => {
         try {
           const profile = await getPublicProfile(id);
-          sellerNameCache[id] = profile.name;
+          sellerProfileCache[id] = profile;
         } catch (error) {
           console.warn(`[ProductsService] Could not fetch profile for seller ${id}:`, error);
-          sellerNameCache[id] = toSellerName(id);
+          // Create a dummy profile for the cache to avoid repeated failing calls
+          sellerProfileCache[id] = {
+            id,
+            name: toSellerName(id),
+            description: null,
+            profile_picture_url: null,
+            is_blocked: false
+          };
         }
       })
     );
   }
 };
 
-const mapProductToCardItem = (product: ProductApi): ProductCardItem => ({
-  id: String(product.id),
-  name: product.title,
-  price: product.price,
-  seller: sellerNameCache[product.sellerId] || toSellerName(product.sellerId),
-  image: buildProductImageUrl(product.pictures?.[0] ?? null),
-  categoryId: String(product.categoryId),
-  stock: product.stock,
-  status: product.state,
-});
+const mapProductToCardItem = (product: ProductApi): ProductCardItem => {
+  const sellerProfile = sellerProfileCache[product.sellerId];
+  return {
+    id: String(product.id),
+    name: product.title,
+    price: product.price,
+    seller: sellerProfile?.name ?? toSellerName(product.sellerId),
+    image: buildProductImageUrl(product.pictures?.[0] ?? null),
+    categoryId: String(product.categoryId),
+    stock: product.stock,
+    status: product.state,
+    sellerId: product.sellerId,
+    isSellerBlocked: sellerProfile?.is_blocked ?? false,
+  };
+};
 
 const mapProductToDetailItem = (
   product: ProductApi,
@@ -73,6 +85,7 @@ const mapProductToDetailItem = (
   seller: {
     name: sellerProfile?.name ?? toSellerName(product.sellerId),
     avatar: sellerProfile?.profile_picture_url ?? null,
+    isBlocked: sellerProfile?.is_blocked ?? false,
   },
   sellerId: product.sellerId,
   rawState: product.state,

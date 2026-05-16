@@ -45,6 +45,8 @@ export interface ProductCardItem {
 	categoryId: string;
 	stock?: number;
 	status?: string;
+	sellerId?: number;
+	isSellerBlocked?: boolean;
 }
 
 export interface ProductDetailItem {
@@ -57,11 +59,13 @@ export interface ProductDetailItem {
 	seller: {
 		name: string;
 		avatar: string | null;
+		isBlocked?: boolean;
 	};
 	sellerId: number;
-	images: string[];
 	rawState: string;
+	images: string[];
 }
+
 
 export interface CartApiResponse {
 	userId: number;
@@ -202,6 +206,7 @@ export interface PublicUserResponse {
 	name: string;
 	description: string | null;
 	profile_picture_url: string | null;
+	is_blocked: boolean;
 }
 
 export interface UserUpdateDTO {

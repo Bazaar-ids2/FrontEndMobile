@@ -245,18 +245,30 @@ export const SaleDetailScreen = () => {
           <View style={styles.card}>
             <Text style={styles.sectionLabel}>Comprador</Text>
             <TouchableOpacity 
-              style={styles.infoRow}
-              onPress={() => router.push(`/user/${order.buyerId}`)}
+              style={[styles.infoRow, buyerProfile?.is_blocked && styles.infoRowDisabled]}
+              onPress={() => !buyerProfile?.is_blocked && router.push(`/user/${order.buyerId}`)}
+              disabled={buyerProfile?.is_blocked}
             >
-              <View style={styles.buyerAvatar}>
+              <View style={[styles.buyerAvatar, buyerProfile?.is_blocked && styles.buyerAvatarBlocked]}>
                 {buyerProfile?.profile_picture_url ? (
                   <Image source={{ uri: buyerProfile.profile_picture_url }} style={styles.buyerAvatarImage} />
                 ) : (
-                  <Text style={styles.buyerAvatarText}>{getInitials(buyerProfile?.name || order.buyerName)}</Text>
+                  <Text style={styles.buyerAvatarText}>
+                    {getInitials(buyerProfile?.is_blocked ? "Usuario Bloqueado" : (buyerProfile?.name || order.buyerName))}
+                  </Text>
                 )}
               </View>
-              <Text style={styles.infoText}>{buyerProfile?.name || order.buyerName}</Text>
-              <Ionicons name="chevron-forward" size={16} color="#a8a29e" />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.infoText, buyerProfile?.is_blocked && styles.infoTextBlocked]}>
+                  {buyerProfile?.is_blocked ? "Usuario bloqueado" : (buyerProfile?.name || order.buyerName)}
+                </Text>
+                {buyerProfile?.is_blocked && (
+                  <Text style={styles.blockedLabelSmall}>Este usuario no puede realizar operaciones</Text>
+                )}
+              </View>
+              {!buyerProfile?.is_blocked && (
+                <Ionicons name="chevron-forward" size={16} color="#a8a29e" />
+              )}
             </TouchableOpacity>
           </View>
 
@@ -602,6 +614,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "400",
     flex: 1,
+  },
+  infoTextBlocked: {
+    color: "#78716c",
+  },
+  buyerAvatarBlocked: {
+    backgroundColor: "#e7e5e4",
+    opacity: 0.8,
+  },
+  infoRowDisabled: {
+    opacity: 0.9,
+  },
+  blockedLabelSmall: {
+    fontSize: 11,
+    color: "#ef4444",
+    marginTop: 1,
+    fontWeight: "500",
   },
   statusIcon: {
     width: 28,

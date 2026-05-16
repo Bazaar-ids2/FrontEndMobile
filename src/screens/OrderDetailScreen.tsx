@@ -349,29 +349,38 @@ export const OrderDetailScreen = () => {
               </Text>
 
               {/* Unique Sellers info */}
-              {Array.from(new Set(order.items.map(item => item.sellerId))).map((sellerId, index) => (
-                <TouchableOpacity 
-                  key={`seller-${sellerId}`}
-                  style={[styles.participantRow, index > 0 && { marginTop: 12 }]}
-                  onPress={() => router.push(`/user/${sellerId}`)}
-                >
-                  <View style={styles.participantAvatar}>
-                    {profiles[sellerId]?.profile_picture_url ? (
-                      <Image source={{ uri: profiles[sellerId].profile_picture_url }} style={styles.participantAvatarImage} />
-                    ) : (
-                      <Text style={styles.participantAvatarText}>
-                        {getInitials(profiles[sellerId]?.name || order.items.find(i => i.sellerId === sellerId)?.sellerName)}
+              {Array.from(new Set(order.items.map(item => item.sellerId))).map((sellerId, index) => {
+                const isBlocked = profiles[sellerId]?.is_blocked;
+                return (
+                  <TouchableOpacity 
+                    key={`seller-${sellerId}`}
+                    style={[styles.participantRow, index > 0 && { marginTop: 12 }, isBlocked && styles.participantRowDisabled]}
+                    onPress={() => !isBlocked && router.push(`/user/${sellerId}`)}
+                    disabled={isBlocked}
+                  >
+                    <View style={[styles.participantAvatar, isBlocked && styles.participantAvatarBlocked]}>
+                      {profiles[sellerId]?.profile_picture_url ? (
+                        <Image source={{ uri: profiles[sellerId].profile_picture_url }} style={styles.participantAvatarImage} />
+                      ) : (
+                        <Text style={styles.participantAvatarText}>
+                          {getInitials(isBlocked ? "Usuario Bloqueado" : (profiles[sellerId]?.name || order.items.find(i => i.sellerId === sellerId)?.sellerName))}
+                        </Text>
+                      )}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.participantName, isBlocked && styles.participantNameBlocked]}>
+                        {isBlocked ? "Usuario bloqueado" : (profiles[sellerId]?.name || order.items.find(i => i.sellerId === sellerId)?.sellerName || `Vendedor #${sellerId}`)}
                       </Text>
+                      {isBlocked && (
+                        <Text style={styles.blockedLabelSmall}>Este usuario no puede realizar operaciones</Text>
+                      )}
+                    </View>
+                    {!isBlocked && (
+                      <Ionicons name="chevron-forward" size={16} color="#a8a29e" style={{ marginLeft: "auto" }} />
                     )}
-                  </View>
-                  <View>
-                    <Text style={styles.participantName}>
-                      {profiles[sellerId]?.name || order.items.find(i => i.sellerId === sellerId)?.sellerName || `Vendedor #${sellerId}`}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color="#a8a29e" style={{ marginLeft: "auto" }} />
-                </TouchableOpacity>
-              ))}
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             {/* Delivery address */}
@@ -762,6 +771,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#1c1917",
     fontWeight: "600",
+  },
+  participantNameBlocked: {
+    color: "#78716c",
+  },
+  participantAvatarBlocked: {
+    backgroundColor: "#e7e5e4",
+    opacity: 0.8,
+  },
+  participantRowDisabled: {
+    opacity: 0.9,
+  },
+  blockedLabelSmall: {
+    fontSize: 11,
+    color: "#ef4444",
+    marginTop: 1,
+    fontWeight: "500",
   },
   sectionLabel: {
     color: "#78716c",

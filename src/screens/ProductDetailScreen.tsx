@@ -333,18 +333,28 @@ export const ProductDetailScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Vendedor</Text>
           <TouchableOpacity 
-            style={styles.sellerRow}
-            onPress={() => router.push(`/user/${product.sellerId}`)}
+            style={[styles.sellerRow, product.seller.isBlocked && styles.sellerRowDisabled]}
+            onPress={() => !product.seller.isBlocked && router.push(`/user/${product.sellerId}`)}
+            disabled={product.seller.isBlocked}
           >
-            <View style={styles.sellerAvatar}>
+            <View style={[styles.sellerAvatar, product.seller.isBlocked && styles.sellerAvatarBlocked]}>
               {product.seller.avatar ? (
                 <Image source={{ uri: product.seller.avatar }} style={styles.sellerAvatarImage} />
               ) : (
                 <Text style={styles.sellerAvatarText}>{getInitials(product.seller.name)}</Text>
               )}
             </View>
-            <Text style={styles.sellerName}>{product.seller.name}</Text>
-            <Ionicons name="chevron-forward" size={16} color="#a8a29e" style={{ marginLeft: "auto" }} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.sellerName, product.seller.isBlocked && styles.sellerNameBlocked]}>
+                {product.seller.isBlocked ? "Usuario bloqueado" : product.seller.name}
+              </Text>
+              {product.seller.isBlocked && (
+                <Text style={styles.blockedLabel}>Este usuario no puede realizar operaciones</Text>
+              )}
+            </View>
+            {!product.seller.isBlocked && (
+              <Ionicons name="chevron-forward" size={16} color="#a8a29e" style={{ marginLeft: "auto" }} />
+            )}
           </TouchableOpacity>
         </View>
 
@@ -731,6 +741,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "500",
     letterSpacing: -0.28,
+  },
+  sellerNameBlocked: {
+    color: "#78716c",
+  },
+  sellerAvatarBlocked: {
+    backgroundColor: "#e7e5e4",
+    opacity: 0.8,
+  },
+  sellerRowDisabled: {
+    opacity: 0.9,
+  },
+  blockedLabel: {
+    fontSize: 12,
+    color: "#ef4444",
+    marginTop: 2,
+    fontWeight: "500",
   },
   descriptionText: {
     color: "#000000",
