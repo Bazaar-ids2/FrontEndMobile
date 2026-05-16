@@ -22,6 +22,8 @@ export const API_ENDPOINTS = {
 	googleAuth: "/auth/google",
 	googleCallback: "/auth/google/callback",
 	profile: "/users/me",
+	profilePicture: "/users/me/profile-picture",
+	publicProfile: (userId: number | string) => `/users/${userId}/profile`,
 	register: "/users",
 	forgotPassword: "/auth/" + "forgot-password",
 	resetPassword: "/auth/" + "reset-password",

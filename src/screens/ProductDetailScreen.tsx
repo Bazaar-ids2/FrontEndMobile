@@ -16,6 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
+import { getInitials } from "@utils/index";
 import { useCart } from "@context/CartContext";
 import { getProductById, deleteProduct, toggleProductState } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
@@ -331,12 +332,30 @@ export const ProductDetailScreen = () => {
 
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Vendedor</Text>
-          <View style={styles.sellerRow}>
-            <View style={styles.sellerAvatar}>
-              <Ionicons name="person-outline" size={16} color="#78716c" />
+          <TouchableOpacity 
+            style={[styles.sellerRow, product.seller.isBlocked && styles.sellerRowDisabled]}
+            onPress={() => !product.seller.isBlocked && router.push(`/user/${product.sellerId}`)}
+            disabled={product.seller.isBlocked}
+          >
+            <View style={[styles.sellerAvatar, product.seller.isBlocked && styles.sellerAvatarBlocked]}>
+              {product.seller.avatar ? (
+                <Image source={{ uri: product.seller.avatar }} style={styles.sellerAvatarImage} />
+              ) : (
+                <Text style={styles.sellerAvatarText}>{getInitials(product.seller.name)}</Text>
+              )}
             </View>
-            <Text style={styles.sellerName}>{product.seller.name}</Text>
-          </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.sellerName, product.seller.isBlocked && styles.sellerNameBlocked]}>
+                {product.seller.isBlocked ? "Usuario bloqueado" : product.seller.name}
+              </Text>
+              {product.seller.isBlocked && (
+                <Text style={styles.blockedLabel}>Este usuario no puede realizar operaciones</Text>
+              )}
+            </View>
+            {!product.seller.isBlocked && (
+              <Ionicons name="chevron-forward" size={16} color="#a8a29e" style={{ marginLeft: "auto" }} />
+            )}
+          </TouchableOpacity>
         </View>
 
         <View style={styles.divider} />
@@ -699,18 +718,45 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sellerAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "#e7e5e4",
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#f59e0b",
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+  },
+  sellerAvatarText: {
+    color: "#7c2d12",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  sellerAvatarImage: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
   },
   sellerName: {
     color: "#1c1917",
     fontSize: 14,
     fontWeight: "500",
     letterSpacing: -0.28,
+  },
+  sellerNameBlocked: {
+    color: "#78716c",
+  },
+  sellerAvatarBlocked: {
+    backgroundColor: "#e7e5e4",
+    opacity: 0.8,
+  },
+  sellerRowDisabled: {
+    opacity: 0.9,
+  },
+  blockedLabel: {
+    fontSize: 12,
+    color: "#ef4444",
+    marginTop: 2,
+    fontWeight: "500",
   },
   descriptionText: {
     color: "#000000",

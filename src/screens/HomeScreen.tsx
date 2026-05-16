@@ -16,21 +16,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getCategories, getRecentProducts } from "@services/products";
+import { getInitials } from "@utils/index";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import Animated, { FadeInRight, FadeInUp } from "react-native-reanimated";
 import { AnimatedPressable } from "@components/AnimatedPressable";
-
-const getInitials = (fullName?: string) => {
-  if (!fullName) return "US";
-
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "US";
-
-  const first = parts[0]?.charAt(0) ?? "";
-  const second = (parts[1]?.charAt(0) ?? parts[0]?.charAt(1) ?? "") as string;
-
-  return `${first}${second}`.toUpperCase();
-};
 
 export const HomeScreen = () => {
   const router = useRouter();
@@ -134,9 +123,9 @@ export const HomeScreen = () => {
               activeOpacity={0.8}
               onPress={() => router.push("/profile")}
             >
-              {user?.profileImageUrl ? (
+              {user?.profile_picture_url ? (
                 <Image
-                  source={{ uri: user.profileImageUrl }}
+                  source={{ uri: user.profile_picture_url }}
                   style={styles.avatarImage}
                 />
               ) : (
@@ -255,7 +244,7 @@ export const HomeScreen = () => {
               renderItem={({ item, index }) => (
                 <Animated.View
                   entering={FadeInUp.delay(index * 50).duration(300)}
-                  style={{ width: "50%" }}
+                  style={{ flex: 1 }}
                 >
                   <AnimatedPressable
                     style={styles.productCard}
@@ -364,13 +353,13 @@ const styles = StyleSheet.create({
   },
   avatarFallback: {
     flex: 1,
-    backgroundColor: "#FEF3C7",
+    backgroundColor: "#f59e0b",
     alignItems: "center",
     justifyContent: "center",
   },
   avatarInitials: {
-    color: "#7C2D12",
-    fontSize: 12,
+    color: "#7c2d12",
+    fontSize: 14,
     fontWeight: "700",
   },
   scroll: {
@@ -429,6 +418,7 @@ const styles = StyleSheet.create({
   productCard: {
     backgroundColor: "#ffffff",
     borderRadius: 10,
+    flex: 1,
     borderWidth: 1,
     borderColor: "#e7e5e4",
     overflow: "hidden",

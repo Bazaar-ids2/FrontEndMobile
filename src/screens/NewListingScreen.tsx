@@ -114,7 +114,7 @@ export const NewListingScreen = () => {
 
     try {
       await createProduct({
-        sellerId: parseInt(user.id, 10),
+        sellerId: parseInt(String(user.id), 10),
         title: form.name,
         description: form.description,
         price: parseFloat(form.price),

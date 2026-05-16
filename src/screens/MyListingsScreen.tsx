@@ -51,7 +51,15 @@ export const MyListingsScreen = () => {
     setIsLoading(true);
     try {
       const data = await getSellerListings(Number(user.id));
-      setListings(data);
+      const mappedData: Listing[] = data.map(item => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        stock: item.stock ?? 0,
+        status: item.status ?? "ENABLE",
+        image: item.image,
+      }));
+      setListings(mappedData);
     } catch (err) {
       console.error("Error loading listings:", err);
     } finally {

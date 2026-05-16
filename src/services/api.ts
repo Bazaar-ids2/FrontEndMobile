@@ -122,6 +122,10 @@ apiClient.interceptors.response.use(
 			fallbackMessage = `Error del servidor (${status ?? "desconocido"})`;
 		}
 
+		if (status && status >= 500 && status < 600) {
+			return Promise.reject(new ApiRequestError("Error interno del servidor", status));
+		}
+
 		return Promise.reject(new ApiRequestError(apiMessage ?? fallbackMessage, status));
 	}
 );

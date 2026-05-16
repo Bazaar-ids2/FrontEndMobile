@@ -16,27 +16,15 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
+import { getInitials } from "@utils/index";
 import {
   getCategories,
-  getProducts,
   getFilteredProducts,
   searchProducts,
 } from "@services/products";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import { AnimatedPressable } from "@components/AnimatedPressable";
 import Animated, { FadeInUp } from "react-native-reanimated";
-
-const getInitials = (fullName?: string) => {
-  if (!fullName) return "US";
-
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "US";
-
-  const first = parts[0]?.charAt(0) ?? "";
-  const second = (parts[1]?.charAt(0) ?? parts[0]?.charAt(1) ?? "") as string;
-
-  return `${first}${second}`.toUpperCase();
-};
 
 export const SearchScreen = () => {
   const router = useRouter();
@@ -118,16 +106,18 @@ export const SearchScreen = () => {
     setError(null);
 
     try {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const hasCategoryFilter = categoryFilter.length > 0;
-      const hasPriceFilter = minPrice !== undefined || maxPrice !== undefined;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const hasSearchQuery = searchQuery.trim().length > 0;
-      const hasSort = sortType !== undefined;
+
+      console.log(`[SearchScreen] Request: page=${page}, query="${searchQuery}", categories=[${categoryFilter}], priceRange=[${minPrice}-${maxPrice}], sort=${sortType}:${sortDesc}`);
 
       let productsResponse: ProductCardItem[];
 
       if (hasSearchQuery) {
         productsResponse = await searchProducts(searchQuery, page);
-      } else if (hasCategoryFilter || hasPriceFilter || hasSort) {
+      } else {
         productsResponse = await getFilteredProducts({
           categoryIds: hasCategoryFilter ? categoryFilter : undefined,
           low: minPrice,
@@ -136,9 +126,9 @@ export const SearchScreen = () => {
           type: sortType,
           desc: sortDesc,
         });
-      } else {
-        productsResponse = await getProducts(page, PRODUCTS_PAGE_SIZE);
       }
+
+      console.log(`[SearchScreen] Response: received ${productsResponse.length} items`);
 
       const hasMoreItems = productsResponse.length === PRODUCTS_PAGE_SIZE;
       setHasMore(hasMoreItems);
@@ -325,9 +315,9 @@ export const SearchScreen = () => {
                 activeOpacity={0.8}
                 onPress={() => router.push("/profile")}
               >
-                {user?.profileImageUrl ? (
+                {user?.profile_picture_url ? (
                   <Image
-                    source={{ uri: user.profileImageUrl }}
+                    source={{ uri: user.profile_picture_url }}
                     style={styles.avatarImage}
                   />
                 ) : (
@@ -337,7 +327,6 @@ export const SearchScreen = () => {
                 )}
               </TouchableOpacity>
             ) : null}
-
             <View style={styles.searchBar}>
               <Ionicons name="search-outline" size={16} color="#78716c" />
               <TextInput
@@ -680,7 +669,7 @@ export const SearchScreen = () => {
               renderItem={({ item, index }) => (
                 <Animated.View
                   entering={FadeInUp.delay(index * 50).duration(300)}
-                  style={{ width: "50%" }}
+                  style={{ flex: 1 }}
                 >
                   <AnimatedPressable style={styles.productCard} onPress={() => router.push(`/product/${item.id}`)}>
                     {item.image ? (
@@ -764,13 +753,13 @@ const styles = StyleSheet.create({
   },
   avatarFallback: {
     flex: 1,
-    backgroundColor: "#FEF3C7",
+    backgroundColor: "#f59e0b",
     alignItems: "center",
     justifyContent: "center",
   },
   avatarInitials: {
-    color: "#7C2D12",
-    fontSize: 12,
+    color: "#7c2d12",
+    fontSize: 14,
     fontWeight: "700",
   },
   loginChip: {

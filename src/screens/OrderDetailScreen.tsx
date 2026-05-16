@@ -16,9 +16,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
+import { getInitials } from "@utils/index";
 import { getOrderById, updateOrderStatus, createOrderPreference } from "@services/orders";
 import { getProductById } from "@services/products";
-import type { OrderApi, OrderApiStatus } from "@/types";
+import { getPublicProfile } from "@services/users";
+import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
 
 type TimelineStatus = OrderApiStatus;
 
@@ -134,6 +136,7 @@ export const OrderDetailScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const [order, setOrder] = useState<OrderApi | null>(null);
+  const [profiles, setProfiles] = useState<Record<number, PublicUserResponse>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showReceivedModal, setShowReceivedModal] = useState(false);
@@ -151,17 +154,43 @@ export const OrderDetailScreen = () => {
       const data = await getOrderById(Number(id));
       console.log("[OrderDetail] Order data loaded:", JSON.stringify(data));
       
-      const updatedItems = await Promise.all(
-        data.items.map(async (item) => {
-          try {
-            const productInfo = await getProductById(item.productId);
-            return { ...item, image: productInfo.images[0] || null };
-          } catch {
-            return { ...item, image: null };
-          }
-        })
-      );
+      // 1. Fetch product details for all items to get images and seller IDs
+      const productPromises = data.items.map(async (item) => {
+        try {
+          const productInfo = await getProductById(item.productId);
+          return { 
+            ...item, 
+            image: productInfo.images[0] || null,
+            sellerId: item.sellerId || productInfo.sellerId,
+            sellerName: item.sellerName || productInfo.seller.name
+          };
+        } catch (e) {
+          console.warn(`[OrderDetail] Could not fetch product ${item.productId}:`, e);
+          return { ...item, image: null };
+        }
+      });
 
+      const updatedItems = await Promise.all(productPromises);
+
+      // 2. Now that we have all sellerIds, fetch their profiles
+      const uniqueSellerIds = Array.from(new Set(updatedItems.map(i => i.sellerId))).filter(Boolean) as number[];
+      const profilePromises = [data.buyerId, ...uniqueSellerIds].map(async (uid) => {
+        try {
+          const p = await getPublicProfile(uid);
+          return { uid, p };
+        } catch {
+          return { uid, p: null };
+        }
+      });
+
+      const profilesResults = await Promise.all(profilePromises);
+
+      const profilesMap: Record<number, PublicUserResponse> = {};
+      profilesResults.forEach(res => {
+        if (res.p) profilesMap[res.uid] = res.p;
+      });
+
+      setProfiles(profilesMap);
       setOrder({ ...data, items: updatedItems });
     } catch (err) {
       setError(
@@ -311,6 +340,47 @@ export const OrderDetailScreen = () => {
                   {new Date(order.createdAt).toLocaleDateString("es-AR", { day: "2-digit", month: "short", year: "numeric" })}
                 </Text>
               ) : null}
+            </View>
+
+            {/* Seller(s) info */}
+            <View style={styles.card}>
+              <Text style={styles.sectionLabel}>
+                {Array.from(new Set(order.items.map(item => item.sellerId))).length > 1 ? "Vendedores" : "Vendedor"}
+              </Text>
+
+              {/* Unique Sellers info */}
+              {Array.from(new Set(order.items.map(item => item.sellerId))).map((sellerId, index) => {
+                const isBlocked = profiles[sellerId]?.is_blocked;
+                return (
+                  <TouchableOpacity 
+                    key={`seller-${sellerId}`}
+                    style={[styles.participantRow, index > 0 && { marginTop: 12 }, isBlocked && styles.participantRowDisabled]}
+                    onPress={() => !isBlocked && router.push(`/user/${sellerId}`)}
+                    disabled={isBlocked}
+                  >
+                    <View style={[styles.participantAvatar, isBlocked && styles.participantAvatarBlocked]}>
+                      {profiles[sellerId]?.profile_picture_url ? (
+                        <Image source={{ uri: profiles[sellerId].profile_picture_url }} style={styles.participantAvatarImage} />
+                      ) : (
+                        <Text style={styles.participantAvatarText}>
+                          {getInitials(isBlocked ? "Usuario Bloqueado" : (profiles[sellerId]?.name || order.items.find(i => i.sellerId === sellerId)?.sellerName))}
+                        </Text>
+                      )}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.participantName, isBlocked && styles.participantNameBlocked]}>
+                        {isBlocked ? "Usuario bloqueado" : (profiles[sellerId]?.name || order.items.find(i => i.sellerId === sellerId)?.sellerName || `Vendedor #${sellerId}`)}
+                      </Text>
+                      {isBlocked && (
+                        <Text style={styles.blockedLabelSmall}>Este usuario no puede realizar operaciones</Text>
+                      )}
+                    </View>
+                    {!isBlocked && (
+                      <Ionicons name="chevron-forward" size={16} color="#a8a29e" style={{ marginLeft: "auto" }} />
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             {/* Delivery address */}
@@ -664,6 +734,59 @@ const styles = StyleSheet.create({
     color: "#1c1917",
     fontSize: 15,
     fontWeight: "700",
+  },
+  participantRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  participantAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#f59e0b",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    overflow: "hidden",
+  },
+  participantAvatarText: {
+    color: "#7c2d12",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  participantAvatarImage: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+  },
+  participantRole: {
+    fontSize: 11,
+    color: "#78716c",
+    fontWeight: "500",
+    textTransform: "uppercase",
+  },
+  participantName: {
+    fontSize: 14,
+    color: "#1c1917",
+    fontWeight: "600",
+  },
+  participantNameBlocked: {
+    color: "#78716c",
+  },
+  participantAvatarBlocked: {
+    backgroundColor: "#e7e5e4",
+    opacity: 0.8,
+  },
+  participantRowDisabled: {
+    opacity: 0.9,
+  },
+  blockedLabelSmall: {
+    fontSize: 11,
+    color: "#ef4444",
+    marginTop: 1,
+    fontWeight: "500",
   },
   sectionLabel: {
     color: "#78716c",

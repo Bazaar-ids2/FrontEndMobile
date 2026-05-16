@@ -16,7 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getOrdersBySeller } from "@services/orders";
 import { getSellerListings } from "@services/products";
-import type { OrderApi, OrderApiStatus } from "@/types";
+import type { OrderApi, OrderApiStatus, ProductCardItem } from "@/types";
 
 const ORDER_STATUS_CONFIG: Record<
   OrderApiStatus,
@@ -32,14 +32,6 @@ const ORDER_STATUS_CONFIG: Record<
   REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
   REFUND_PROCESSED: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
 };
-
-interface Listing {
-  id: string;
-  name: string;
-  price: number;
-  stock: number;
-  image: string | null;
-}
 
 const LOW_STOCK_THRESHOLD = 5;
 
@@ -61,7 +53,7 @@ export const SalesScreen = () => {
   const router = useRouter();
   const { user } = useAuth();
   const [orders, setOrders] = useState<OrderApi[]>([]);
-  const [listings, setListings] = useState<Listing[]>([]);
+  const [listings, setListings] = useState<ProductCardItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -207,13 +199,13 @@ export const SalesScreen = () => {
             </View>
           ) : (
             listings.slice(0, 3).map((listing, index) => {
-              const isLowStock = listing.stock <= LOW_STOCK_THRESHOLD;
+              const isLowStock = (listing.stock ?? 0) <= LOW_STOCK_THRESHOLD;
               return (
                 <View key={listing.id}>
                   <TouchableOpacity
                     style={styles.listingRow}
                     activeOpacity={0.7}
-                    onPress={() => router.push(`/listing-detail/${listing.id}`)}
+                    onPress={() => router.push(`/product/${listing.id}`)}
                   >
                     <View style={styles.listingImage}>
                       {listing.image ? (

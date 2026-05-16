@@ -47,7 +47,7 @@ const MOCK_NOTIFICATIONS: Notification[] = [
     body: "Anteojos De Lectura B+d Smart tiene solo 3 unidades",
     date: "Ayer",
     read: true,
-    route: "/listing-detail/2",
+    route: "/product/2",
   },
   {
     id: "4",

@@ -43,6 +43,10 @@ export interface ProductCardItem {
 	seller: string;
 	image: string | null;
 	categoryId: string;
+	stock?: number;
+	status?: string;
+	sellerId?: number;
+	isSellerBlocked?: boolean;
 }
 
 export interface ProductDetailItem {
@@ -55,11 +59,13 @@ export interface ProductDetailItem {
 	seller: {
 		name: string;
 		avatar: string | null;
+		isBlocked?: boolean;
 	};
 	sellerId: number;
-	images: string[];
 	rawState: string;
+	images: string[];
 }
+
 
 export interface CartApiResponse {
 	userId: number;
@@ -90,6 +96,7 @@ export type OrderApiStatus =
 export interface OrderItemApi {
 	productId: number;
 	sellerId: number;
+	sellerName?: string;
 	productName: string;
 	quantity: number;
 	unitPrice: number;
@@ -175,10 +182,36 @@ export interface VoucherUpdateDTO {
 }
 
 export interface AuthUser {
-	id: string;
+	id: string | number;
 	email: string;
 	name: string;
-	profileImageUrl: string | null;
+	description?: string | null;
+	profile_picture_url?: string | null;
+	is_admin: boolean;
+	is_blocked: boolean;
+}
+
+export interface OwnProfileResponse {
+	id: number;
+	name: string;
+	email: string;
+	description: string | null;
+	profile_picture_url: string | null;
+	is_admin: boolean;
+	is_blocked: boolean;
+}
+
+export interface PublicUserResponse {
+	id: number;
+	name: string;
+	description: string | null;
+	profile_picture_url: string | null;
+	is_blocked: boolean;
+}
+
+export interface UserUpdateDTO {
+	name?: string | null;
+	description?: string | null;
 }
 
 export interface LoginResponse {

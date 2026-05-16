@@ -6,37 +6,107 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
+  Image,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "@context/AuthContext";
+import * as ImagePicker from "expo-image-picker";
+import { updateProfile, updateProfilePicture } from "@services/users";
+import { useAppAlert } from "@context/AppAlertContext";
+import { getInitials } from "@utils/index";
 
-const MAX_DESCRIPTION = 250;
-
-// TODO: reemplazar con datos de la API
-const MOCK_PROFILE = {
-  name: "Juan García",
-  initials: "JG",
-  description: "Vendo auriculares y anteojos",
-};
+const MAX_DESCRIPTION = 500;
 
 export const EditProfileScreen = () => {
   const router = useRouter();
-  const [name, setName] = useState(MOCK_PROFILE.name);
-  const [description, setDescription] = useState(MOCK_PROFILE.description);
+  const { user, refreshUser } = useAuth();
+  const { showAlert } = useAppAlert();
+  
+  const [name, setName] = useState(user?.name ?? "");
+  const [description, setDescription] = useState(user?.description ?? "");
   const [showNameError, setShowNameError] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
-  const isNameValid = useMemo(() => name.trim().length > 0, [name]);
+  const isNameValid = useMemo(() => name.trim().length >= 4, [name]);
+  const initials = getInitials(user?.name ?? "Usuario");
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!isNameValid) {
       setShowNameError(true);
       return;
     }
-    setShowNameError(false);
-    // TODO: guardar cambios via API
-    router.back();
+    
+    setIsSaving(true);
+    try {
+      await updateProfile({
+        name: name.trim(),
+        description: description.trim() || null,
+      });
+      await refreshUser();
+      showAlert({
+        type: "success",
+        title: "Perfil actualizado",
+        message: "Tus cambios se han guardado correctamente.",
+      });
+      router.back();
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "No se pudo actualizar el perfil";
+      showAlert({
+        type: "error",
+        title: "Error",
+        message,
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handlePickImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permiso denegado', 'Necesitamos permiso para acceder a tus fotos.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      const selectedUri = result.assets[0].uri;
+      uploadImage(selectedUri);
+    }
+  };
+
+  const uploadImage = async (uri: string) => {
+    setIsUploading(true);
+    try {
+      await updateProfilePicture(uri);
+      await refreshUser();
+      showAlert({
+        type: "success",
+        title: "Foto actualizada",
+        message: "Tu foto de perfil ha sido actualizada.",
+      });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "No se pudo subir la imagen";
+      showAlert({
+        type: "error",
+        title: "Error",
+        message,
+      });
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   return (
@@ -49,6 +119,7 @@ export const EditProfileScreen = () => {
           <TouchableOpacity
             style={styles.headerBack}
             onPress={() => router.back()}
+            disabled={isSaving}
           >
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
@@ -57,8 +128,13 @@ export const EditProfileScreen = () => {
             style={styles.headerChip}
             activeOpacity={0.8}
             onPress={handleSave}
+            disabled={isSaving}
           >
-            <Text style={styles.headerChipText}>Guardar</Text>
+            {isSaving ? (
+              <ActivityIndicator size="small" color="#fef3c7" />
+            ) : (
+              <Text style={styles.headerChipText}>Guardar</Text>
+            )}
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -72,10 +148,22 @@ export const EditProfileScreen = () => {
         {/* Avatar */}
         <View style={styles.avatarSection}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{MOCK_PROFILE.initials}</Text>
+            {isUploading ? (
+              <ActivityIndicator size="large" color="#c2410c" />
+            ) : user?.profile_picture_url ? (
+              <Image source={{ uri: user.profile_picture_url }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.avatarText}>{initials}</Text>
+            )}
           </View>
-          <TouchableOpacity activeOpacity={0.7}>
-            <Text style={styles.editPhotoText}>Editar foto</Text>
+          <TouchableOpacity 
+            activeOpacity={0.7} 
+            onPress={handlePickImage}
+            disabled={isUploading}
+          >
+            <Text style={styles.editPhotoText}>
+              {user?.profile_picture_url ? "Cambiar foto" : "Agregar foto"}
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -90,13 +178,14 @@ export const EditProfileScreen = () => {
             value={name}
             onChangeText={(t) => {
               setName(t);
-              if (showNameError && t.trim().length > 0) setShowNameError(false);
+              if (showNameError && t.trim().length >= 4) setShowNameError(false);
             }}
             placeholder="Tu nombre"
             placeholderTextColor="#a8a29e"
+            editable={!isSaving}
           />
           {showNameError && !isNameValid && (
-            <Text style={styles.fieldError}>El nombre no puede estar vacío</Text>
+            <Text style={styles.fieldError}>El nombre debe tener al menos 4 caracteres</Text>
           )}
         </View>
 
@@ -114,6 +203,7 @@ export const EditProfileScreen = () => {
               placeholderTextColor="#a8a29e"
               multiline
               textAlignVertical="top"
+              editable={!isSaving}
             />
             <Text style={styles.charCounter}>
               {description.length} / {MAX_DESCRIPTION}
@@ -180,15 +270,20 @@ const styles = StyleSheet.create({
     width: 90,
     height: 90,
     borderRadius: 45,
-    backgroundColor: "#fef3c7",
+    backgroundColor: "#f59e0b",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 8,
   },
   avatarText: {
-    color: "#c2410c",
+    color: "#7c2d12",
     fontSize: 28,
     fontWeight: "700",
+  },
+  avatarImage: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
   },
   editPhotoText: {
     color: "#c2410c",

@@ -115,7 +115,7 @@ Leyenda: ✅ Completo | 🔧 Parcial | ❌ No iniciado | ➖ No aplica (backend/
 | SaleDetailScreen | /sale-detail/[id] | Vendedor |
 | NewListingScreen | /new-listing | Vendedor |
 | MyListingsScreen | /my-listings | Vendedor |
-| ListingDetailScreen | /listing-detail/[id] | Vendedor |
+| ProductDetailScreen (Dueño) | /product/[id] | Vendedor |
 | EditListingScreen | /edit-listing/[id] | Vendedor |
 | ProfileScreen | /profile | Perfil |
 | EditProfileScreen | /edit-profile | Perfil |
