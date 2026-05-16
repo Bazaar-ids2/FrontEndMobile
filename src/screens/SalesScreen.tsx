@@ -199,7 +199,7 @@ export const SalesScreen = () => {
             </View>
           ) : (
             listings.slice(0, 3).map((listing, index) => {
-              const isLowStock = listing.stock <= LOW_STOCK_THRESHOLD;
+              const isLowStock = (listing.stock ?? 0) <= LOW_STOCK_THRESHOLD;
               return (
                 <View key={listing.id}>
                   <TouchableOpacity

@@ -55,11 +55,12 @@ export const EditProfileScreen = () => {
         message: "Tus cambios se han guardado correctamente.",
       });
       router.back();
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "No se pudo actualizar el perfil";
       showAlert({
         type: "error",
         title: "Error",
-        message: error.message || "No se pudo actualizar el perfil",
+        message,
       });
     } finally {
       setIsSaving(false);
@@ -96,11 +97,12 @@ export const EditProfileScreen = () => {
         title: "Foto actualizada",
         message: "Tu foto de perfil ha sido actualizada.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "No se pudo subir la imagen";
       showAlert({
         type: "error",
         title: "Error",
-        message: error.message || "No se pudo subir la imagen",
+        message,
       });
     } finally {
       setIsUploading(false);
@@ -180,7 +182,7 @@ export const EditProfileScreen = () => {
             }}
             placeholder="Tu nombre"
             placeholderTextColor="#a8a29e"
-            disabled={isSaving}
+            editable={!isSaving}
           />
           {showNameError && !isNameValid && (
             <Text style={styles.fieldError}>El nombre debe tener al menos 4 caracteres</Text>
@@ -201,7 +203,7 @@ export const EditProfileScreen = () => {
               placeholderTextColor="#a8a29e"
               multiline
               textAlignVertical="top"
-              disabled={isSaving}
+              editable={!isSaving}
             />
             <Text style={styles.charCounter}>
               {description.length} / {MAX_DESCRIPTION}

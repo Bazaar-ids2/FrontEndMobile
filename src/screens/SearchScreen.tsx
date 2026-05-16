@@ -19,7 +19,6 @@ import { useAuth } from "@context/AuthContext";
 import { getInitials } from "@utils/index";
 import {
   getCategories,
-  getProducts,
   getFilteredProducts,
   searchProducts,
 } from "@services/products";
@@ -107,10 +106,10 @@ export const SearchScreen = () => {
     setError(null);
 
     try {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const hasCategoryFilter = categoryFilter.length > 0;
-      const hasPriceFilter = minPrice !== undefined || maxPrice !== undefined;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const hasSearchQuery = searchQuery.trim().length > 0;
-      const hasSort = sortType !== undefined;
 
       console.log(`[SearchScreen] Request: page=${page}, query="${searchQuery}", categories=[${categoryFilter}], priceRange=[${minPrice}-${maxPrice}], sort=${sortType}:${sortDesc}`);
 

@@ -28,7 +28,7 @@ export const ProfileScreen = () => {
   useFocusEffect(
     useCallback(() => {
       refreshUser();
-    }, [])
+    }, [refreshUser])
   );
 
   const handleLogout = async () => {

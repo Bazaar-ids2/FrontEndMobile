@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -32,13 +32,7 @@ export const PublicProfileScreen = () => {
 
   const isOwnProfile = user && id && String(user.id) === String(id);
 
-  useEffect(() => {
-    if (id) {
-      loadData();
-    }
-  }, [id]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
       const [profileData, productsData] = await Promise.all([
@@ -47,17 +41,24 @@ export const PublicProfileScreen = () => {
       ]);
       setProfile(profileData);
       setProducts(productsData);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "No se pudo cargar el perfil";
       showAlert({
         type: "error",
         title: "Error",
-        message: error.message || "No se pudo cargar el perfil",
+        message,
       });
       router.back();
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [id, showAlert, router]);
+
+  useEffect(() => {
+    if (id) {
+      loadData();
+    }
+  }, [id, loadData]);
 
   if (isLoading) {
     return (

@@ -54,7 +54,7 @@ export const updateProfilePicture = async (uri: string): Promise<OwnProfileRespo
     uri,
     name: filename,
     type,
-  } as any);
+  } as unknown as Blob);
 
   const response = await apiClient.patch<OwnProfileResponse>(API_ENDPOINTS.profilePicture, formData, {
     headers: {
