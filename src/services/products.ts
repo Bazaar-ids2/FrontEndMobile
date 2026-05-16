@@ -111,19 +111,23 @@ const unwrapData = (data: ProductsResponse): ProductApi[] => {
 };
 
 export const getProducts = async (page = 0, size = 50) => {
-  const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.products, {
-    params: { page, size }
-  });
+  const url = API_ENDPOINTS.products;
+  const params = { page, size };
+  console.log(`[ProductsService] GET ${url}`, { params });
+  
+  const response = await apiClient.get<ProductsResponse>(url, { params });
   const products = unwrapData(response.data);
   await resolveSellerNames(products);
   return products.map(mapProductToCardItem);
 };
 
 export const getRecentProducts = async (page: number, size = 10) => {
+  const url = API_ENDPOINTS.recentProducts;
+  const params = { page, size };
+  console.log(`[ProductsService] GET ${url}`, { params });
+
   try {
-    const response = await apiClient.get<ProductsResponse>(API_ENDPOINTS.recentProducts, {
-      params: { page, size }
-    });
+    const response = await apiClient.get<ProductsResponse>(url, { params });
     const products = unwrapData(response.data);
     await resolveSellerNames(products);
     return products.map(mapProductToCardItem);
@@ -143,7 +147,6 @@ type ProductFilterParams = {
   type?: "price" | "createdAt";
   desc?: boolean;
 };
-
 const buildProductsFilterUrl = ({
   categoryIds,
   low,
@@ -153,6 +156,7 @@ const buildProductsFilterUrl = ({
   desc,
 }: ProductFilterParams) => {
   const params = new URLSearchParams();
+
 
   if (categoryIds !== undefined) {
     const categoryIdList = Array.isArray(categoryIds)
@@ -183,7 +187,6 @@ const buildProductsFilterUrl = ({
 
   return `${API_ENDPOINTS.productsFilter}?${params.toString()}`;
 };
-
 export const getFilteredProducts = async ({
   categoryIds,
   low,
@@ -192,9 +195,11 @@ export const getFilteredProducts = async ({
   type,
   desc,
 }: ProductFilterParams = {}) => {
-  const response = await apiClient.get<ProductsResponse>(
-    buildProductsFilterUrl({ categoryIds, low, high, page, type, desc })
-  );
+  const url = buildProductsFilterUrl({ categoryIds, low, high, page, type, desc });
+  console.log(`[ProductsService] GET ${url}`);
+
+
+  const response = await apiClient.get<ProductsResponse>(url);
 
   const products = unwrapData(response.data);
   await resolveSellerNames(products);
@@ -209,16 +214,20 @@ export const getProductsByCategory = async (
 };
 
 export const searchProducts = async (query: string, page = 0) => {
+  const titleUrl = API_ENDPOINTS.productsSearchByTitle(query);
+  const descUrl = API_ENDPOINTS.productsSearchByDescription(query);
+  const params = { page };
+
+  console.log(`[ProductsService] GET ${titleUrl}`, { params });
+  console.log(`[ProductsService] GET ${descUrl}`, { params });
+
   const [titleResponse, descriptionResponse] = await Promise.all([
-    apiClient.get<ProductsResponse>(API_ENDPOINTS.productsSearchByTitle(query), {
+    apiClient.get<ProductsResponse>(titleUrl, {
       params: { page },
     }),
-    apiClient.get<ProductsResponse>(
-      API_ENDPOINTS.productsSearchByDescription(query),
-      {
-        params: { page },
-      }
-    ),
+    apiClient.get<ProductsResponse>(descUrl, {
+      params: { page },
+    }),
   ]);
 
   const titleProductsData = unwrapData(titleResponse.data);
@@ -262,7 +271,7 @@ export const getProductById = async (productId: string | number) => {
     getPublicProfile(productData.sellerId).catch(() => undefined),
   ]);
 
-  console.log(`[API DEBUG] GET products/${productId} response payload:`, JSON.stringify(productData, null, 2));
+  console.log(`[ProductsService] Response: received details for product ${productId}`);
 
   const categoriesById = new Map(categories.map((category) => [category.id, category]));
 

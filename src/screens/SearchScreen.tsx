@@ -118,7 +118,7 @@ export const SearchScreen = () => {
 
       if (hasSearchQuery) {
         productsResponse = await searchProducts(searchQuery, page);
-      } else if (hasCategoryFilter || hasPriceFilter || hasSort) {
+      } else {
         productsResponse = await getFilteredProducts({
           categoryIds: hasCategoryFilter ? categoryFilter : undefined,
           low: minPrice,
@@ -127,8 +127,6 @@ export const SearchScreen = () => {
           type: sortType,
           desc: sortDesc,
         });
-      } else {
-        productsResponse = await getProducts(page, PRODUCTS_PAGE_SIZE);
       }
 
       console.log(`[SearchScreen] Response: received ${productsResponse.length} items`);
