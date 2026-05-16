@@ -112,6 +112,8 @@ export const SearchScreen = () => {
       const hasSearchQuery = searchQuery.trim().length > 0;
       const hasSort = sortType !== undefined;
 
+      console.log(`[SearchScreen] Request: page=${page}, query="${searchQuery}", categories=[${categoryFilter}], priceRange=[${minPrice}-${maxPrice}], sort=${sortType}:${sortDesc}`);
+
       let productsResponse: ProductCardItem[];
 
       if (hasSearchQuery) {
@@ -128,6 +130,8 @@ export const SearchScreen = () => {
       } else {
         productsResponse = await getProducts(page, PRODUCTS_PAGE_SIZE);
       }
+
+      console.log(`[SearchScreen] Response: received ${productsResponse.length} items`);
 
       const hasMoreItems = productsResponse.length === PRODUCTS_PAGE_SIZE;
       setHasMore(hasMoreItems);
