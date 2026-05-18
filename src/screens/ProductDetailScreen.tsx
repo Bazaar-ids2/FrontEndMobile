@@ -9,6 +9,7 @@ import {
   StyleSheet,
   ScrollView,
   useWindowDimensions,
+  Share,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -21,6 +22,7 @@ import { useCart } from "@context/CartContext";
 import { getProductById, deleteProduct, toggleProductState } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
 import type { ProductDetailItem } from "@/types";
+import { API_BASE_URL } from "@constants/index";
 
 export const ProductDetailScreen = () => {
   const router = useRouter();
@@ -41,6 +43,23 @@ export const ProductDetailScreen = () => {
   const [productState, setProductState] = useState<string>("ENABLE");
 
   const isOwner = user && product && Number(user.id) === product.sellerId;
+
+  const handleShare = async () => {
+    if (!product) return;
+
+    try {
+      // Construction of the redirect URL as requested:
+      // GET /products/share/redirect?productId={id}
+      const url = `${API_BASE_URL}/products/share/redirect?productId=${product.id}`;
+      
+      await Share.share({
+        message: `¡Mira este producto en Bazaar: ${product.name}!\n\n${url}`,
+        title: product.name,
+      });
+    } catch (err) {
+      console.error("Error sharing:", err);
+    }
+  };
 
   const loadProduct = useCallback(async () => {
     if (!id) {
@@ -308,17 +327,27 @@ export const ProductDetailScreen = () => {
                 : "0/0"}
             </Text>
           </View>
-          <TouchableOpacity
-            style={styles.heartButton}
-            activeOpacity={0.7}
-            onPress={handleToggleFavorite}
-          >
-            <Ionicons
-              name={isFavorite ? "heart" : "heart-outline"}
-              size={24}
-              color={isFavorite ? "#dc2626" : "#78716c"}
-            />
-          </TouchableOpacity>
+          <View style={styles.imageActionsContainer}>
+            <TouchableOpacity
+              style={styles.imageActionButton}
+              activeOpacity={0.7}
+              onPress={handleToggleFavorite}
+            >
+              <Ionicons
+                name={isFavorite ? "heart" : "heart-outline"}
+                size={22}
+                color={isFavorite ? "#dc2626" : "#78716c"}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.imageActionButton} 
+              onPress={handleShare}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="share-social-outline" size={22} color="#78716c" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.section}>
@@ -661,16 +690,24 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "500",
   },
-  heartButton: {
+  imageActionsContainer: {
     position: "absolute",
     top: 7,
     right: 7,
-    backgroundColor: "rgba(255, 255, 255, 0.85)",
-    borderRadius: 16,
-    width: 32,
-    height: 32,
+    gap: 8,
+  },
+  imageActionButton: {
+    backgroundColor: "#fef3c7",
+    borderRadius: 20,
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   section: {
     paddingHorizontal: 15,
