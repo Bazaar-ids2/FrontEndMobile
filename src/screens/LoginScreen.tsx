@@ -12,6 +12,7 @@ import {
   Image,
 } from "react-native";
 import { useEffect, useMemo, useState } from "react";
+import { getErrorMessage } from "@utils/index";
 import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@context/AuthContext";
@@ -66,10 +67,10 @@ export const LoginScreen = () => {
       const status = (error as { status?: number })?.status;
       if (status === 401 || status === 403) {
         setLoginError("Correo o contraseña incorrectos. Verificá tus datos.");
-      } else if (error instanceof Error && error.message) {
-        setLoginError(error.message);
       } else {
-        setLoginError("No se pudo conectar. Revisá tu conexión e intentá de nuevo.");
+        setLoginError(
+          getErrorMessage(error, "No se pudo conectar. Revisá tu conexión e intentá de nuevo.")
+        );
       }
     }
   };
@@ -165,13 +166,9 @@ export const LoginScreen = () => {
     } catch (error: unknown) {
       // CA 3: Provider unavailable or auth error — show message, keep form visible
       (linkSub as { remove: () => void } | null)?.remove();
-      if (error instanceof Error) {
-        setLoginError(error.message);
-      } else {
-        setLoginError(
-          "El proveedor de Google no está disponible. Podés ingresar con tu correo y contraseña."
-        );
-      }
+      setLoginError(
+        getErrorMessage(error, "El proveedor de Google no está disponible. Podés ingresar con tu correo y contraseña.")
+      );
     } finally {
       setIsGoogleLoading(false);
     }

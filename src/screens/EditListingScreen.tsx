@@ -16,15 +16,10 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
-import { 
-  getCategories, 
-  getProductById, 
-  updateProduct, 
-  addProductImage, 
-  deleteProductImage 
-} from "@services/products";
+import { getCategories, getProductById, updateProduct, addProductImage, deleteProductImage } from "@services/products";
 import type { CategoryApi } from "@/types";
 import { useAppAlert } from "@context/AppAlertContext";
+import { getErrorMessage } from "@utils/index";
 
 const MAX_DESCRIPTION = 500;
 const MAX_IMAGES = 6;
@@ -87,7 +82,7 @@ export const EditListingScreen = () => {
         images: product.images.map(uri => ({ uri, isExisting: true })),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo cargar la información");
+      setError(getErrorMessage(err, "No se pudo cargar la información. Intentá de nuevo."));
     } finally {
       setIsLoading(false);
     }
@@ -139,7 +134,7 @@ export const EditListingScreen = () => {
       showAlert({
         type: "error",
         title: "Error al guardar",
-        message: err instanceof Error ? err.message : "No se pudieron guardar los cambios",
+        message: getErrorMessage(err, "No se pudieron guardar los cambios. Intentá de nuevo."),
       });
     } finally {
       setIsSaving(false);

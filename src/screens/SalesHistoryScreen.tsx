@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getOrdersBySeller } from "@services/orders";
+import { getErrorMessage } from "@utils/index";
 import type { OrderApi, OrderApiStatus } from "@/types";
 
 const ORDER_STATUS_CONFIG: Record<
@@ -85,9 +86,7 @@ export const SalesHistoryScreen = () => {
       });
       setOrders(sorted);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "No se pudieron cargar las ventas"
-      );
+      setError(getErrorMessage(err, "No se pudieron cargar las ventas. Intentá de nuevo."));
     } finally {
       setIsLoading(false);
     }

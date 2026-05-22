@@ -20,6 +20,7 @@ import { useAuth } from "@context/AuthContext";
 import { getCategories, createProduct } from "@services/products";
 import type { CategoryApi } from "@/types";
 import { useAppAlert } from "@context/AppAlertContext";
+import { getErrorMessage } from "@utils/index";
 import DraggableFlatList, { ShadowDecorator, RenderItemParams } from "react-native-draggable-flatlist";
 
 const MAX_DESCRIPTION = 500;
@@ -126,16 +127,17 @@ export const NewListingScreen = () => {
       showAlert({ type: "success", title: "¡Publicación creada!", message: "Tu producto ya está visible para los compradores" });
       router.back();
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "Error al crear la publicación";
-      const isUploadSize = errorMsg.toLowerCase().includes("upload size") || errorMsg.toLowerCase().includes("payload too large");
-      setError(errorMsg);
-      showAlert({
-        type: "error",
-        title: isUploadSize ? "Imágenes muy pesadas" : "Error al publicar",
-        message: isUploadSize
-          ? "Las imágenes superan el tamaño máximo permitido. Intentá con fotos más livianas o menos imágenes."
-          : errorMsg,
-      });
+      const rawMsg = err instanceof Error ? err.message : "";
+      const isUploadSize = rawMsg.toLowerCase().includes("upload size") || rawMsg.toLowerCase().includes("payload too large");
+      if (isUploadSize) {
+        const friendlyMsg = "Las imágenes superan el tamaño máximo permitido. Intentá con fotos más livianas o menos imágenes.";
+        setError(friendlyMsg);
+        showAlert({ type: "error", title: "Imágenes muy pesadas", message: friendlyMsg });
+      } else {
+        const friendlyMsg = getErrorMessage(err, "Error al crear la publicación. Intentá de nuevo.");
+        setError(friendlyMsg);
+        showAlert({ type: "error", title: "Error al publicar", message: friendlyMsg });
+      }
     } finally {
       setIsLoading(false);
     }

@@ -18,7 +18,7 @@ import { getProductsBySeller } from "@services/products";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useAppAlert } from "@context/AppAlertContext";
 import { useAuth } from "@context/AuthContext";
-import { getInitials } from "@utils/index";
+import { getInitials, getErrorMessage } from "@utils/index";
 
 export const PublicProfileScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -42,11 +42,10 @@ export const PublicProfileScreen = () => {
       setProfile(profileData);
       setProducts(productsData);
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "No se pudo cargar el perfil";
       showAlert({
         type: "error",
-        title: "Error",
-        message,
+        title: "No se pudo cargar",
+        message: getErrorMessage(error, "No se pudo cargar el perfil. Intentá de nuevo."),
       });
       router.back();
     } finally {

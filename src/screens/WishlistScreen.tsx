@@ -16,6 +16,7 @@ import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
 import { getWishlist, removeFromWishlist } from "@services/wishlist";
+import { getErrorMessage } from "@utils/index";
 import { WishlistItemApi } from "@/types";
 
 interface WishlistItem {
@@ -55,8 +56,8 @@ export const WishlistScreen = () => {
       console.error("Error fetching wishlist:", err);
       showAlert({
         type: "error",
-        title: "Error",
-        message: "No se pudo cargar la wishlist",
+        title: "No se pudo cargar",
+        message: getErrorMessage(err, "No se pudo cargar tu lista de deseos. Intentá de nuevo."),
       });
     } finally {
       setIsLoading(false);
@@ -104,8 +105,8 @@ export const WishlistScreen = () => {
     } catch (err) {
       showAlert({
         type: "error",
-        title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo agregar al carrito",
+        title: "No se pudo agregar",
+        message: getErrorMessage(err, "No se pudo agregar al carrito. Intentá de nuevo."),
       });
     }
   };

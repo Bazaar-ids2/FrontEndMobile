@@ -16,7 +16,7 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
-import { getInitials } from "@utils/index";
+import { getInitials, getErrorMessage } from "@utils/index";
 import {
   getCategories,
   getFilteredProducts,
@@ -140,7 +140,7 @@ export const SearchScreen = () => {
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "No se pudieron cargar productos"
+        getErrorMessage(err, "No se pudieron cargar los productos. Intentá de nuevo.")
       );
       if (!append) {
         setProducts([]);

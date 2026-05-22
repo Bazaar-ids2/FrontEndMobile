@@ -17,6 +17,7 @@ import { useCart } from "@context/CartContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { AnimatedPressable } from "@components/AnimatedPressable";
+import { getErrorMessage } from "@utils/index";
 
 export const CartScreen = () => {
   const router = useRouter();
@@ -48,8 +49,8 @@ export const CartScreen = () => {
     } catch (err) {
       showAlert({
         type: "error",
-        title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo actualizar la cantidad",
+        title: "No se pudo actualizar",
+        message: getErrorMessage(err, "No se pudo actualizar la cantidad. Intentá de nuevo."),
       });
     } finally {
       setUpdatingItemId(null);
@@ -63,8 +64,8 @@ export const CartScreen = () => {
     } catch (err) {
       showAlert({
         type: "error",
-        title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo eliminar el producto",
+        title: "No se pudo eliminar",
+        message: getErrorMessage(err, "No se pudo eliminar el producto. Intentá de nuevo."),
       });
     } finally {
       setUpdatingItemId(null);

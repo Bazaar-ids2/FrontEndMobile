@@ -16,7 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getCategories, getRecentProducts } from "@services/products";
-import { getInitials } from "@utils/index";
+import { getInitials, getErrorMessage } from "@utils/index";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import Animated, { FadeInRight, FadeInUp } from "react-native-reanimated";
 import { AnimatedPressable } from "@components/AnimatedPressable";
@@ -77,9 +77,10 @@ export const HomeScreen = () => {
       if (!append) {
         setRecentProducts([]);
         setError(
-          productsResult.reason instanceof Error
-            ? productsResult.reason.message
-            : "No se pudieron cargar los productos"
+          getErrorMessage(
+            productsResult.reason,
+            "No se pudieron cargar los productos. Intentá de nuevo."
+          )
         );
       }
     }
@@ -214,6 +215,7 @@ export const HomeScreen = () => {
             </View>
           ) : error ? (
             <View style={styles.feedbackState}>
+              <Ionicons name="alert-circle-outline" size={36} color="#c2410c" />
               <Text style={styles.feedbackText}>{error}</Text>
               <TouchableOpacity style={styles.retryButton} onPress={() => void loadHomeData()}>
                 <Text style={styles.retryButtonText}>Reintentar</Text>

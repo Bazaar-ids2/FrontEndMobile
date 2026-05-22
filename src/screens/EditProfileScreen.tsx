@@ -18,7 +18,7 @@ import { useAuth } from "@context/AuthContext";
 import * as ImagePicker from "expo-image-picker";
 import { updateProfile, updateProfilePicture } from "@services/users";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getInitials } from "@utils/index";
+import { getInitials, getErrorMessage } from "@utils/index";
 
 const MAX_DESCRIPTION = 500;
 
@@ -56,11 +56,10 @@ export const EditProfileScreen = () => {
       });
       router.back();
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "No se pudo actualizar el perfil";
       showAlert({
         type: "error",
-        title: "Error",
-        message,
+        title: "No se pudo actualizar",
+        message: getErrorMessage(error, "No se pudo actualizar el perfil. Intentá de nuevo."),
       });
     } finally {
       setIsSaving(false);
@@ -98,11 +97,10 @@ export const EditProfileScreen = () => {
         message: "Tu foto de perfil ha sido actualizada.",
       });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "No se pudo subir la imagen";
       showAlert({
         type: "error",
-        title: "Error",
-        message,
+        title: "No se pudo subir la imagen",
+        message: getErrorMessage(error, "No se pudo subir la imagen. Intentá de nuevo."),
       });
     } finally {
       setIsUploading(false);

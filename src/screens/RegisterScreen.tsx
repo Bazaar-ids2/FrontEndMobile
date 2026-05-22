@@ -19,6 +19,7 @@ import { AnimatedPressable } from "@components/AnimatedPressable";
 import { registerUser } from "@services/users";
 import { ApiRequestError } from "@services/api";
 import { useAppAlert } from "@context/AppAlertContext";
+import { getErrorMessage } from "@utils/index";
 
 type PasswordStrength = "none" | "low" | "medium" | "high";
 
@@ -112,15 +113,8 @@ export const RegisterScreen = () => {
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === 409) {
         setRegisterError("Ya existe una cuenta con este correo electrónico");
-      } else if (error instanceof ApiRequestError || error instanceof Error) {
-        const msg = error.message;
-        setRegisterError(
-          msg && typeof msg === "string" && msg.trim().length > 0
-            ? msg
-            : "Ocurrió un error al crear la cuenta"
-        );
       } else {
-        setRegisterError("Ocurrió un error al crear la cuenta");
+        setRegisterError(getErrorMessage(error, "Ocurrió un error al crear la cuenta. Intentá de nuevo."));
       }
     } finally {
       setIsRegistering(false);

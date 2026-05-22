@@ -19,6 +19,7 @@ import { useAuth } from "@context/AuthContext";
 import { useCart } from "@context/CartContext";
 import { createOrder, applyVoucherToOrder } from "@services/orders";
 import { getVoucherByCode } from "@services/vouchers";
+import { getErrorMessage } from "@utils/index";
 import type { OrderCreateDTO, VoucherNormalized } from "@/types";
 
 type Step = 1 | 2; // Step 2 is now the review/payment step
@@ -138,7 +139,7 @@ export const CheckoutScreen = () => {
       setVoucherError(null);
     } catch (error) {
       setVoucherError(
-        error instanceof Error ? error.message : "Cupón inválido o expirado"
+        getErrorMessage(error, "Cupón inválido o expirado. Verificá el código e intentá de nuevo.")
       );
     } finally {
       setIsValidatingVoucher(false);

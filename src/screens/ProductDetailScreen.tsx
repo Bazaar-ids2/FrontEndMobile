@@ -16,7 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getInitials } from "@utils/index";
+import { getInitials, getErrorMessage } from "@utils/index";
 import { useCart } from "@context/CartContext";
 import { getProductById, deleteProduct, toggleProductState } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
@@ -70,7 +70,7 @@ export const ProductDetailScreen = () => {
       setQuantity(1);
       setCurrentImageIndex(0);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo cargar el producto");
+      setError(getErrorMessage(err, "No se pudo cargar el producto. Intentá de nuevo."));
       setProduct(null);
     } finally {
       setIsLoading(false);
@@ -123,7 +123,7 @@ export const ProductDetailScreen = () => {
       showAlert({
         type: "error",
         title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo agregar al carrito",
+        message: getErrorMessage(err, "No se pudo agregar al carrito. Intentá de nuevo."),
       });
     } finally {
       setIsAddingToCart(false);
@@ -156,7 +156,7 @@ export const ProductDetailScreen = () => {
               showAlert({
                 type: "error",
                 title: "Error",
-                message: err instanceof Error ? err.message : "No se pudo eliminar la publicación",
+                message: getErrorMessage(err, "No se pudo eliminar la publicación. Intentá de nuevo."),
               });
             } finally {
               setIsDeleting(false);
@@ -202,7 +202,7 @@ export const ProductDetailScreen = () => {
               showAlert({
                 type: "error",
                 title: "Error",
-                message: err instanceof Error ? err.message : "No se pudo cambiar el estado",
+                message: getErrorMessage(err, "No se pudo cambiar el estado. Intentá de nuevo."),
               });
             } finally {
               setIsTogglingState(false);
@@ -235,7 +235,7 @@ export const ProductDetailScreen = () => {
       showAlert({
         type: "error",
         title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo actualizar la wishlist",
+        message: getErrorMessage(err, "No se pudo actualizar la lista de deseos. Intentá de nuevo."),
       });
     }
   };
@@ -253,6 +253,7 @@ export const ProductDetailScreen = () => {
     if (error || !product) {
       return (
         <View style={styles.feedbackState}>
+          <Ionicons name="alert-circle-outline" size={48} color="#d6d3d1" />
           <Text style={styles.feedbackText}>{error ?? "Producto no encontrado"}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={loadProduct}>
             <Text style={styles.retryButtonText}>Reintentar</Text>

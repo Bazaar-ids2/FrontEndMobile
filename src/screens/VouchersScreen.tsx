@@ -14,12 +14,8 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
-import {
-  getVouchersBySeller,
-  createVoucher,
-  updateVoucher,
-  deleteVoucher,
-} from "@services/vouchers";
+import { getVouchersBySeller, createVoucher, updateVoucher, deleteVoucher } from "@services/vouchers";
+import { getErrorMessage } from "@utils/index";
 import type { VoucherNormalized } from "@/types";
 
 interface CreateVoucherForm {
@@ -63,9 +59,7 @@ export const VouchersScreen = () => {
       const data = await getVouchersBySeller(sellerId);
       setVouchers(data);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "No se pudieron cargar los cupones"
-      );
+      setError(getErrorMessage(err, "No se pudieron cargar los cupones. Intentá de nuevo."));
     } finally {
       setIsLoading(false);
     }
@@ -161,16 +155,16 @@ export const VouchersScreen = () => {
       resetForm();
     } catch (err) {
       // CA 2: Mejorar manejo de códigos duplicados
-      let errorMsg = "Error al crear el cupón";
       if (err instanceof Error) {
         const message = err.message.toLowerCase();
         if (message.includes("duplicate") || message.includes("ya existe") || message.includes("ya está en uso")) {
-          errorMsg = "Este código de cupón ya está en uso";
+          setFormError("Este código de cupón ya está en uso");
         } else {
-          errorMsg = err.message;
+          setFormError(getErrorMessage(err, "Error al crear el cupón. Intentá de nuevo."));
         }
+      } else {
+        setFormError("Error al crear el cupón. Intentá de nuevo.");
       }
-      setFormError(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -195,16 +189,16 @@ export const VouchersScreen = () => {
       setModalState("closed");
       resetForm();
     } catch (err) {
-      let errorMsg = "Error al actualizar el cupón";
       if (err instanceof Error) {
         const message = err.message.toLowerCase();
         if (message.includes("duplicate") || message.includes("ya existe") || message.includes("ya está en uso")) {
-          errorMsg = "Este código de cupón ya está en uso";
+          setFormError("Este código de cupón ya está en uso");
         } else {
-          errorMsg = err.message;
+          setFormError(getErrorMessage(err, "Error al actualizar el cupón. Intentá de nuevo."));
         }
+      } else {
+        setFormError("Error al actualizar el cupón. Intentá de nuevo.");
       }
-      setFormError(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -221,9 +215,7 @@ export const VouchersScreen = () => {
       setModalState("closed");
       setDeleteTargetId(null);
     } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : "Error al eliminar el cupón"
-      );
+      setFormError(getErrorMessage(err, "Error al eliminar el cupón. Intentá de nuevo."));
     } finally {
       setIsSubmitting(false);
     }

@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getSellerListings, deleteProduct, toggleProductState } from "@services/products";
+import { getErrorMessage } from "@utils/index";
 
 type ListingStatus = "active" | "no_stock" | "disabled";
 
@@ -43,12 +44,14 @@ export const MyListingsScreen = () => {
   const [selectedTab, setSelectedTab] = useState<ListingStatus>("active");
   const [listings, setListings] = useState<Listing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [isToggling, setIsToggling] = useState<string | null>(null);
 
   const loadListings = useCallback(async () => {
     if (!user) return;
     setIsLoading(true);
+    setLoadError(null);
     try {
       const data = await getSellerListings(Number(user.id));
       const mappedData: Listing[] = data.map(item => ({
@@ -62,6 +65,7 @@ export const MyListingsScreen = () => {
       setListings(mappedData);
     } catch (err) {
       console.error("Error loading listings:", err);
+      setLoadError(getErrorMessage(err, "No se pudieron cargar tus publicaciones. Intentá de nuevo."));
     } finally {
       setIsLoading(false);
     }
@@ -166,6 +170,18 @@ export const MyListingsScreen = () => {
       <View style={styles.centered}>
         <ActivityIndicator size="large" color="#c2410c" />
         <Text style={styles.loadingText}>Cargando tus publicaciones...</Text>
+      </View>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <View style={styles.centered}>
+        <Ionicons name="alert-circle-outline" size={56} color="#d6d3d1" />
+        <Text style={styles.loadErrorText}>{loadError}</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={loadListings}>
+          <Text style={styles.retryButtonText}>Reintentar</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -370,6 +386,9 @@ const styles = StyleSheet.create({
   deleteActionButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#fef2f2", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#fecaca" },
   emptyState: { alignItems: "center", justifyContent: "center", paddingTop: 80, gap: 12 },
   emptyText: { color: "#78716c", fontSize: 14 },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#fef3c7" },
+  centered: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#fef3c7", gap: 12, paddingHorizontal: 24 },
   loadingText: { marginTop: 12, color: "#7c2d12", fontWeight: "600" },
+  loadErrorText: { color: "#57534e", fontSize: 14, textAlign: "center" },
+  retryButton: { backgroundColor: "#c2410c", borderRadius: 8, paddingHorizontal: 20, paddingVertical: 10, marginTop: 4 },
+  retryButtonText: { color: "#ffffff", fontSize: 13, fontWeight: "700" },
 });

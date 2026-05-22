@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getOrdersByBuyer, updateOrderStatus } from "@services/orders";
+import { getErrorMessage } from "@utils/index";
 import type { OrderApi, OrderApiStatus } from "@/types";
 
 const STATUS_CONFIG: Record<
@@ -100,9 +101,7 @@ export const OrdersScreen = () => {
       setOrders(sorted);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "No se pudieron cargar las órdenes",
+        getErrorMessage(err, "No se pudieron cargar las órdenes. Intentá de nuevo.")
       );
     } finally {
       setIsLoading(false);
@@ -134,11 +133,8 @@ export const OrdersScreen = () => {
     } catch (err) {
       showAlert({
         type: "error",
-        title: "Error",
-        message:
-          err instanceof Error
-            ? err.message
-            : "No se pudo confirmar la entrega",
+        title: "No se pudo confirmar",
+        message: getErrorMessage(err, "No se pudo confirmar la entrega. Por favor, intentá de nuevo."),
       });
     } finally {
       setIsUpdating(false);

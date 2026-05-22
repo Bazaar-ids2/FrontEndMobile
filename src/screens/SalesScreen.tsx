@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getOrdersBySeller } from "@services/orders";
 import { getSellerListings } from "@services/products";
+import { getErrorMessage } from "@utils/index";
 import type { OrderApi, OrderApiStatus, ProductCardItem } from "@/types";
 
 const ORDER_STATUS_CONFIG: Record<
@@ -78,7 +79,7 @@ export const SalesScreen = () => {
       setListings(listingsData);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "No se pudieron cargar las ventas"
+        getErrorMessage(err, "No se pudieron cargar las ventas. Intentá de nuevo.")
       );
     } finally {
       setIsLoading(false);
