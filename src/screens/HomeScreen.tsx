@@ -2,9 +2,7 @@ import {
   View,
   Text,
   Image,
-  ActivityIndicator,
   TouchableOpacity,
-  StyleSheet,
   ScrollView,
   RefreshControl,
   FlatList,
@@ -19,8 +17,11 @@ import { getCategories, getRecentProducts, getProductsByCategory } from "@servic
 import { getInitials, getErrorMessage } from "@utils/index";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import Animated, { FadeInRight, FadeInUp, FadeInDown } from "react-native-reanimated";
-import { AnimatedPressable } from "@components/AnimatedPressable";
+import { Badge } from "@components/Badge";
 import { LinearGradient } from "expo-linear-gradient";
+import { COLORS } from "@constants/colors";
+import { SPACING } from "@constants/spacing";
+import { TEXT_STYLES } from "@constants/typography";
 
 interface CategorySection {
   category: CategoryApi;
@@ -138,19 +139,14 @@ export const HomeScreen = () => {
     <>
       {/* Hero Section */}
       <Animated.View entering={FadeInDown.duration(400)} style={styles.heroContainer}>
-        <LinearGradient
-          colors={["#c2410c", "#ea580c"]}
-          style={styles.heroBackground}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
+        <View style={styles.heroBackground}>
           <View style={styles.heroContent}>
             <Text style={styles.heroTitle}>
               {isAuthenticated ? `¡Hola, ${user?.name?.split(' ')[0] || 'de nuevo'}!` : "Bienvenido a Bazaar"}
             </Text>
             <Text style={styles.heroSubtitle}>Descubrí lo mejor en tendencias y novedades hoy.</Text>
           </View>
-        </LinearGradient>
+        </View>
       </Animated.View>
 
       {/* Categories */}
@@ -459,6 +455,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
   },
   heroBackground: {
+    backgroundColor: "#ea580c",
     paddingHorizontal: 20,
     paddingVertical: 24,
   },
