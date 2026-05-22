@@ -3,10 +3,10 @@ import {
   View,
   Text,
   TouchableOpacity,
-  StyleSheet,
   ScrollView,
   Image,
   ActivityIndicator,
+  StyleSheet,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -16,8 +16,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useCart } from "@context/CartContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { AnimatedPressable } from "@components/AnimatedPressable";
+import { Button } from "@components/Button";
+import { Card } from "@components/Card";
+import { Badge } from "@components/Badge";
+import { EmptyState } from "@components/EmptyState";
 import { getErrorMessage } from "@utils/index";
+import { COLORS } from "@constants/colors";
+import { SPACING } from "@constants/spacing";
+import { TEXT_STYLES } from "@constants/typography";
 
 export const CartScreen = () => {
   const router = useRouter();
@@ -82,50 +88,43 @@ export const CartScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+    <View style={[styles.container, { backgroundColor: COLORS.primary[50] }]}>
+      <StatusBar style="light" backgroundColor={COLORS.primary[700]} />
 
       {/* Header */}
-      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
-        <View style={styles.header}>
+      <SafeAreaView edges={["top"]} style={[styles.topSafeArea, { backgroundColor: COLORS.primary[700] }]}>
+        <View style={[styles.header, { backgroundColor: COLORS.primary[700] }]}>
           <TouchableOpacity onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
+            <Ionicons name="arrow-back" size={24} color={COLORS.white} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Mi carrito ({itemCount})</Text>
-          <TouchableOpacity onPress={() => router.push("/notifications")}>
-            <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
-          </TouchableOpacity>
+          <Text style={[TEXT_STYLES.h3, { color: COLORS.white }]}>Mi carrito</Text>
+          {itemCount > 0 && <Badge label={itemCount.toString()} variant="default" size="sm" />}
         </View>
       </SafeAreaView>
 
       {isLoading && items.length === 0 ? (
-        <View style={styles.emptyState}>
-          <ActivityIndicator size="small" color="#c2410c" />
-          <Text style={styles.emptyTitle}>Cargando carrito...</Text>
-        </View>
+        <EmptyState
+          icon="hourglass-outline"
+          title="Cargando carrito..."
+        />
       ) : error && items.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Ionicons name="alert-circle-outline" size={64} color="#d6d3d1" />
-          <Text style={styles.emptyTitle}>{error}</Text>
-          <TouchableOpacity style={styles.exploreButton} onPress={loadCart}>
-            <Text style={styles.exploreButtonText}>Reintentar</Text>
-          </TouchableOpacity>
-        </View>
+        <EmptyState
+          icon="alert-circle-outline"
+          title="Error al cargar"
+          description={error}
+          action={{ label: "Reintentar", onPress: loadCart }}
+        />
       ) : items.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Ionicons name="cart-outline" size={64} color="#d6d3d1" />
-          <Text style={styles.emptyTitle}>Tu carrito está vacío</Text>
-          <TouchableOpacity
-            style={styles.exploreButton}
-            onPress={() => router.push("/(tabs)")}
-          >
-            <Text style={styles.exploreButtonText}>Explorar productos</Text>
-          </TouchableOpacity>
-        </View>
+        <EmptyState
+          icon="cart-outline"
+          title="Tu carrito está vacío"
+          description="Explora productos para empezar a comprar"
+          action={{ label: "Explorar", onPress: () => router.push("/(tabs)") }}
+        />
       ) : (
         <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
+          style={[styles.scroll, { backgroundColor: COLORS.primary[50] }]}
+          contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primary[50] }]}
           showsVerticalScrollIndicator={false}
         >
           {/* Items */}
@@ -225,7 +224,7 @@ export const CartScreen = () => {
 
                           <View style={styles.quantityDivider}>
                             {isUpdating ? (
-                              <ActivityIndicator size={10} color="#c2410c" />
+                              <ActivityIndicator size="small" color={COLORS.primary[700]} />
                             ) : (
                               <Text style={styles.quantityText}>
                                 {item.quantity}
@@ -305,16 +304,15 @@ export const CartScreen = () => {
               </Text>
             )}
 
-            <AnimatedPressable
-              style={[
-                styles.checkoutButton,
-                hasUnavailable && styles.checkoutButtonDisabled,
-              ]}
+            <Button
+              text="Continuar compra"
               onPress={handleCheckout}
               disabled={hasUnavailable}
-            >
-              <Text style={styles.checkoutButtonText}>Continuar compra</Text>
-            </AnimatedPressable>
+              variant="solid"
+              color="primary"
+              size="lg"
+              fullWidth
+            />
           </View>
         </ScrollView>
       )}

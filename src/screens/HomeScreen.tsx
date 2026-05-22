@@ -6,6 +6,8 @@ import {
   ScrollView,
   RefreshControl,
   FlatList,
+  ActivityIndicator,
+  StyleSheet,
 } from "react-native";
 import { useCallback, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -18,7 +20,7 @@ import { getInitials, getErrorMessage } from "@utils/index";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import Animated, { FadeInRight, FadeInUp, FadeInDown } from "react-native-reanimated";
 import { Badge } from "@components/Badge";
-import { LinearGradient } from "expo-linear-gradient";
+import { AnimatedPressable } from "@components/AnimatedPressable";
 import { COLORS } from "@constants/colors";
 import { SPACING } from "@constants/spacing";
 import { TEXT_STYLES } from "@constants/typography";
