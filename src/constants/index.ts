@@ -1,3 +1,9 @@
+// Re-export all constants from submodules for convenience
+export * from './colors';
+export * from './spacing';
+export * from './typography';
+
+// API Configuration
 export const API_BASE_URL = "https://gateway-yuvr.onrender.com/api";
 
 export const API_TIMEOUT_MS = 30000;

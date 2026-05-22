@@ -62,3 +62,6 @@ export const getUserIdFromToken = (token: string): string | null => {
   // Try common ID fields in JWT
   return payload.sub || payload.id || payload.userId || null;
 };
+
+// Re-export animation utilities
+export * from './animations';
