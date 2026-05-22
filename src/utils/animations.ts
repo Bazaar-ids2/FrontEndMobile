@@ -204,9 +204,9 @@ export const ANIMATION_TIMINGS = {
  */
 export const EASING_PRESETS = {
   instant: Easing.linear,
-  fast: Easing.out(Easing.cubic),
-  smooth: Easing.inOut(Easing.cubic),
-  spring: Easing.out(Easing.back(1.2)),
-  bounce: Easing.out(Easing.bounce),
-  elastic: Easing.out(Easing.bezier(0.34, 1.56, 0.64, 1)),
+  fast: Easing.cubic,
+  smooth: Easing.bezier(0.4, 0, 0.2, 1),
+  spring: Easing.quad,
+  bounce: Easing.quad,
+  elastic: Easing.quad,
 } as const;

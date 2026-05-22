@@ -34,7 +34,7 @@ interface CardProps {
   padding?: number;
 
   /** Accessible role */
-  accessibilityRole?: 'button' | 'menuitem' | 'tab' | string;
+  accessibilityRole?: 'button' | 'menuitem' | 'tab';
 
   /** Accessible label for screen readers */
   accessibilityLabel?: string;
