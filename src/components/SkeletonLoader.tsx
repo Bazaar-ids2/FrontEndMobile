@@ -16,8 +16,8 @@ interface SkeletonLoaderProps {
   /** Height of the skeleton */
   height: number;
 
-  /** Width of the skeleton (in points), or undefined for fullWidth */
-  width?: number;
+  /** Width of the skeleton, can be number or percentage string */
+  width?: number | string;
 
   /** Border radius */
   borderRadius?: number;
@@ -78,7 +78,7 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
   };
 
   if (width) {
-    containerStyle.width = width;
+    containerStyle.width = width as any;
   } else {
     containerStyle.flex = 1;
   }

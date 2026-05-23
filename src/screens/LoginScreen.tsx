@@ -190,13 +190,13 @@ export const LoginScreen = () => {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: COLORS.primary[50] }]}
+      style={[styles.container, { backgroundColor: COLORS.primaryContainer }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <StatusBar style="light" backgroundColor={COLORS.primary[700]} />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <Animated.View entering={FadeInDown.duration(400)} style={[styles.header, { backgroundColor: COLORS.primary[700] }]}>
+      <Animated.View entering={FadeInDown.duration(400)} style={[styles.header, { backgroundColor: COLORS.primary }]}>
         <View style={styles.headerRow}>
           <TouchableOpacity
             style={styles.backButton}
@@ -208,18 +208,19 @@ export const LoginScreen = () => {
           >
             <Ionicons name="arrow-back" size={28} color={COLORS.white} />
           </TouchableOpacity>
-          <View style={styles.headerTextWrap}>
-            <Text style={[TEXT_STYLES.h2, { color: COLORS.white }]}>Ingresá a Bazaar</Text>
-            <Text style={[TEXT_STYLES.bodySmall, { color: COLORS.gray[100] }]}>Comprá y vendé sin límites</Text>
-          </View>
         </View>
       </Animated.View>
 
       <ScrollView
-        style={[styles.scroll, { backgroundColor: COLORS.primary[50] }]}
-        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primary[50] }]}
+        style={[styles.scroll, { backgroundColor: COLORS.primaryContainer }]}
+        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer }]}
         keyboardShouldPersistTaps="handled"
       >
+        <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.titleContainer}>
+          <Text style={[TEXT_STYLES.displayMedium, { color: COLORS.primary, textAlign: "center" }]}>Ingresá a Bazaar</Text>
+          <Text style={[TEXT_STYLES.bodyLarge, { color: COLORS.gray[600], textAlign: "center", marginTop: 8 }]}>Comprá y vendé sin límites</Text>
+        </Animated.View>
+
         <Animated.View
           entering={FadeInUp.delay(200).duration(500)}
           style={[styles.card, { backgroundColor: COLORS.white, borderColor: COLORS.gray[200] }]}
@@ -287,7 +288,7 @@ export const LoginScreen = () => {
             style={{ marginBottom: SPACING[5] }}
             onPress={() => router.push("/forgot-password")}
           >
-            <Text style={[TEXT_STYLES.bodySmall, { color: COLORS.primary[700] }]}>¿Olvidaste tu contraseña?</Text>
+            <Text style={[TEXT_STYLES.bodySmall, { color: COLORS.primary }]}>¿Olvidaste tu contraseña?</Text>
           </TouchableOpacity>
 
           {/* Login button */}
@@ -308,7 +309,7 @@ export const LoginScreen = () => {
         >
           <Text style={[TEXT_STYLES.body, { color: COLORS.gray[900] }]}>¿No tenés cuenta? </Text>
           <TouchableOpacity onPress={() => router.push("/register")}>
-            <Text style={[TEXT_STYLES.body, { color: COLORS.primary[700], fontWeight: "600" }]}>Creá una gratis</Text>
+            <Text style={[TEXT_STYLES.body, { color: COLORS.primary, fontWeight: "600" }]}>Creá una gratis</Text>
           </TouchableOpacity>
         </Animated.View>
       </ScrollView>
@@ -323,7 +324,12 @@ const styles = StyleSheet.create({
   backButton: { width: 28, height: 28, justifyContent: "center", alignItems: "center" },
   headerTextWrap: { gap: SPACING[1], flex: 1 },
   scroll: { flex: 1 },
-  scrollContent: { flexGrow: 1, paddingBottom: SPACING[5], gap: SPACING[4] },
+  scrollContent: { flexGrow: 1, paddingBottom: SPACING[5], gap: SPACING[4], justifyContent: "center" },
+  titleContainer: {
+    paddingHorizontal: SPACING[4],
+    marginBottom: SPACING[2],
+    alignItems: "center",
+  },
   card: {
     borderWidth: 1,
     borderRadius: BORDER_RADIUS.lg,

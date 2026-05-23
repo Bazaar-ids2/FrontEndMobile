@@ -127,26 +127,29 @@ export const RegisterScreen = () => {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: COLORS.primary[50] }]}
+      style={[styles.container, { backgroundColor: COLORS.primaryContainer }]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar style="light" backgroundColor={COLORS.primary[700]} />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Top nav */}
-      <SafeAreaView edges={["top"]} style={[styles.topSafeArea, { backgroundColor: COLORS.primary[700] }]}>
-        <View style={[styles.topNav, { backgroundColor: COLORS.primary[700] }]}>
+      <SafeAreaView edges={["top"]} style={[styles.topSafeArea, { backgroundColor: COLORS.primary }]}>
+        <View style={[styles.topNav, { backgroundColor: COLORS.primary }]}>
           <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
             <Ionicons name="chevron-back" size={24} color={COLORS.white} />
           </TouchableOpacity>
-          <Text style={[TEXT_STYLES.h3, { color: COLORS.white }]}>Crear cuenta</Text>
         </View>
       </SafeAreaView>
 
       <ScrollView
-        style={[styles.scroll, { backgroundColor: COLORS.primary[50] }]}
-        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primary[50] }]}
+        style={[styles.scroll, { backgroundColor: COLORS.primaryContainer }]}
+        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer }]}
         keyboardShouldPersistTaps="handled"
       >
+        <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.titleContainer}>
+          <Text style={[TEXT_STYLES.displayMedium, { color: COLORS.primary, textAlign: "center" }]}>Crear cuenta</Text>
+        </Animated.View>
+
         {/* Form card */}
         <Animated.View
           entering={FadeInUp.delay(150).duration(450)}
@@ -159,8 +162,8 @@ export const RegisterScreen = () => {
             </View>
           )}
 
-          <Text style={[TEXT_STYLES.label, { marginTop: SPACING[4] }]}>Nombre completo</Text>
           <TextInput
+            label="Nombre completo"
             placeholder="Juan García"
             value={name}
             onChangeText={setName}
@@ -169,8 +172,8 @@ export const RegisterScreen = () => {
             error={errors.name ? "El nombre es obligatorio" : undefined}
           />
 
-          <Text style={[TEXT_STYLES.label, { marginTop: SPACING[4] }]}>Correo electrónico</Text>
           <TextInput
+            label="Correo electrónico"
             placeholder="tu@email.com"
             value={email}
             onChangeText={setEmail}
@@ -186,27 +189,14 @@ export const RegisterScreen = () => {
             }
           />
 
-          <Text style={[TEXT_STYLES.label, { marginTop: SPACING[4] }]}>Contraseña</Text>
-          <View style={styles.passwordContainer}>
-            <TextInput
-              placeholder="••••••••"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              autoComplete="new-password"
-              style={{ flex: 1 }}
-            />
-            <TouchableOpacity
-              style={styles.eyeButton}
-              onPress={() => setShowPassword(!showPassword)}
-            >
-              <Ionicons
-                name={showPassword ? "eye-outline" : "eye-off-outline"}
-                size={20}
-                color={COLORS.gray[500]}
-              />
-            </TouchableOpacity>
-          </View>
+          <TextInput
+            label="Contraseña"
+            placeholder="••••••••"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoComplete="new-password"
+          />
 
           {/* Strength bar and requirements */}
           {password.length > 0 && strength !== "none" && (
@@ -267,28 +257,15 @@ export const RegisterScreen = () => {
             </Text>
           )}
 
-          <Text style={[TEXT_STYLES.label, { marginTop: SPACING[4] }]}>Repetir contraseña</Text>
-          <View style={styles.passwordContainer}>
-            <TextInput
-              placeholder="••••••••"
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              secureTextEntry={!showConfirmPassword}
-              autoComplete="new-password"
-              style={{ flex: 1 }}
-              error={errors.confirmPassword}
-            />
-            <TouchableOpacity
-              style={styles.eyeButton}
-              onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-            >
-              <Ionicons
-                name={showConfirmPassword ? "eye-outline" : "eye-off-outline"}
-                size={20}
-                color={COLORS.gray[500]}
-              />
-            </TouchableOpacity>
-          </View>
+          <TextInput
+            label="Repetir contraseña"
+            placeholder="••••••••"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            secureTextEntry
+            autoComplete="new-password"
+            error={errors.confirmPassword}
+          />
           {confirmPassword.length > 0 && !passwordsMatch && (
             <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.error[600], marginTop: SPACING[2] }]}>
               Las contraseñas no coinciden
@@ -349,8 +326,15 @@ const styles = StyleSheet.create({
   },
   scroll: { flex: 1 },
   scrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
     paddingBottom: SPACING[5],
     gap: SPACING[3],
+  },
+  titleContainer: {
+    paddingHorizontal: SPACING[4],
+    marginBottom: SPACING[2],
+    alignItems: "center",
   },
   card: {
     borderWidth: 1,

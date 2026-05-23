@@ -5,7 +5,7 @@ import { SPACING, ICON_SIZES } from '@/constants/spacing';
 import { TEXT_STYLES, FONT_SIZES, FONT_WEIGHTS } from '@/constants/typography';
 import { Ionicons } from '@expo/vector-icons';
 
-export type BadgeVariant = 'success' | 'error' | 'warning' | 'info' | 'default';
+export type BadgeVariant = 'success' | 'error' | 'warning' | 'info' | 'default' | 'filled';
 export type BadgeSize = 'sm' | 'md' | 'lg';
 
 interface BadgeProps {
@@ -20,6 +20,12 @@ interface BadgeProps {
 
   /** Optional icon */
   icon?: keyof typeof Ionicons.glyphMap;
+
+  /** Custom background color override */
+  backgroundColor?: string;
+
+  /** Custom text color override */
+  textColor?: string;
 
   /** Custom container style */
   style?: ViewStyle;
@@ -37,6 +43,8 @@ const getVariantColors = (
       return { bgColor: COLORS.warningLight, textColor: COLORS.warningDark };
     case 'info':
       return { bgColor: COLORS.infoLight, textColor: COLORS.infoDark };
+    case 'filled':
+      return { bgColor: COLORS.gray[200], textColor: COLORS.gray[700] };
     default:
       return { bgColor: COLORS.gray[200], textColor: COLORS.gray[700] };
   }
@@ -88,16 +96,20 @@ export const Badge: React.FC<BadgeProps> = ({
   variant = 'default',
   size = 'md',
   icon,
+  backgroundColor,
+  textColor,
   style,
 }) => {
   const colors = getVariantColors(variant);
+  const bgColor = backgroundColor ?? colors.bgColor;
+  const fgColor = textColor ?? colors.textColor;
   const sizes = getSizeStyles(size);
 
   const containerStyle: ViewStyle = {
     flexDirection: 'row',
     alignItems: 'center',
     gap: sizes.gap,
-    backgroundColor: colors.bgColor,
+    backgroundColor: bgColor,
     paddingHorizontal: sizes.padding * 2,
     paddingVertical: sizes.padding,
     borderRadius: BORDER_RADIUS.full,
@@ -106,7 +118,7 @@ export const Badge: React.FC<BadgeProps> = ({
   };
 
   const textStyle: TextStyle = {
-    color: colors.textColor,
+    color: fgColor,
     fontSize: sizes.fontSize,
     fontWeight: FONT_WEIGHTS.semibold,
   };
@@ -117,7 +129,7 @@ export const Badge: React.FC<BadgeProps> = ({
         <Ionicons
           name={icon}
           size={sizes.iconSize}
-          color={colors.textColor}
+          color={fgColor}
         />
       )}
       <Text style={textStyle}>{label}</Text>

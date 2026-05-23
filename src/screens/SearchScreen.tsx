@@ -3,13 +3,13 @@ import {
   View,
   Text,
   Image,
-  TextInput,
   ActivityIndicator,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
   FlatList,
   RefreshControl,
+  TextInput,
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -24,7 +24,14 @@ import {
 } from "@services/products";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import { AnimatedPressable } from "@components/AnimatedPressable";
+import { Button } from "@components/Button";
+import { Card } from "@components/Card";
+import { Badge } from "@components/Badge";
+import { EmptyState } from "@components/EmptyState";
 import Animated, { FadeInUp } from "react-native-reanimated";
+import { COLORS } from "@constants/colors";
+import { SPACING } from "@constants/spacing";
+import { TEXT_STYLES } from "@constants/typography";
 
 export const SearchScreen = () => {
   const router = useRouter();
@@ -42,7 +49,7 @@ export const SearchScreen = () => {
   const [error, setError] = useState<string | null>(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
-  const { category } = useLocalSearchParams<{ category?: string }>();
+  const { category, q } = useLocalSearchParams<{ category?: string; q?: string }>();
   const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
     typeof category === "string" ? [category] : []
   );
@@ -216,6 +223,13 @@ export const SearchScreen = () => {
     }
   }, [category]);
 
+  useEffect(() => {
+    if (typeof q === "string") {
+      setQuery(q);
+      setLastSubmittedQuery(q);
+    }
+  }, [q]);
+
   useFocusEffect(
     useCallback(() => {
       void loadCategories();
@@ -303,7 +317,7 @@ export const SearchScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header con search */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
@@ -328,11 +342,11 @@ export const SearchScreen = () => {
               </TouchableOpacity>
             ) : null}
             <View style={styles.searchBar}>
-              <Ionicons name="search-outline" size={16} color="#78716c" />
+              <Ionicons name="search-outline" size={16} color={COLORS.gray[500]} />
               <TextInput
                 style={styles.searchInput}
                 placeholder="Buscar en Bazaar"
-                placeholderTextColor="#78716c"
+                placeholderTextColor={COLORS.gray[500]}
                 value={query}
                 onChangeText={setQuery}
                 onSubmitEditing={handleSearch}
@@ -340,14 +354,14 @@ export const SearchScreen = () => {
               />
               {query.length > 0 && (
                 <TouchableOpacity onPress={() => { setQuery(""); setLastSubmittedQuery(""); setCurrentPage(0); }}>
-                  <Ionicons name="close-circle" size={16} color="#78716c" />
+                  <Ionicons name="close-circle" size={16} color={COLORS.gray[500]} />
                 </TouchableOpacity>
               )}
             </View>
 
             {isAuthenticated ? (
               <TouchableOpacity onPress={() => router.push("/notifications")}>
-                <Ionicons name="notifications-outline" size={22} color="#ffffff" />
+                <Ionicons name="notifications-outline" size={22} color={COLORS.white} />
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
@@ -409,23 +423,22 @@ export const SearchScreen = () => {
 
       <View style={styles.priceFiltersContainer}>
         <View style={styles.priceFiltersRow}>
-          <View style={styles.priceMetaRow}>
+          <View style={styles.resultsCounterPill}>
             <Text style={styles.resultsCounter}>{products.length} resultados</Text>
           </View>
 
-          <View style={styles.filterActionsRow}>
-            <TouchableOpacity
-              style={[
-                styles.auxFilterButton,
-                hasAnyPriceFilter && styles.auxFilterButtonActive,
-              ]}
-              activeOpacity={0.8}
-              onPress={handlePricePanelPress}
-            >
+          <TouchableOpacity
+            style={[
+              styles.auxFilterButton,
+              hasAnyPriceFilter && styles.auxFilterButtonActive,
+            ]}
+            activeOpacity={0.8}
+            onPress={handlePricePanelPress}
+          >
               <Ionicons
                 name="funnel-outline"
                 size={14}
-                color={hasAnyPriceFilter ? "#ffffff" : "#C2410C"}
+                color={hasAnyPriceFilter ? COLORS.white : COLORS.primary}
               />
               <Text
                 style={[
@@ -444,7 +457,7 @@ export const SearchScreen = () => {
                   }}
                   style={styles.auxFilterClearButton}
                 >
-                  <Ionicons name="close" size={14} color="#ffffff" />
+                  <Ionicons name="close" size={14} color={COLORS.white} />
                 </TouchableOpacity>
               ) : null}
             </TouchableOpacity>
@@ -464,10 +477,10 @@ export const SearchScreen = () => {
                     }}
                     style={styles.sortClearButton}
                   >
-                    <Ionicons name="close-circle" size={16} color="#C2410C" />
+                    <Ionicons name="close-circle" size={16} color={COLORS.primary} />
                   </TouchableOpacity>
                 ) : (
-                  <Ionicons name="chevron-down" size={14} color="#C2410C" />
+                  <Ionicons name="chevron-down" size={14} color={COLORS.primary} />
                 )}
               </TouchableOpacity>
 
@@ -555,12 +568,12 @@ export const SearchScreen = () => {
                     <TextInput
                       style={[styles.priceInput, hasLowPrice && styles.priceInputActive]}
                       placeholder="0"
-                      placeholderTextColor="#a8a29e"
+                      placeholderTextColor={COLORS.gray[400]}
                       value={lowPrice}
                       onChangeText={(value) => setLowPrice(sanitizePriceInput(value))}
                       keyboardType="numeric"
                       returnKeyType="done"
-                      selectionColor="#C2410C"
+                      selectionColor={COLORS.primary}
                     />
                     {hasLowPrice ? (
                       <TouchableOpacity
@@ -568,7 +581,7 @@ export const SearchScreen = () => {
                         onPress={() => clearPriceFilter(setLowPrice)}
                         activeOpacity={0.8}
                       >
-                        <Ionicons name="close" size={14} color="#C2410C" />
+                        <Ionicons name="close" size={14} color={COLORS.primary} />
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -586,12 +599,12 @@ export const SearchScreen = () => {
                     <TextInput
                       style={[styles.priceInput, hasHighPrice && styles.priceInputActive]}
                       placeholder="Sin limite"
-                      placeholderTextColor="#a8a29e"
+                      placeholderTextColor={COLORS.gray[400]}
                       value={highPrice}
                       onChangeText={(value) => setHighPrice(sanitizePriceInput(value))}
                       keyboardType="numeric"
                       returnKeyType="done"
-                      selectionColor="#C2410C"
+                      selectionColor={COLORS.primary}
                     />
                     {hasHighPrice ? (
                       <TouchableOpacity
@@ -599,7 +612,7 @@ export const SearchScreen = () => {
                         onPress={() => clearPriceFilter(setHighPrice)}
                         activeOpacity={0.8}
                       >
-                        <Ionicons name="close" size={14} color="#C2410C" />
+                        <Ionicons name="close" size={14} color={COLORS.primary} />
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -608,13 +621,12 @@ export const SearchScreen = () => {
             </View>
           )}
         </View>
-      </View>
 
       {/* Results */}
       <View style={styles.resultsContainer}>
         {isLoading ? (
           <View style={styles.emptyState}>
-            <ActivityIndicator size="small" color="#c2410c" />
+            <ActivityIndicator size="small" color={COLORS.primary} />
             <Text style={styles.emptyText}>Cargando productos...</Text>
           </View>
         ) : error ? (
@@ -629,7 +641,7 @@ export const SearchScreen = () => {
           </View>
         ) : products.length === 0 ? (
           <View style={styles.emptyState}>
-            <Ionicons name="search-outline" size={48} color="#d6d3d1" />
+            <Ionicons name="search-outline" size={48} color={COLORS.gray[200]} />
             <Text style={styles.emptyText}>
               {lastSubmittedQuery
                 ? `No se encontraron productos para "${lastSubmittedQuery}"`
@@ -653,8 +665,8 @@ export const SearchScreen = () => {
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={onRefresh}
-                  colors={["#c2410c"]}
-                  tintColor="#c2410c"
+                  colors={[COLORS.primary]}
+                  tintColor={COLORS.primary}
                 />
               }
               onEndReached={handleEndReached}
@@ -662,7 +674,7 @@ export const SearchScreen = () => {
               ListFooterComponent={
                 isLoadingMore ? (
                   <View style={styles.loadingMore}>
-                    <ActivityIndicator size="small" color="#c2410c" />
+                    <ActivityIndicator size="small" color={COLORS.primary} />
                   </View>
                 ) : null
               }
@@ -676,7 +688,7 @@ export const SearchScreen = () => {
                       <Image source={{ uri: item.image }} style={styles.productImage} />
                     ) : (
                       <View style={styles.productImagePlaceholder}>
-                        <Ionicons name="image-outline" size={32} color="#d6d3d1" />
+                        <Ionicons name="image-outline" size={32} color={COLORS.gray[200]} />
                       </View>
                     )}
                     <View style={styles.productInfo}>
@@ -698,7 +710,6 @@ export const SearchScreen = () => {
         )}
       </View>
 
-      <SafeAreaView edges={["bottom"]} style={styles.bottomSafeArea} />
     </View>
   );
 };
@@ -706,13 +717,13 @@ export const SearchScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.primaryContainer,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingTop: 12,
     paddingBottom: 16,
     paddingHorizontal: 16,
@@ -724,7 +735,7 @@ const styles = StyleSheet.create({
   },
   searchBar: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.white,
     borderRadius: 8,
     flexDirection: "row",
     alignItems: "center",
@@ -736,7 +747,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     height: "100%",
   },
   avatarButton: {
@@ -753,24 +764,24 @@ const styles = StyleSheet.create({
   },
   avatarFallback: {
     flex: 1,
-    backgroundColor: "#f59e0b",
+    backgroundColor: COLORS.warning,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarInitials: {
-    color: "#7c2d12",
+    color: COLORS.primaryDark,
     fontSize: 14,
     fontWeight: "700",
   },
   loginChip: {
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: 'rgba(255,255,255,0.2)',
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 16,
     flexShrink: 0,
   },
   loginChipText: {
-    color: "#ffffff",
+    color: COLORS.white,
     fontSize: 13,
     fontWeight: "600",
   },
@@ -778,50 +789,51 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     paddingBottom: 15,
     paddingLeft: 16,
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   filtersRow: {
     gap: 8,
     paddingRight: 16,
   },
   filterChip: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
+    borderColor: 'rgba(255,255,255,0.2)',
   },
   filterChipActive: {
-    backgroundColor: "#F59E0B",
-    borderColor: "#F59E0B",
+    backgroundColor: COLORS.warning,
+    borderColor: COLORS.warning,
   },
   filterChipText: {
-    color: "#ffffff",
+    color: COLORS.white,
     fontSize: 12,
     fontWeight: "500",
   },
   filterChipTextActive: {
-    color: "#7C2D12",
+    color: COLORS.primaryDark,
   },
   priceFiltersContainer: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.primaryContainer,
     paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 10,
+    paddingTop: 8,
+    paddingBottom: 8,
   },
   priceFiltersRow: {
-    flexDirection: "column",
-    alignItems: "stretch",
-    justifyContent: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 10,
+    flexWrap: "nowrap",
   },
   pricePanel: {
     padding: 12,
-    backgroundColor: "#fff7ed",
+    backgroundColor: COLORS.gray[50],
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#fed7aa",
+    borderColor: COLORS.gray[200],
   },
   pricePanelHeader: {
     flexDirection: "row",
@@ -830,17 +842,17 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   pricePanelTitle: {
-    color: "#7c2d12",
+    color: COLORS.primaryDark,
     fontSize: 13,
     fontWeight: "700",
   },
   pricePanelClear: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 12,
     fontWeight: "700",
   },
   pricePanelClearDisabled: {
-    color: "#a8a29e",
+    color: COLORS.gray[400],
   },
   priceInputsGroup: {
     width: "100%",
@@ -854,7 +866,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   priceFieldLabel: {
-    color: "#7c2d12",
+    color: COLORS.primaryDark,
     fontSize: 12,
     fontWeight: "700",
     paddingLeft: 2,
@@ -864,8 +876,8 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
-    backgroundColor: "#ffffff",
+    borderColor: COLORS.gray[200],
+    backgroundColor: COLORS.white,
     flexDirection: "row",
     alignItems: "center",
     paddingLeft: 12,
@@ -873,17 +885,17 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   priceInputShellActive: {
-    borderColor: "#C2410C",
+    borderColor: COLORS.primary,
   },
   priceInput: {
     flex: 1,
-    color: "#78716c",
+    color: COLORS.gray[500],
     fontSize: 13,
     fontWeight: "500",
     minWidth: 0,
   },
   priceInputActive: {
-    color: "#C2410C",
+    color: COLORS.primary,
   },
   priceCurrencyPrefix: {
     fontSize: 13,
@@ -899,7 +911,7 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
   priceSeparator: {
-    color: "#7c2d12",
+    color: COLORS.primaryDark,
     fontSize: 13,
     fontWeight: "600",
     width: 10,
@@ -912,10 +924,18 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   resultsCounter: {
-    color: "#78716c",
-    fontSize: 14,
-    fontWeight: "500",
+    color: COLORS.gray[400],
+    fontSize: 13,
+    fontWeight: "600",
     flexShrink: 0,
+  },
+  resultsCounterPill: {
+    backgroundColor: COLORS.gray[100],
+    borderColor: COLORS.gray[200],
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
   filterActionsRow: {
     flexDirection: "row",
@@ -927,27 +947,27 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.white,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#fed7aa",
+    borderColor: COLORS.gray[200],
     flex: 1,
     minHeight: 38,
   },
   auxFilterButtonActive: {
-    backgroundColor: "#c2410c",
-    borderColor: "#c2410c",
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   auxFilterButtonText: {
-    color: "#C2410C",
+    color: COLORS.primary,
     fontSize: 13,
     fontWeight: "600",
     flex: 1,
   },
   auxFilterButtonTextActive: {
-    color: "#ffffff",
+    color: COLORS.white,
   },
   auxFilterClearButton: {
     paddingLeft: 2,
@@ -960,16 +980,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.white,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#fed7aa",
+    borderColor: COLORS.gray[200],
     minHeight: 38,
   },
   sortButtonText: {
-    color: "#C2410C",
+    color: COLORS.primary,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -981,12 +1001,12 @@ const styles = StyleSheet.create({
     top: "100%",
     right: 0,
     marginTop: 4,
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.white,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.gray[200],
     width: 180,
-    shadowColor: "#000",
+    shadowColor: COLORS.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -997,37 +1017,37 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#f5f5f4",
+    borderBottomColor: COLORS.gray[100],
   },
   sortMenuItemText: {
     fontSize: 13,
-    color: "#44403c",
+    color: COLORS.gray[700],
     fontWeight: "500",
   },
   resultsContainer: {
     flex: 1,
     paddingHorizontal: 16,
     paddingTop: 16,
-    paddingBottom: 10,
+    backgroundColor: COLORS.transparent,
   },
   productsFlatList: {
     flex: 1,
   },
   productsList: {
-    paddingBottom: 12,
+    paddingBottom: 120,
   },
   productsRow: {
     gap: 12,
     marginBottom: 12,
   },
   productCard: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.white,
     borderRadius: 12,
     flex: 1,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.gray[200],
     overflow: "hidden",
-    shadowColor: "#000",
+    shadowColor: COLORS.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 6,
@@ -1035,31 +1055,31 @@ const styles = StyleSheet.create({
   },
   productImagePlaceholder: {
     height: 120,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     alignItems: "center",
     justifyContent: "center",
   },
   productImage: {
     height: 120,
     width: "100%",
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
   },
   productInfo: {
     padding: 10,
     gap: 3,
   },
   productName: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "600",
   },
   productPrice: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 15,
     fontWeight: "700",
   },
   productSeller: {
-    color: "#78716c",
+    color: COLORS.gray[500],
     fontSize: 11,
     fontWeight: "400",
   },
@@ -1070,19 +1090,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emptyText: {
-    color: "#78716c",
+    color: COLORS.gray[500],
     fontSize: 14,
     textAlign: "center",
   },
   retryButton: {
     marginTop: 4,
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   retryButtonText: {
-    color: "#ffffff",
+    color: COLORS.white,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1105,16 +1125,13 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#fed7aa",
-    backgroundColor: "#ffedd5",
+    borderColor: COLORS.warningLight,
+    backgroundColor: COLORS.warningLighter,
     alignItems: "center",
     justifyContent: "center",
   },
   pageArrowDisabled: {
-    backgroundColor: "#f5f5f4",
-    borderColor: "#e7e5e4",
-  },
-  bottomSafeArea: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.gray[100],
+    borderColor: COLORS.gray[200],
   },
 });

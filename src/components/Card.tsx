@@ -2,6 +2,7 @@ import React from 'react';
 import {
   View,
   ViewStyle,
+  StyleProp,
   TouchableOpacity,
   TouchableOpacityProps,
 } from 'react-native';
@@ -28,7 +29,7 @@ interface CardProps {
   onPress?: () => void;
 
   /** Custom container styles */
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 
   /** Padding inside the card */
   padding?: number;

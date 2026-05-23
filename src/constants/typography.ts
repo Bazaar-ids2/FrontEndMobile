@@ -73,26 +73,22 @@ export const TEXT_STYLES: Record<string, TextStyle> = {
   displayLarge: {
     fontSize: FONT_SIZES.display,
     fontWeight: FONT_WEIGHTS.bold,
-    lineHeight: LINE_HEIGHTS.tight,
   },
 
   displayMedium: {
     fontSize: FONT_SIZES.xxxl,
     fontWeight: FONT_WEIGHTS.bold,
-    lineHeight: LINE_HEIGHTS.tight,
   },
 
   // Headlines - Para títulos principales
   headlineXL: {
     fontSize: FONT_SIZES.xxl,
     fontWeight: FONT_WEIGHTS.bold,
-    lineHeight: LINE_HEIGHTS.snug,
   },
 
   headlineLarge: {
     fontSize: FONT_SIZES.xl,
     fontWeight: FONT_WEIGHTS.semibold,
-    lineHeight: LINE_HEIGHTS.snug,
   },
 
   headlineMedium: {

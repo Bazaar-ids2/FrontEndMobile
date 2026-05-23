@@ -1,16 +1,16 @@
+import React, { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
   Image,
+  ActivityIndicator,
   TouchableOpacity,
+  StyleSheet,
   ScrollView,
   RefreshControl,
   FlatList,
-  ActivityIndicator,
-  StyleSheet,
 } from "react-native";
-import { useCallback, useState } from "react";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,11 +19,10 @@ import { getCategories, getRecentProducts, getProductsByCategory } from "@servic
 import { getInitials, getErrorMessage } from "@utils/index";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import Animated, { FadeInRight, FadeInUp, FadeInDown } from "react-native-reanimated";
-import { Badge } from "@components/Badge";
 import { AnimatedPressable } from "@components/AnimatedPressable";
+import { SkeletonLoader } from "@components/SkeletonLoader";
 import { COLORS } from "@constants/colors";
 import { SPACING } from "@constants/spacing";
-import { TEXT_STYLES } from "@constants/typography";
 
 interface CategorySection {
   category: CategoryApi;
@@ -40,8 +39,10 @@ export const HomeScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(0);
+  const currentPageRef = useRef(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
+  const onEndReachedCalledDuringMomentum = useRef(false);
   const PRODUCTS_PAGE_SIZE = 10;
 
   const loadRecentProductsWithRetry = useCallback(async (page: number) => {
@@ -52,7 +53,27 @@ export const HomeScreen = () => {
     }
   }, []);
 
-  const loadHomeData = useCallback(async (isRefresh = false, append = false) => {
+  const isLoadingRef = useRef(false);
+  const hasLoadedOnceRef = useRef(false);
+
+  const renderCountRef = useRef(0);
+
+  renderCountRef.current += 1;
+  // lightweight render instrumentation
+  // eslint-disable-next-line no-console
+  console.debug(`[HomeScreen] render #${renderCountRef.current} isLoading=${isLoading} refreshing=${refreshing} currentPage=${currentPageRef.current}`);
+
+  const loadHomeData = useCallback(async (isRefresh = false, append = false, pageToLoad?: number, source = "unknown") => {
+    if (isLoadingRef.current) {
+      // eslint-disable-next-line no-console
+      console.debug(`[HomeScreen] loadHomeData skipped (already loading) source=${source}`);
+      return;
+    }
+    isLoadingRef.current = true;
+    const start = Date.now();
+    // eslint-disable-next-line no-console
+    console.debug(`[HomeScreen] loadHomeData start page=${pageToLoad ?? (isRefresh ? 0 : append ? currentPageRef.current + 1 : 0)} append=${append} isRefresh=${isRefresh} source=${source}`);
+
     if (isRefresh) {
       setRefreshing(true);
       setIsLoadingMore(false);
@@ -65,15 +86,14 @@ export const HomeScreen = () => {
 
     const [categoriesResult, productsResult] = await Promise.allSettled([
       getCategories(),
-      loadRecentProductsWithRetry(isRefresh ? 0 : currentPage),
+      loadRecentProductsWithRetry(pageToLoad),
     ]);
 
     if (categoriesResult.status === "fulfilled") {
       setCategories(categoriesResult.value);
       
-      // Load dynamic category sections for the first 2 categories
       if (!append) {
-        const topCategories = categoriesResult.value.slice(0, 2);
+        const topCategories = categoriesResult.value.slice(0, 4);
         try {
           const sectionsData = await Promise.all(
             topCategories.map(async (cat) => {
@@ -97,8 +117,12 @@ export const HomeScreen = () => {
 
       if (append) {
         setRecentProducts((prev) => [...prev, ...productsResult.value]);
+        setCurrentPage(pageToLoad);
+        currentPageRef.current = pageToLoad;
       } else {
         setRecentProducts(productsResult.value);
+        setCurrentPage(pageToLoad);
+        currentPageRef.current = pageToLoad;
       }
     } else {
       if (!append) {
@@ -115,29 +139,106 @@ export const HomeScreen = () => {
     setIsLoading(false);
     setRefreshing(false);
     setIsLoadingMore(false);
-  }, [loadRecentProductsWithRetry, currentPage]);
+    isLoadingRef.current = false;
+    const elapsed = Date.now() - start;
+    // eslint-disable-next-line no-console
+    console.debug(`[HomeScreen] loadHomeData end page=${pageToLoad ?? (isRefresh ? 0 : append ? currentPageRef.current + 1 : 0)} elapsed=${elapsed}ms source=${source}`);
+  }, [loadRecentProductsWithRetry]);
 
   const onRefresh = useCallback(() => {
     setCurrentPage(0);
+    currentPageRef.current = 0;
     setHasMore(true);
-    void loadHomeData(true);
+    void loadHomeData(true, false, 0, "pull-to-refresh");
   }, [loadHomeData]);
 
   const handleEndReached = useCallback(() => {
-    if (!isLoadingMore && hasMore && !isLoading && !error) {
-      const nextPage = currentPage + 1;
-      setCurrentPage(nextPage);
-      void loadHomeData(false, true);
+    if (
+      onEndReachedCalledDuringMomentum.current ||
+      isLoadingMore ||
+      !hasMore ||
+      isLoading ||
+      !!error
+    ) {
+      // eslint-disable-next-line no-console
+      console.debug("[HomeScreen] handleEndReached ignored due to guard", { onEndReachedCalledDuringMomentum: onEndReachedCalledDuringMomentum.current, isLoadingMore, hasMore, isLoading, error });
+      return;
     }
-  }, [isLoadingMore, hasMore, isLoading, error, currentPage, loadHomeData]);
+    onEndReachedCalledDuringMomentum.current = true;
+    const nextPage = currentPageRef.current + 1;
+    // eslint-disable-next-line no-console
+    console.debug(`[HomeScreen] handleEndReached calling loadHomeData nextPage=${nextPage}`);
+    void loadHomeData(false, true, nextPage, "end-reached");
+  }, [hasMore, isLoadingMore, isLoading, error, loadHomeData]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void loadHomeData();
-    }, [loadHomeData])
-  );
+  useEffect(() => {
+    if (hasLoadedOnceRef.current) {
+      return;
+    }
+    hasLoadedOnceRef.current = true;
+    void loadHomeData(false, false, undefined, "initial");
+  }, [loadHomeData]);
 
-  const renderHeader = () => (
+  const renderHeader = () => {
+    const findCategoryId = (keyword: string) => {
+      const cat = categories.find(c => c.title.toLowerCase().includes(keyword.toLowerCase()));
+      return cat ? String(cat.id) : undefined;
+    };
+
+    const deportesCatId = findCategoryId("deporte");
+    const deportesParams = deportesCatId ? { category: deportesCatId } : { q: "deporte" };
+
+    const hogarCatId = findCategoryId("hogar") || findCategoryId("electro");
+    const hogarParams = hogarCatId ? { category: hogarCatId } : { q: "electrodoméstico" };
+
+    const bebidasCatId = findCategoryId("bebida") || findCategoryId("super");
+    const bebidasParams = bebidasCatId ? { category: bebidasCatId } : { q: "bebida" };
+
+    const PROMO_BANNERS: any[] = [
+      {
+        type: "full",
+        title: "¡Beneficios exclusivos!",
+        subtitle: "Aprovechá tus cupones y conseguí envíos gratis.",
+        buttonText: "Ver cupones",
+        icon: "gift-outline",
+        bgStyle: styles.promoBgOrange,
+        buttonTextStyle: styles.promoTextOrange,
+        action: () => router.push("/vouchers"),
+      },
+      {
+        type: "full",
+        title: "Modo Fitness",
+        subtitle: "Explorá lo último en deportes y aire libre.",
+        buttonText: "Explorar deportes",
+        icon: "bicycle-outline",
+        bgStyle: styles.promoBgBlue,
+        buttonTextStyle: styles.promoTextBlue,
+        action: () => router.push({ pathname: "/(tabs)/search", params: deportesParams }),
+      },
+      {
+        type: "split",
+        items: [
+          {
+            title: "Renová\ntu casa",
+            buttonText: "Hogar",
+            icon: "home-outline",
+            bgStyle: styles.promoBgGreen,
+            buttonTextStyle: styles.promoTextGreen,
+            action: () => router.push({ pathname: "/(tabs)/search", params: hogarParams }),
+          },
+          {
+            title: "Bebidas y\nMarket",
+            buttonText: "Bebidas",
+            icon: "wine-outline",
+            bgStyle: styles.promoBgPurple,
+            buttonTextStyle: styles.promoTextPurple,
+            action: () => router.push({ pathname: "/(tabs)/search", params: bebidasParams }),
+          }
+        ]
+      },
+    ];
+
+    return (
     <>
       {/* Hero Section */}
       <Animated.View entering={FadeInDown.duration(400)} style={styles.heroContainer}>
@@ -151,114 +252,243 @@ export const HomeScreen = () => {
         </View>
       </Animated.View>
 
-      {/* Categories */}
-      {categories.length > 0 && (
-        <View style={styles.categoriesSection}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoriesRow}
-          >
-            {categories.map((cat, index) => (
-              <Animated.View
-                key={String(cat.id)}
-                entering={FadeInRight.delay(index * 50).duration(300)}
-              >
-                <TouchableOpacity
-                  style={styles.categoryChip}
-                  activeOpacity={0.8}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/(tabs)/search",
-                      params: { category: String(cat.id) },
-                    })
-                  }
-                >
-                  <Text style={styles.categoryText}>{cat.title}</Text>
-                </TouchableOpacity>
-              </Animated.View>
-            ))}
-          </ScrollView>
-        </View>
-      )}
-
-      {/* Dynamic Category Sections */}
-      {categorySections.map((section, index) => (
-        <Animated.View 
-          key={String(section.category.id)} 
-          style={styles.dynamicSection}
-          entering={FadeInUp.delay(200 + index * 100).duration(400)}
+      {/* Quick Actions */}
+      <View style={styles.quickActionsSection}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.quickActionsRow}
         >
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.dynamicSectionTitle}>Lo mejor en {section.category.title}</Text>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => router.push({ pathname: "/(tabs)/search", params: { category: String(section.category.id) } })}
-            >
-              <Text style={styles.seeMoreText}>Ver más</Text>
+          {/* Wishlist */}
+          <Animated.View entering={FadeInRight.delay(50).duration(300)}>
+            <TouchableOpacity style={styles.quickActionItem} activeOpacity={0.7} onPress={() => router.push("/wishlist")}>
+              <View style={styles.quickActionIconContainer}>
+                <Ionicons name="heart-outline" size={24} color={COLORS.primary} />
+              </View>
+              <Text style={styles.quickActionText}>Favoritos</Text>
             </TouchableOpacity>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalProductsRow}>
-            {section.products.map((item) => (
-              <AnimatedPressable
-                key={String(item.id)}
-                style={styles.horizontalProductCard}
-                onPress={() => router.push(`/product/${item.id}`)}
-              >
-                {item.image ? (
-                  <Image source={{ uri: item.image }} style={styles.horizontalProductImage} />
-                ) : (
-                  <View style={styles.horizontalProductImagePlaceholder}>
-                    <Ionicons name="image-outline" size={24} color="#d6d3d1" />
-                  </View>
-                )}
-                <View style={styles.horizontalProductInfo}>
-                  <Text style={styles.horizontalProductName} numberOfLines={2}>
-                    {item.name}
-                  </Text>
-                  <Text style={styles.horizontalProductPrice}>
-                    ${item.price.toLocaleString("es-AR")}
-                  </Text>
+          </Animated.View>
+          
+          {/* Vouchers */}
+          <Animated.View entering={FadeInRight.delay(100).duration(300)}>
+            <TouchableOpacity style={styles.quickActionItem} activeOpacity={0.7} onPress={() => router.push("/vouchers")}>
+              <View style={styles.quickActionIconContainer}>
+                <Ionicons name="ticket-outline" size={24} color={COLORS.primary} />
+              </View>
+              <Text style={styles.quickActionText}>Cupones</Text>
+            </TouchableOpacity>
+          </Animated.View>
+
+          {/* Orders */}
+          <Animated.View entering={FadeInRight.delay(150).duration(300)}>
+            <TouchableOpacity style={styles.quickActionItem} activeOpacity={0.7} onPress={() => router.push("/(tabs)/orders")}>
+              <View style={styles.quickActionIconContainer}>
+                <Ionicons name="bag-check-outline" size={24} color={COLORS.primary} />
+              </View>
+              <Text style={styles.quickActionText}>Mis Compras</Text>
+            </TouchableOpacity>
+          </Animated.View>
+
+          {/* Sell */}
+          <Animated.View entering={FadeInRight.delay(200).duration(300)}>
+            <TouchableOpacity style={styles.quickActionItem} activeOpacity={0.7} onPress={() => router.push("/new-listing")}>
+              <View style={styles.quickActionIconContainer}>
+                <Ionicons name="add-circle-outline" size={28} color={COLORS.primary} />
+              </View>
+              <Text style={styles.quickActionText}>Vender</Text>
+            </TouchableOpacity>
+          </Animated.View>
+        </ScrollView>
+      </View>
+
+      {/* Dynamic Category Sections & Banners Intertwined */}
+      {Array.from({ length: Math.max(categorySections.length, PROMO_BANNERS.length) }).map((_, index) => {
+        const section = categorySections[index];
+        const banner = PROMO_BANNERS[index];
+        
+        return (
+        <Fragment key={`block-${index}`}>
+          {section && (
+            <Animated.View 
+              style={styles.dynamicSection}
+              entering={FadeInUp.delay(200 + index * 100).duration(400)}
+            >
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.dynamicSectionTitle}>Lo mejor en {section.category.title}</Text>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => router.push({ pathname: "/(tabs)/search", params: { category: String(section.category.id) } })}
+                >
+                  <Text style={styles.seeMoreText}>Ver más</Text>
+                </TouchableOpacity>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalProductsRow}>
+                {section.products.map((item) => (
+                  <AnimatedPressable
+                    key={String(item.id)}
+                    style={styles.horizontalProductCard}
+                    onPress={() => router.push(`/product/${item.id}`)}
+                  >
+                    {item.image ? (
+                      <Image source={{ uri: item.image }} style={styles.horizontalProductImage} />
+                    ) : (
+                      <View style={styles.horizontalProductImagePlaceholder}>
+                        <Ionicons name="image-outline" size={24} color="#d6d3d1" />
+                      </View>
+                    )}
+                    <View style={styles.horizontalProductInfo}>
+                      <Text style={styles.horizontalProductName} numberOfLines={2}>
+                        {item.name}
+                      </Text>
+                      <Text style={styles.horizontalProductPrice}>
+                        ${item.price.toLocaleString("es-AR")}
+                      </Text>
+                    </View>
+                  </AnimatedPressable>
+                ))}
+              </ScrollView>
+            </Animated.View>
+          )}
+
+          {/* Dynamic Promo Banners */}
+          {banner && banner.type === "full" && (
+            <Animated.View entering={FadeInUp.delay(350).duration(400)} style={styles.promoBannerContainer}>
+              <View style={[styles.promoBanner, banner.bgStyle]}>
+                <View style={styles.promoBannerContent}>
+                  <Text style={styles.promoBannerTitle}>{banner.title}</Text>
+                  <Text style={styles.promoBannerSubtitle}>{banner.subtitle}</Text>
+                  <TouchableOpacity style={styles.promoBannerButton} onPress={banner.action}>
+                    <Text style={[styles.promoBannerButtonText, banner.buttonTextStyle]}>
+                      {banner.buttonText}
+                    </Text>
+                  </TouchableOpacity>
                 </View>
-              </AnimatedPressable>
-            ))}
-          </ScrollView>
-        </Animated.View>
-      ))}
+                <Ionicons name={banner.icon as any} size={80} color="rgba(255,255,255,0.2)" style={styles.promoBannerIcon} />
+              </View>
+            </Animated.View>
+          )}
+
+          {/* Split Square Banners */}
+          {banner && banner.type === "split" && (
+            <Animated.View entering={FadeInUp.delay(350).duration(400)} style={styles.promoBannerRow}>
+              {banner.items.map((subBanner: any, subIndex: number) => (
+                <TouchableOpacity 
+                  key={subIndex} 
+                  style={[styles.promoBannerSquare, subBanner.bgStyle]} 
+                  activeOpacity={0.85}
+                  onPress={subBanner.action}
+                >
+                  <View style={styles.promoBannerSquareContent}>
+                    <Text style={styles.promoBannerSquareTitle}>{subBanner.title}</Text>
+                    <View style={styles.promoBannerSquareButton}>
+                      <Text style={[styles.promoBannerSquareButtonText, subBanner.buttonTextStyle]}>{subBanner.buttonText}</Text>
+                    </View>
+                  </View>
+                  <Ionicons name={subBanner.icon as any} size={70} color="rgba(255,255,255,0.2)" style={styles.promoBannerSquareIcon} />
+                </TouchableOpacity>
+              ))}
+            </Animated.View>
+          )}
+        </Fragment>
+        );
+      })}
 
       {/* Recent Products Title & States */}
       <View style={styles.recentSectionHeader}>
         <Text style={styles.sectionTitle}>Recién publicados</Text>
       </View>
       
-      {isLoading && !refreshing && (
-        <View style={styles.feedbackState}>
-          <ActivityIndicator size="small" color="#c2410c" />
-          <Text style={styles.feedbackText}>Cargando productos...</Text>
+      {isLoading && !refreshing ? (
+        <View style={{ paddingHorizontal: SPACING[4], paddingTop: SPACING[1], paddingBottom: SPACING[4] }}>
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <View key={idx} style={{ marginBottom: SPACING[6] }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: SPACING[3] }}>
+                <SkeletonLoader height={24} width={150} borderRadius={4} />
+                <SkeletonLoader height={20} width={60} borderRadius={4} />
+              </View>
+              <View style={{ flexDirection: "row", gap: SPACING[3] }}>
+                <View style={{ flex: 1 }}>
+                  <SkeletonLoader height={160} borderRadius={12} />
+                  <SkeletonLoader height={20} width="80%" style={{ marginTop: 8 }} />
+                  <SkeletonLoader height={24} width="40%" style={{ marginTop: 4 }} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <SkeletonLoader height={160} borderRadius={12} />
+                  <SkeletonLoader height={20} width="80%" style={{ marginTop: 8 }} />
+                  <SkeletonLoader height={24} width="40%" style={{ marginTop: 4 }} />
+                </View>
+              </View>
+            </View>
+          ))}
         </View>
-      )}
-
-      {error && !isLoading && (
-        <View style={styles.feedbackState}>
-          <Ionicons name="alert-circle-outline" size={36} color="#c2410c" />
-          <Text style={styles.feedbackText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={() => void loadHomeData()}>
-            <Text style={styles.retryButtonText}>Reintentar</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {recentProducts.length === 0 && !isLoading && !error && (
-        <View style={styles.feedbackState}>
-          <Text style={styles.feedbackText}>Todavía no hay productos publicados</Text>
-        </View>
+      ) : (
+        <>
+          {error && (
+            <View style={styles.feedbackState}>
+              <Ionicons name="alert-circle-outline" size={36} color={COLORS.primary} />
+              <Text style={styles.feedbackText}>{error}</Text>
+              <TouchableOpacity style={styles.retryButton} onPress={() => void loadHomeData()}>
+                <Text style={styles.retryButtonText}>Reintentar</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </>
       )}
     </>
-  );
+    );
+  };
+
+  if (isLoading && !refreshing) {
+    return (
+      <View style={styles.container}>
+        <StatusBar style="light" backgroundColor={COLORS.primary} />
+        <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
+          <View style={styles.header}>
+            <View style={styles.headerTop}>
+              <View style={[styles.searchBar, { flex: 1 }]}>
+                <Ionicons name="search-outline" size={16} color="#78716c" />
+                <Text style={styles.searchPlaceholder}>Buscar en Bazaar</Text>
+              </View>
+            </View>
+          </View>
+        </SafeAreaView>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: SPACING[4] }} showsVerticalScrollIndicator={false}>
+          <SkeletonLoader height={140} borderRadius={16} style={{ marginBottom: SPACING[6] }} />
+          
+          <View style={{ flexDirection: 'row', gap: SPACING[3], marginBottom: SPACING[8] }}>
+            {Array.from({ length: 4 }).map((_, i) => (
+              <SkeletonLoader key={i} height={80} width={80} borderRadius={16} />
+            ))}
+          </View>
+
+          {Array.from({ length: 2 }).map((_, idx) => (
+            <View key={idx} style={{ marginBottom: SPACING[8] }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: SPACING[4] }}>
+                <SkeletonLoader height={24} width={140} borderRadius={6} />
+                <SkeletonLoader height={20} width={60} borderRadius={6} />
+              </View>
+              <View style={{ flexDirection: "row", gap: SPACING[3] }}>
+                <View style={{ flex: 1 }}>
+                  <SkeletonLoader height={160} borderRadius={16} />
+                  <SkeletonLoader height={16} width="90%" style={{ marginTop: SPACING[3] }} />
+                  <SkeletonLoader height={18} width="40%" style={{ marginTop: SPACING[1] }} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <SkeletonLoader height={160} borderRadius={16} />
+                  <SkeletonLoader height={16} width="90%" style={{ marginTop: SPACING[3] }} />
+                  <SkeletonLoader height={18} width="40%" style={{ marginTop: SPACING[1] }} />
+                </View>
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Top Header Fixed */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
@@ -317,19 +547,22 @@ export const HomeScreen = () => {
         showsVerticalScrollIndicator={false}
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.5}
+        onMomentumScrollBegin={() => {
+          onEndReachedCalledDuringMomentum.current = false;
+        }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={["#c2410c"]}
-            tintColor="#c2410c"
+            colors={[COLORS.primary]}
+            tintColor={COLORS.primary}
           />
         }
-        ListHeaderComponent={renderHeader}
+        ListHeaderComponent={renderHeader()}
         ListFooterComponent={
           isLoadingMore ? (
             <View style={styles.loadingMore}>
-              <ActivityIndicator size="small" color="#c2410c" />
+              <ActivityIndicator size="small" color={COLORS.primary} />
             </View>
           ) : <View style={{ height: 20 }} />
         }
@@ -371,13 +604,13 @@ export const HomeScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fafaf9", // Slightly lighter background for the whole page
+    backgroundColor: COLORS.primaryContainer,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingTop: 8,
     paddingBottom: 16,
     paddingHorizontal: 16,
@@ -436,7 +669,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   avatarInitials: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -451,13 +684,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
     elevation: 4,
-    shadowColor: "#ea580c",
+    shadowColor: COLORS.primaryDark,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 10,
   },
   heroBackground: {
-    backgroundColor: "#ea580c",
+    backgroundColor: COLORS.primaryLight,
     paddingHorizontal: 20,
     paddingVertical: 24,
   },
@@ -477,33 +710,159 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     lineHeight: 18,
   },
-  // Categories Section
-  categoriesSection: {
-    marginBottom: 24,
+  // Quick Actions
+  quickActionsSection: {
+    marginBottom: 28,
   },
-  categoriesRow: {
+  quickActionsRow: {
     paddingHorizontal: 16,
-    gap: 10,
+    gap: 16,
   },
-  categoryChip: {
-    backgroundColor: "#ffffff",
-    borderRadius: 20,
-    flexDirection: "row",
+  quickActionItem: {
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
+    gap: 8,
+    width: 76,
+  },
+  quickActionIconContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: "#ffffff",
+    alignItems: "center",
+    justifyContent: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
-    shadowRadius: 3,
+    shadowRadius: 5,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: "#f5f5f4",
+  },
+  quickActionText: {
+    color: "#44403c",
+    fontSize: 12,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  // Promo Banner
+  promoBannerContainer: {
+    marginHorizontal: 16,
+    marginBottom: 24,
+    borderRadius: 16,
+    overflow: "hidden",
+    shadowColor: COLORS.primaryDark,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  promoBanner: {
+    padding: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    position: "relative",
+  },
+  promoBgOrange: { backgroundColor: COLORS.primaryLight },
+  promoTextOrange: { color: COLORS.primaryDark },
+  promoBgBlue: { backgroundColor: COLORS.info },
+  promoTextBlue: { color: COLORS.infoDark },
+  promoBgGreen: { backgroundColor: COLORS.success },
+  promoTextGreen: { color: COLORS.successDark },
+  promoBgPurple: { backgroundColor: "#8b5cf6" },
+  promoTextPurple: { color: "#5b21b6" },
+  promoBannerRow: {
+    flexDirection: "row",
+    marginHorizontal: 16,
+    marginBottom: 24,
+    gap: 16,
+  },
+  promoBannerSquare: {
+    flex: 1,
+    aspectRatio: 1,
+    borderRadius: 16,
+    overflow: "hidden",
+    position: "relative",
+    padding: 16,
+    justifyContent: "space-between",
+    shadowColor: COLORS.primaryDark,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  promoBannerSquareContent: {
+    flex: 1,
+    zIndex: 2,
+    justifyContent: "space-between",
+  },
+  promoBannerSquareTitle: {
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: "800",
+    lineHeight: 20,
+  },
+  promoBannerSquareButton: {
+    backgroundColor: "#ffffff",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    alignSelf: "flex-start",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
     elevation: 2,
   },
-  categoryText: {
-    color: "#44403c",
+  promoBannerSquareButtonText: {
+    fontSize: 11,
+    fontWeight: "800",
+  },
+  promoBannerSquareIcon: {
+    position: "absolute",
+    right: -10,
+    bottom: -15,
+    transform: [{ rotate: "-15deg" }],
+    zIndex: 1,
+  },
+  promoBannerContent: {
+    flex: 1,
+    zIndex: 2,
+  },
+  promoBannerTitle: {
+    color: "#ffffff",
+    fontSize: 18,
+    fontWeight: "800",
+    marginBottom: 4,
+  },
+  promoBannerSubtitle: {
+    color: "rgba(255,255,255,0.9)",
     fontSize: 13,
-    fontWeight: "600",
+    marginBottom: 12,
+    lineHeight: 18,
+  },
+  promoBannerButton: {
+    backgroundColor: "#ffffff",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    alignSelf: "flex-start",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  promoBannerButtonText: {
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  promoBannerIcon: {
+    position: "absolute",
+    right: 10,
+    bottom: -15,
+    transform: [{ rotate: "-15deg" }],
+    zIndex: 1,
   },
   // Dynamic Section
   dynamicSection: {
@@ -523,7 +882,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   seeMoreText: {
-    color: "#ea580c",
+    color: COLORS.primaryLight,
     fontSize: 13,
     fontWeight: "600",
   },
@@ -567,7 +926,7 @@ const styles = StyleSheet.create({
     height: 32,
   },
   horizontalProductPrice: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -629,7 +988,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   productPrice: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -651,7 +1010,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   retryButton: {
-    backgroundColor: "#ea580c",
+    backgroundColor: COLORS.primaryLight,
     borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 8,

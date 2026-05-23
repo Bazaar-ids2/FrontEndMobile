@@ -88,6 +88,7 @@ export const TextInput: React.FC<CustomTextInputProps> = ({
   secureTextEntry = false,
   containerStyle,
   placeholderTextColor,
+  style,
   ...props
 }) => {
   const [isFocused, setIsFocused] = useState(false);
@@ -216,13 +217,16 @@ export const TextInput: React.FC<CustomTextInputProps> = ({
           secureTextEntry={isPassword && !isPasswordVisible}
           editable={editable}
           placeholderTextColor={placeholderTextColor || COLOR_STATES.inputPlaceholder}
-          style={{
-            flex: 1,
-            color: COLORS.textPrimary,
-            fontSize: FONT_SIZES.base,
-            padding: 0,
-            fontWeight: FONT_WEIGHTS.normal,
-          }}
+          style={[
+            {
+              flex: 1,
+              color: COLORS.textPrimary,
+              fontSize: FONT_SIZES.base,
+              padding: 0,
+              fontWeight: FONT_WEIGHTS.normal,
+            },
+            style,
+          ]}
         />
 
         {isPassword && (
