@@ -161,7 +161,7 @@ export const SalesScreen = () => {
           <>
             {/* ── Quick actions ── */}
             <Animated.View entering={FadeInUp.delay(100).duration(350)}>
-              <Text style={styles.groupLabel}>Acciones rápidas</Text>
+              <Text style={[styles.groupLabel, styles.standaloneLabel]}>Acciones rápidas</Text>
               <View style={styles.quickRow}>
                 <TouchableOpacity style={styles.quickCard} activeOpacity={0.82} onPress={() => router.push("/new-listing")}>
                   <View style={styles.quickIcon}>
@@ -194,7 +194,7 @@ export const SalesScreen = () => {
             </Animated.View>
 
             {/* ── Recent orders ── */}
-            <Animated.View entering={FadeInUp.delay(160).duration(350)}>
+            <Animated.View entering={FadeInUp.delay(160).duration(350)} style={{ marginBottom: 16 }}>
               <View style={styles.sectionHeader}>
                 <Text style={styles.groupLabel}>Últimas ventas</Text>
                 {orders.length > 5 && (
@@ -359,8 +359,11 @@ const styles = StyleSheet.create({
   // Labels
   groupLabel: {
     color: COLORS.primaryDark, fontSize: 11, fontWeight: "700",
-    letterSpacing: 0.8, textTransform: "uppercase", marginBottom: 10,
+    letterSpacing: 0.8, textTransform: "uppercase",
     marginLeft: 2, opacity: 0.6,
+  },
+  standaloneLabel: {
+    marginBottom: 10,
   },
   sectionHeader: {
     flexDirection: "row", alignItems: "center",
