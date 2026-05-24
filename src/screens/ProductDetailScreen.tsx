@@ -342,9 +342,9 @@ export const ProductDetailScreen = () => {
             </View>
           )}
 
-          <View style={styles.imageActionsContainer}>
+          <View style={styles.imageActionsWrapper}>
             <TouchableOpacity
-              style={styles.imageActionButton}
+              style={styles.imageActionButtonCircle}
               activeOpacity={0.7}
               onPress={handleToggleFavorite}
             >
@@ -356,7 +356,7 @@ export const ProductDetailScreen = () => {
             </TouchableOpacity>
 
             <TouchableOpacity 
-              style={styles.imageActionButton} 
+              style={styles.imageActionButtonCircle} 
               onPress={handleShare}
               activeOpacity={0.7}
             >
@@ -781,10 +781,15 @@ const styles = StyleSheet.create({
     width: 16,
     backgroundColor: COLORS.primary,
   },
-  imageActionsContainer: {
+  imageActionsWrapper: {
     position: "absolute",
-    top: 14,
-    right: 14,
+    top: 20,
+    right: 16,
+    gap: 12,
+    zIndex: 10,
+    elevation: 10,
+  },
+  imageActionButtonCircle: {
     backgroundColor: "rgba(255,255,255,0.95)",
     borderRadius: 20,
     width: 40,
@@ -796,12 +801,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 6,
     elevation: 3,
-  },
-  imageActionButton: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
   },
   // ── Bottom Sheet ───────────────────────────────────────────────────────────
   sheet: {
