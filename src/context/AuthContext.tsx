@@ -62,6 +62,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           setIsAuthenticated(true);
           setUser(parsed);
+          console.log('[AuthContext] App loaded. Current User ID:', parsed.id);
+        } else {
+          console.log('[AuthContext] App loaded. No user session found.');
         }
       } catch (e) {
         if (__DEV__) {
