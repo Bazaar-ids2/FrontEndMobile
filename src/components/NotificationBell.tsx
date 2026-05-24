@@ -19,6 +19,9 @@ export const NotificationBell = ({ color = "#ffffff", size = 22 }: NotificationB
     if (!isAuthenticated) return;
     try {
       const count = await getUnreadNotificationsCount();
+      if (__DEV__) {
+        console.log(`[NotificationBell] Unread count fetched: ${count}`);
+      }
       setUnreadCount(count);
     } catch (error) {
       console.warn("[NotificationBell] Error fetching unread count:", error);

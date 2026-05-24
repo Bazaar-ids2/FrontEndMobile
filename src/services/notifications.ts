@@ -43,6 +43,14 @@ export const updateNotificationStatus = async (id: string, status: UpdateNotific
  * Get the count of unread (sent) notifications.
  */
 export const getUnreadNotificationsCount = async (): Promise<number> => {
-  const response = await apiClient.get<{ amount: number }>(API_ENDPOINTS.notificationsUnreadCount);
-  return response.data.amount;
+  try {
+    const response = await apiClient.get<{ amount: number }>(API_ENDPOINTS.notificationsUnreadCount);
+    if (__DEV__) {
+      console.log("[NotificationsService] Raw unread count response:", response.data);
+    }
+    return typeof response.data.amount === 'number' ? response.data.amount : Number(response.data.amount) || 0;
+  } catch (error) {
+    console.error("[NotificationsService] Error fetching unread count:", error);
+    return 0;
+  }
 };
