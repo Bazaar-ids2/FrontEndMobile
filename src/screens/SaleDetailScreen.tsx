@@ -21,6 +21,7 @@ import { getOrderById, updateOrderStatus } from "@services/orders";
 import { getProductById } from "@services/products";
 import { getPublicProfile } from "@services/users";
 import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
+import { NotificationBell } from "@components/index";
 
 const SALE_STATUS_CONFIG: Record<
   OrderApiStatus,
@@ -150,13 +151,7 @@ export const SaleDetailScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Detalle de venta</Text>
-          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
-            <Ionicons
-              name="notifications-outline"
-              size={22}
-              color="#fef3c7"
-            />
-          </TouchableOpacity>
+          <NotificationBell color="#fef3c7" />
         </View>
       </SafeAreaView>
 
