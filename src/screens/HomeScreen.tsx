@@ -19,7 +19,7 @@ import { getCategories, getRecentProducts } from "@services/products";
 import { getInitials } from "@utils/index";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import Animated, { FadeInRight, FadeInUp } from "react-native-reanimated";
-import { AnimatedPressable } from "@components/AnimatedPressable";
+import { AnimatedPressable, NotificationBell } from "@components/index";
 
 export const HomeScreen = () => {
   const router = useRouter();
@@ -42,7 +42,7 @@ export const HomeScreen = () => {
     }
   }, []);
 
-  const loadHomeData = useCallback(async (isRefresh = false, append = false) => {
+  const loadHomeData = useCallback(async (isRefresh = false, append = false, pageToLoad?: number) => {
     if (isRefresh) {
       setRefreshing(true);
       setIsLoadingMore(false);
@@ -53,9 +53,11 @@ export const HomeScreen = () => {
     }
     setError(null);
 
+    const page = pageToLoad !== undefined ? pageToLoad : (isRefresh ? 0 : currentPage);
+
     const [categoriesResult, productsResult] = await Promise.allSettled([
       getCategories(),
-      loadRecentProductsWithRetry(isRefresh ? 0 : currentPage),
+      loadRecentProductsWithRetry(page),
     ]);
 
     if (categoriesResult.status === "fulfilled") {
@@ -69,7 +71,12 @@ export const HomeScreen = () => {
       setHasMore(hasMoreItems);
 
       if (append) {
-        setRecentProducts((prev) => [...prev, ...productsResult.value]);
+        setRecentProducts((prev) => {
+          const combined = [...prev, ...productsResult.value];
+          const uniqueMap = new Map();
+          combined.forEach(item => uniqueMap.set(item.id, item));
+          return Array.from(uniqueMap.values());
+        });
       } else {
         setRecentProducts(productsResult.value);
       }
@@ -99,7 +106,7 @@ export const HomeScreen = () => {
     if (!isLoadingMore && hasMore && !isLoading && !error) {
       const nextPage = currentPage + 1;
       setCurrentPage(nextPage);
-      void loadHomeData(false, true);
+      void loadHomeData(false, true, nextPage);
     }
   }, [isLoadingMore, hasMore, isLoading, error, currentPage, loadHomeData]);
 
@@ -146,9 +153,7 @@ export const HomeScreen = () => {
           </TouchableOpacity>
           
           {isAuthenticated ? (
-            <TouchableOpacity onPress={() => router.push("/notifications")}>
-              <Ionicons name="notifications-outline" size={22} color="#ffffff" />
-            </TouchableOpacity>
+            <NotificationBell />
           ) : (
             <TouchableOpacity
               style={styles.loginChip}
