@@ -51,18 +51,19 @@ export const ProductDetailScreen = () => {
 
   const handleSaveStock = async () => {
     if (!product) return;
-    const newStock = parseInt(editedStock, 10);
-    if (isNaN(newStock) || newStock < 0) {
-      showAlert({ type: "warning", title: "Stock inválido", message: "Por favor ingresá un número válido" });
+    const addedStock = parseInt(editedStock, 10);
+    if (isNaN(addedStock) || addedStock <= 0) {
+      showAlert({ type: "warning", title: "Cantidad inválida", message: "Por favor ingresá un número mayor a 0 para sumar" });
       return;
     }
 
     setIsSavingStock(true);
     try {
-      await changeStock(product.id, newStock);
-      setProduct({ ...product, stock: newStock });
+      await changeStock(product.id, addedStock);
+      // The backend adds to existing stock, so we update local state accordingly
+      setProduct({ ...product, stock: product.stock + addedStock });
       setIsEditingStock(false);
-      showAlert({ type: "success", title: "Stock actualizado", message: "El stock se actualizó correctamente" });
+      showAlert({ type: "success", title: "Stock actualizado", message: `Se sumaron ${addedStock} unidades al stock` });
     } catch (err) {
       showAlert({
         type: "error",
@@ -384,16 +385,19 @@ export const ProductDetailScreen = () => {
           <Text style={styles.productPrice}>$ {product.price.toLocaleString("es-AR")}</Text>
           {isOwner ? (
             <View style={styles.ownerStockRow}>
-              <Text style={styles.stockLabelLarge}>Stock disponible:</Text>
               {isEditingStock ? (
                 <View style={styles.stockEditContainer}>
-                  <TextInput
-                    style={styles.stockInputLarge}
-                    value={editedStock}
-                    onChangeText={setEditedStock}
-                    keyboardType="number-pad"
-                    autoFocus
-                  />
+                  <Text style={styles.stockLabelLarge}>Sumar al stock:</Text>
+                  <View style={styles.inputPrefixContainer}>
+                    <Text style={styles.prefixText}>+</Text>
+                    <TextInput
+                      style={styles.stockInputLarge}
+                      value={editedStock}
+                      onChangeText={setEditedStock}
+                      keyboardType="number-pad"
+                      autoFocus
+                    />
+                  </View>
                   <TouchableOpacity
                     onPress={handleSaveStock}
                     disabled={isSavingStock}
@@ -413,16 +417,19 @@ export const ProductDetailScreen = () => {
                   </TouchableOpacity>
                 </View>
               ) : (
-                <TouchableOpacity
-                  style={styles.stockValueContainer}
-                  onPress={() => {
-                    setEditedStock(String(product.stock));
-                    setIsEditingStock(true);
-                  }}
-                >
-                  <Text style={styles.stockValueLarge}>{product.stock}</Text>
-                  <Ionicons name="create-outline" size={20} color="#c2410c" style={{ marginLeft: 8 }} />
-                </TouchableOpacity>
+                <>
+                  <Text style={styles.stockLabelLarge}>Stock disponible:</Text>
+                  <TouchableOpacity
+                    style={styles.stockValueContainer}
+                    onPress={() => {
+                      setEditedStock("");
+                      setIsEditingStock(true);
+                    }}
+                  >
+                    <Text style={styles.stockValueLarge}>{product.stock}</Text>
+                    <Ionicons name="add-circle-outline" size={20} color="#c2410c" style={{ marginLeft: 8 }} />
+                  </TouchableOpacity>
+                </>
               )}
             </View>
           ) : (
@@ -854,6 +861,16 @@ const styles = StyleSheet.create({
     color: "#1c1917",
     minWidth: 60,
     textAlign: "center",
+  },
+  inputPrefixContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  prefixText: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#c2410c",
   },
   stockActionButton: {
     padding: 4,
