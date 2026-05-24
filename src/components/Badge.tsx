@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, Text, ViewStyle, TextStyle } from 'react-native';
 import { COLORS, BORDER_RADIUS } from '@/constants/colors';
-import { SPACING, ICON_SIZES } from '@/constants/spacing';
-import { TEXT_STYLES, FONT_SIZES, FONT_WEIGHTS } from '@/constants/typography';
+import { SPACING } from '@/constants/spacing';
+import { FONT_SIZES, FONT_WEIGHTS } from '@/constants/typography';
 import { Ionicons } from '@expo/vector-icons';
 
 export type BadgeVariant = 'success' | 'error' | 'warning' | 'info' | 'default' | 'filled';

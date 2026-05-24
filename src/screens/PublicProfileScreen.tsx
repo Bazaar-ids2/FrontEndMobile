@@ -6,7 +6,6 @@ import {
   ScrollView,
   Image,
   TouchableOpacity,
-  ActivityIndicator,
   useWindowDimensions,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -46,7 +45,7 @@ export const PublicProfileScreen = () => {
       ]);
       setProfile(profileData);
       setProducts(productsData);
-    } catch (error: unknown) {
+    } catch (error) {
       showAlert({
         type: "error",
         title: "No se pudo cargar",

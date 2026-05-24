@@ -17,13 +17,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { getCategories, getProductById, updateProduct, addProductImage, deleteProductImage } from "@services/products";
-import type { CategoryApi } from "@/types";
+import type { CategoryApi, ProductUpdateDTO } from "@/types";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getErrorMessage } from "@utils/index";
-import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import Animated, { FadeInUp } from "react-native-reanimated";
 import { COLORS, BORDER_RADIUS, SHADOWS } from "@constants/colors";
 import { SPACING } from "@constants/spacing";
 import { ScreenLoader } from "@components/ScreenLoader";
+import { ProductDetailItem } from "@/types";
 
 const MAX_DESCRIPTION = 500;
 const MAX_IMAGES = 6;
@@ -63,7 +64,7 @@ export const EditListingScreen = () => {
   });
   const [showCategories, setShowCategories] = useState(false);
 
-  const [productData, setProductData] = useState<any>(null);
+  const [productData, setProductData] = useState<ProductDetailItem | null>(null);
 
   const loadData = useCallback(async () => {
     if (!id) return;
@@ -124,7 +125,7 @@ export const EditListingScreen = () => {
         stock: productData.stock, // Use original stock
         categoryId: parseInt(form.categoryId, 10),
         sellerId: productData.sellerId,
-        state: productData.rawState, // Keep the same state as requested
+        state: productData.rawState as ProductUpdateDTO['state'], // Keep the same state as requested
         pictures: pictures,
       });
       showAlert({ type: "success", title: "Cambios guardados", message: "La publicación se actualizó correctamente" });
@@ -266,7 +267,7 @@ export const EditListingScreen = () => {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.cardTitle}>Fotos del producto</Text>
-              <Text style={styles.cardSubtitle}>Tocá el "+" para agregar más</Text>
+              <Text style={styles.cardSubtitle}>Tocá el {"\"+\""} para agregar más</Text>
             </View>
             <View style={styles.imageCounter}>
               <Text style={styles.imageCounterText}>{form.images.length}/{MAX_IMAGES}</Text>

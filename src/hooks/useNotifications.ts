@@ -17,6 +17,8 @@ Notifications.setNotificationHandler({
     shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
   }),
 });
 
@@ -56,12 +58,12 @@ export const useNotifications = () => {
       switch (category) {
         case 'order_status_changed':
           if (metadata.orderId) {
-            router.push(`/order-detail/${metadata.orderId}` as any);
+            router.push(`/order-detail/${metadata.orderId}`);
           }
           break;
         case 'low_stock':
           if (metadata.productId) {
-            router.push(`/product/${metadata.productId}` as any);
+            router.push(`/product/${metadata.productId}`);
           }
           break;
         default:
@@ -149,15 +151,20 @@ export const useNotifications = () => {
         type: 'info',
         title: remoteMessage.notification?.title || 'Nueva notificación',
         message: remoteMessage.notification?.body || '',
-        onConfirm: () => {
-          const { category, metadata } = remoteMessage.data || {};
-          if (category && metadata) {
-            const notificationId = remoteMessage.data?._id || remoteMessage.data?.notificationId;
-            handleNotificationNavigation(category as NotificationCategory, metadata as string, notificationId as string);
-          } else {
-            router.push('/notifications');
+        buttons: [
+          {
+            text: 'Ver',
+            onPress: () => {
+              const { category, metadata } = remoteMessage.data || {};
+              if (category && metadata) {
+                const notificationId = remoteMessage.data?._id || remoteMessage.data?.notificationId;
+                handleNotificationNavigation(category as NotificationCategory, metadata as string, notificationId as string);
+              } else {
+                router.push('/notifications');
+              }
+            }
           }
-        }
+        ]
       });
     });
 

@@ -7,7 +7,6 @@ import {
   ScrollView,
   TextInput,
   Modal,
-  ActivityIndicator,
 } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -23,8 +22,6 @@ import { Badge } from "@components/Badge";
 import { EmptyState } from "@components/EmptyState";
 import { ScreenLoader } from "@components/ScreenLoader";
 import { COLORS } from "@constants/colors";
-import { SPACING } from "@constants/spacing";
-import { TEXT_STYLES } from "@constants/typography";
 
 interface CreateVoucherForm {
   code: string;

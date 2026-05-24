@@ -7,6 +7,8 @@ import {
   ViewStyle,
   TextStyle,
   TouchableOpacity,
+  NativeSyntheticEvent,
+  TargetedEvent,
 } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -26,7 +28,6 @@ import {
   ICON_SIZES,
 } from '@/constants/spacing';
 import {
-  TEXT_STYLES,
   FONT_SIZES,
   FONT_WEIGHTS,
 } from '@/constants/typography';
@@ -100,26 +101,28 @@ export const TextInput: React.FC<CustomTextInputProps> = ({
   const errorShake = useSharedValue(0);
 
   const handleFocus = useCallback(
-    (e: any) => {
+    (e: NativeSyntheticEvent<TargetedEvent>) => {
       setIsFocused(true);
       borderColor.value = withTiming(1, {
         duration: 200,
         easing: ReanimatedEasing.ease,
       });
       labelScale.value = withTiming(1, { duration: 200 });
-      onFocus?.(e);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      onFocus?.(e as any);
     },
     [borderColor, labelScale, onFocus]
   );
 
   const handleBlur = useCallback(
-    (e: any) => {
+    (e: NativeSyntheticEvent<TargetedEvent>) => {
       if (!value) {
         setIsFocused(false);
         borderColor.value = withTiming(0, { duration: 200 });
         labelScale.value = withTiming(0, { duration: 200 });
       }
-      onBlur?.(e);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      onBlur?.(e as any);
     },
     [value, borderColor, labelScale, onBlur]
   );

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -8,7 +8,6 @@ import {
   ScrollView,
   Image,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -70,7 +69,11 @@ export const EditProfileScreen = () => {
   const handlePickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
-      Alert.alert("Permiso denegado", "Necesitamos permiso para acceder a tus fotos.");
+      showAlert({
+        type: "warning",
+        title: "Permiso denegado",
+        message: "Necesitamos permiso para acceder a tus fotos.",
+      });
       return;
     }
 
@@ -206,7 +209,7 @@ export const EditProfileScreen = () => {
             <View
               style={[
                 styles.charBar,
-                { width: `${(description.length / MAX_DESCRIPTION) * 100}%` as any },
+                { width: `${(description.length / MAX_DESCRIPTION) * 100}%` },
               ]}
             />
             <Text style={styles.charCounter}>

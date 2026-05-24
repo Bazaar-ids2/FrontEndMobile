@@ -11,7 +11,7 @@ import Animated, {
   FadeIn,
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, BORDER_RADIUS, SHADOWS } from '@constants/colors';
+import { COLORS, SHADOWS } from '@constants/colors';
 import { SPACING } from '@constants/spacing';
 
 interface ScreenLoaderProps {
@@ -95,7 +95,7 @@ export const ScreenLoader: React.FC<ScreenLoaderProps> = ({
         false
       )
     );
-  }, []);
+  }, [dot1, dot2, dot3, rotation]);
 
   const spinnerStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${rotation.value}deg` }],

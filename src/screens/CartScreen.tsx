@@ -17,7 +17,6 @@ import { useCart } from "@context/CartContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { 
-  AnimatedPressable, 
   NotificationBell,
   Button,
   Card,
@@ -136,7 +135,7 @@ export const CartScreen = () => {
                             {item.sellerName ?? `Vendedor #${item.sellerId}`}
                           </Text>
                           {isUnavailable ? (
-                            <Badge label="No disponible" variant="danger" />
+                            <Badge label="No disponible" variant="error" />
                           ) : (
                             <Text style={styles.cardPrice}>${item.price.toLocaleString("es-AR")}</Text>
                           )}
@@ -145,13 +144,13 @@ export const CartScreen = () => {
                             {!isUnavailable && (
                               <View style={styles.quantityPill}>
                                 <TouchableOpacity disabled={item.quantity <= 1 || isUpdating} onPress={() => handleUpdateQuantity(item.productId, item.quantity - 1)} accessibilityLabel="Disminuir cantidad">
-                                  <Ionicons name="remove-outline" size={18} color={item.quantity <= 1 || isUpdating ? COLORS.gray[300] : COLORS.text} />
+                                  <Ionicons name="remove-outline" size={18} color={item.quantity <= 1 || isUpdating ? COLORS.gray[300] : COLORS.textSecondary} />
                                 </TouchableOpacity>
 
                                 <View style={styles.quantityCenter}>{isUpdating ? <ActivityIndicator size="small" color={COLORS.primary} /> : <Text style={styles.quantityNumber}>{item.quantity}</Text>}</View>
 
                                 <TouchableOpacity disabled={item.quantity >= item.stock || isUpdating} onPress={() => handleUpdateQuantity(item.productId, item.quantity + 1)} accessibilityLabel="Aumentar cantidad">
-                                  <Ionicons name="add-outline" size={18} color={item.quantity >= item.stock || isUpdating ? COLORS.gray[300] : COLORS.text} />
+                                  <Ionicons name="add-outline" size={18} color={item.quantity >= item.stock || isUpdating ? COLORS.gray[300] : COLORS.textSecondary} />
                                 </TouchableOpacity>
                               </View>
                             )}
@@ -321,7 +320,7 @@ const styles = StyleSheet.create({
     gap: SPACING[2],
   },
   cardTitle: {
-    color: COLORS.text,
+    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: "700",
     flex: 1,
@@ -394,7 +393,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   quantityNumber: {
-    color: COLORS.text,
+    color: COLORS.textPrimary,
     fontWeight: "700",
     fontSize: 13,
   },
@@ -426,7 +425,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   footerAmount: {
-    color: COLORS.text,
+    color: COLORS.textPrimary,
     fontSize: 18,
     fontWeight: "800",
   },

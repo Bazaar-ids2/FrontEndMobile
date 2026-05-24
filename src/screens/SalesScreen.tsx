@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  ActivityIndicator,
   Image,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -17,7 +16,7 @@ import { useAuth } from "@context/AuthContext";
 import { getOrdersBySeller } from "@services/orders";
 import { getProductById, getSellerListings } from "@services/products";
 import { getErrorMessage } from "@utils/index";
-import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import Animated, { FadeInUp } from "react-native-reanimated";
 import { COLORS } from "@constants/colors";
 import { ScreenLoader } from "@components/ScreenLoader";
 import type { OrderApi, OrderApiStatus, ProductCardItem } from "@/types";
@@ -242,7 +241,7 @@ export const SalesScreen = () => {
                               {productName}{itemCount > 1 ? ` +${itemCount - 1}` : ""}
                             </Text>
                             <View style={[styles.statusPill, { backgroundColor: cfg.bg }]}>
-                              <Ionicons name={cfg.icon as any} size={11} color={cfg.color} />
+                              <Ionicons name={cfg.icon as keyof typeof Ionicons.glyphMap} size={11} color={cfg.color} />
                               <Text style={[styles.statusPillText, { color: cfg.color }]}>{cfg.label}</Text>
                             </View>
                           </View>

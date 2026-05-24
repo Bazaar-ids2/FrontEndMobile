@@ -7,7 +7,6 @@ import Animated, {
   withTiming,
   Easing,
   interpolate,
-  Extrapolate,
 } from 'react-native-reanimated';
 import { COLORS, BORDER_RADIUS } from '@/constants/colors';
 import { SPACING } from '@/constants/spacing';
@@ -65,7 +64,7 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
       animationValue.value,
       [0, 1],
       [0.3, 0.7],
-      Extrapolate.CLAMP
+      'clamp'
     );
 
     return {
@@ -78,7 +77,7 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
   };
 
   if (width) {
-    containerStyle.width = width as any;
+    containerStyle.width = width as ViewStyle['width'];
   } else {
     containerStyle.flex = 1;
   }
@@ -92,7 +91,7 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
             borderRadius,
             backgroundColor: COLORS.gray[200],
             width: '100%',
-          } as any,
+          } as ViewStyle,
           animatedStyle,
         ]}
       />

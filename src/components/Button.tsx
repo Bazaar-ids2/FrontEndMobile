@@ -1,12 +1,10 @@
 import React, { useCallback } from 'react';
 import {
   TouchableOpacityProps,
-  StyleSheet,
   Text,
   ActivityIndicator,
   ViewStyle,
   TextStyle,
-  View,
 } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -19,10 +17,8 @@ import {
   COLORS,
   SHADOWS,
   BORDER_RADIUS,
-  COLOR_STATES,
 } from '@/constants/colors';
 import { SPACING, BUTTON_SPACING, ICON_SIZES } from '@/constants/spacing';
-import { TEXT_STYLES } from '@/constants/typography';
 
 export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'text';
 export type ButtonSize = 'sm' | 'md' | 'lg';

@@ -23,15 +23,9 @@ import { getErrorMessage } from "@utils/index";
 import type { OrderCreateDTO, VoucherNormalized } from "@/types";
 import { Button } from "@components/Button";
 import { COLORS } from "@constants/colors";
-import { SPACING } from "@constants/spacing";
-import { FONT_SIZES, FONT_WEIGHTS } from "@constants/typography";
-
-type Step = 1 | 2; // Step 2 is now the review/payment step
-type CheckoutState = "form" | "error" | "payment_rejected";
 
 const PROVINCIAS = [
   "Buenos Aires",
-  "CABA",
   "Catamarca",
   "Chaco",
   "Chubut",
@@ -57,11 +51,33 @@ const PROVINCIAS = [
 ];
 
 const LOCALIDADES: Record<string, string[]> = {
-  "Buenos Aires": ["La Plata", "Mar del Plata", "Bahía Blanca", "Quilmes", "Lanús"],
-  CABA: ["Palermo", "Belgrano", "Recoleta", "Caballito", "Flores"],
-  Córdoba: ["Córdoba Capital", "Villa Carlos Paz", "Río Cuarto"],
-  "Santa Fe": ["Rosario", "Santa Fe Capital", "Rafaela"],
+  "Buenos Aires": ["La Plata", "Mar del Plata", "Bahía Blanca", "Pilar", "Luján"],
+  "Catamarca": ["San Fernando del Valle de Catamarca", "Valle Viejo"],
+  "Chaco": ["Resistencia", "Presidencia Roque Sáenz Peña"],
+  "Chubut": ["Rawson", "Trelew", "Comodoro Rivadavia", "Puerto Madryn"],
+  "Córdoba": ["Córdoba Capital", "Villa Carlos Paz", "Río Cuarto", "Villa María"],
+  "Corrientes": ["Corrientes Capital", "Goya", "Paso de los Libres"],
+  "Entre Ríos": ["Paraná", "Concordia", "Gualeguaychú"],
+  "Formosa": ["Formosa Capital", "Clorinda"],
+  "Jujuy": ["San Salvador de Jujuy", "Palpalá", "San Pedro"],
+  "La Pampa": ["Santa Rosa", "General Pico"],
+  "La Rioja": ["La Rioja Capital", "Chilecito"],
+  "Mendoza": ["Mendoza Capital", "San Rafael", "Godoy Cruz", "Maipú"],
+  "Misiones": ["Posadas", "Eldorado", "Oberá"],
+  "Neuquén": ["Neuquén Capital", "San Martín de los Andes", "Cutral Có"],
+  "Río Negro": ["Viedma", "Bariloche", "General Roca", "Cipolletti"],
+  "Salta": ["Salta Capital", "San Ramón de la Nueva Orán", "Tartagal"],
+  "San Juan": ["San Juan Capital", "Rawson", "Rivadavia"],
+  "San Luis": ["San Luis Capital", "Villa Mercedes"],
+  "Santa Cruz": ["Río Gallegos", "Caleta Olivia"],
+  "Santa Fe": ["Santa Fe Capital", "Rosario", "Rafaela", "Venado Tuerto"],
+  "Santiago del Estero": ["Santiago del Estero Capital", "La Banda"],
+  "Tierra del Fuego": ["Ushuaia", "Río Grande"],
+  "Tucumán": ["San Miguel de Tucumán", "Yerba Buena", "Tafí Viejo"],
 };
+
+type Step = 1 | 2; // Step 2 is now the review/payment step
+type CheckoutState = "form" | "error" | "payment_rejected";
 
 interface AddressData {
   direccion: string;

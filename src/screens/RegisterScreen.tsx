@@ -15,7 +15,6 @@ import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInUp, FadeIn } from "react-native-reanimated";
 import { Button } from "@components/Button";
 import { TextInput } from "@components/TextInput";
-import { Badge } from "@components/Badge";
 import { ProgressBar } from "@components/ProgressBar";
 import { registerUser } from "@services/users";
 import { ApiRequestError } from "@services/api";
@@ -62,8 +61,6 @@ export const RegisterScreen = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
 

@@ -8,9 +8,6 @@ import {
   withSequence,
   withTiming,
   Easing,
-  useAnimatedStyle,
-  interpolate,
-  Extrapolate,
   withRepeat,
 } from 'react-native-reanimated';
 import { useEffect } from 'react';

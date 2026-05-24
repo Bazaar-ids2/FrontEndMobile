@@ -15,7 +15,7 @@ import Animated, {
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, BORDER_RADIUS } from '@/constants/colors';
 import { SPACING, ICON_SIZES } from '@/constants/spacing';
-import { TEXT_STYLES, FONT_SIZES, FONT_WEIGHTS } from '@/constants/typography';
+import { FONT_SIZES, FONT_WEIGHTS } from '@/constants/typography';
 
 interface ChipProps extends Omit<TouchableOpacityProps, 'style'> {
   /** Label text */

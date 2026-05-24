@@ -9,6 +9,8 @@ import {
   ScrollView,
   RefreshControl,
   FlatList,
+  ViewStyle,
+  TextStyle,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -37,7 +39,6 @@ export const HomeScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState(0);
   const currentPageRef = useRef(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -55,7 +56,7 @@ export const HomeScreen = () => {
     }
   }, []);
 
-  const loadHomeData = useCallback(async (isRefresh = false, append = false, pageToLoad?: number, source = "unknown") => {
+  const loadHomeData = useCallback(async (isRefresh = false, append = false, pageToLoad?: number) => {
     if (isLoadingRef.current) {
       return;
     }
@@ -110,11 +111,9 @@ export const HomeScreen = () => {
           combined.forEach(item => uniqueMap.set(item.id, item));
           return Array.from(uniqueMap.values());
         });
-        setCurrentPage(effectivePage);
         currentPageRef.current = effectivePage;
       } else {
         setRecentProducts(productsResult.value);
-        setCurrentPage(effectivePage);
         currentPageRef.current = effectivePage;
       }
     } else {
@@ -136,10 +135,9 @@ export const HomeScreen = () => {
   }, [loadRecentProductsWithRetry]);
 
   const onRefresh = useCallback(() => {
-    setCurrentPage(0);
     currentPageRef.current = 0;
     setHasMore(true);
-    void loadHomeData(true, false, 0, "pull-to-refresh");
+    void loadHomeData(true, false, 0);
   }, [loadHomeData]);
 
   const handleEndReached = useCallback(() => {
@@ -154,7 +152,7 @@ export const HomeScreen = () => {
     }
     onEndReachedCalledDuringMomentum.current = true;
     const nextPage = currentPageRef.current + 1;
-    void loadHomeData(false, true, nextPage, "end-reached");
+    void loadHomeData(false, true, nextPage);
   }, [hasMore, isLoadingMore, isLoading, error, loadHomeData]);
 
   useEffect(() => {
@@ -162,7 +160,7 @@ export const HomeScreen = () => {
       return;
     }
     hasLoadedOnceRef.current = true;
-    void loadHomeData(false, false, undefined, "initial");
+    void loadHomeData(false, false, undefined);
   }, [loadHomeData]);
 
   const renderHeader = () => {
@@ -180,7 +178,32 @@ export const HomeScreen = () => {
     const bebidasCatId = findCategoryId("bebida") || findCategoryId("super");
     const bebidasParams = bebidasCatId ? { category: bebidasCatId } : { q: "bebida" };
 
-    const PROMO_BANNERS: any[] = [
+    interface PromoBannerFull {
+      type: "full";
+      title: string;
+      subtitle: string;
+      buttonText: string;
+      icon: keyof typeof Ionicons.glyphMap;
+      bgStyle: ViewStyle;
+      buttonTextStyle: TextStyle;
+      action: () => void;
+    }
+
+    interface PromoBannerSplit {
+      type: "split";
+      items: {
+        title: string;
+        buttonText: string;
+        icon: keyof typeof Ionicons.glyphMap;
+        bgStyle: ViewStyle;
+        buttonTextStyle: TextStyle;
+        action: () => void;
+      }[];
+    }
+
+    type PromoBanner = PromoBannerFull | PromoBannerSplit;
+
+    const PROMO_BANNERS: PromoBanner[] = [
       {
         type: "full",
         title: "¡Beneficios exclusivos!",
@@ -349,7 +372,7 @@ export const HomeScreen = () => {
                     </Text>
                   </TouchableOpacity>
                 </View>
-                <Ionicons name={banner.icon as any} size={80} color="rgba(255,255,255,0.2)" style={styles.promoBannerIcon} />
+                <Ionicons name={banner.icon} size={80} color="rgba(255,255,255,0.2)" style={styles.promoBannerIcon} />
               </View>
             </Animated.View>
           )}
@@ -357,7 +380,7 @@ export const HomeScreen = () => {
           {/* Split Square Banners */}
           {banner && banner.type === "split" && (
             <Animated.View entering={FadeInUp.delay(350).duration(400)} style={styles.promoBannerRow}>
-              {banner.items.map((subBanner: any, subIndex: number) => (
+              {banner.items.map((subBanner, subIndex) => (
                 <TouchableOpacity 
                   key={subIndex} 
                   style={[styles.promoBannerSquare, subBanner.bgStyle]} 
@@ -370,7 +393,7 @@ export const HomeScreen = () => {
                       <Text style={[styles.promoBannerSquareButtonText, subBanner.buttonTextStyle]}>{subBanner.buttonText}</Text>
                     </View>
                   </View>
-                  <Ionicons name={subBanner.icon as any} size={70} color="rgba(255,255,255,0.2)" style={styles.promoBannerSquareIcon} />
+                  <Ionicons name={subBanner.icon} size={70} color="rgba(255,255,255,0.2)" style={styles.promoBannerSquareIcon} />
                 </TouchableOpacity>
               ))}
             </Animated.View>
@@ -660,7 +683,6 @@ const styles = StyleSheet.create({
   mainScrollContent: {
     paddingBottom: 20,
   },
-  // Hero Section
   heroContainer: {
     marginHorizontal: 16,
     marginTop: 16,
@@ -694,7 +716,6 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     lineHeight: 18,
   },
-  // Quick Actions
   quickActionsSection: {
     marginBottom: 28,
   },
@@ -728,7 +749,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textAlign: "center",
   },
-  // Promo Banner
   promoBannerContainer: {
     marginHorizontal: 16,
     marginBottom: 24,
@@ -848,7 +868,6 @@ const styles = StyleSheet.create({
     transform: [{ rotate: "-15deg" }],
     zIndex: 1,
   },
-  // Dynamic Section
   dynamicSection: {
     marginBottom: 24,
   },
@@ -914,7 +933,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "800",
   },
-  // Recent Section
   recentSectionHeader: {
     paddingHorizontal: 16,
     marginBottom: 12,

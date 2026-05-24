@@ -26,16 +26,10 @@ import type { CategoryApi, ProductCardItem } from "@/types";
 import { 
   AnimatedPressable, 
   NotificationBell,
-  Button,
-  Card,
-  Badge,
-  EmptyState,
   ScreenLoader
 } from "@components/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { COLORS } from "@constants/colors";
-import { SPACING } from "@constants/spacing";
-import { TEXT_STYLES } from "@constants/typography";
 
 export const SearchScreen = () => {
   const router = useRouter();
@@ -66,10 +60,9 @@ export const SearchScreen = () => {
   const [isPricePanelVisible, setIsPricePanelVisible] = useState(false);
   const filtersScrollRef = useRef<ScrollView>(null);
 
-  const hasAnyPriceFilter = lowPrice.trim() !== "" || highPrice.trim() !== "";
   const hasLowPrice = lowPrice.trim() !== "";
   const hasHighPrice = highPrice.trim() !== "";
-  const priceButtonLabel = hasAnyPriceFilter
+  const hasAnyPriceFilter = hasLowPrice || hasHighPrice;  const priceButtonLabel = hasAnyPriceFilter
     ? `$${lowPrice || "0"} - $${highPrice || "∞"}`
     : "Precio";
 

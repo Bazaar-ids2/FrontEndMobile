@@ -187,7 +187,7 @@ export interface VoucherUpdateDTO {
 }
 
 export interface AuthUser {
-	id: string | number;
+	id: number;
 	email: string;
 	name: string;
 	description?: string | null;
@@ -245,7 +245,7 @@ export type NotificationCategory = "low_stock" | "order_status_changed";
 export interface NotificationMetadata {
 	orderId?: string;
 	productId?: string;
-	[key: string]: any;
+	[key: string]: unknown;
 }
 
 export type NotificationStatus = "pending" | "sent" | "read";

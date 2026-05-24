@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  ActivityIndicator,
   Image,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -19,7 +18,6 @@ import { getWishlist, removeFromWishlist } from "@services/wishlist";
 import { getProductById } from "@services/products";
 import { getErrorMessage } from "@utils/index";
 import { WishlistItemApi } from "@/types";
-import { Button } from "@components/Button";
 import { Card } from "@components/Card";
 import { Badge } from "@components/Badge";
 import { EmptyState } from "@components/EmptyState";
@@ -27,7 +25,6 @@ import { ScreenLoader } from "@components/ScreenLoader";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { COLORS } from "@constants/colors";
 import { SPACING } from "@constants/spacing";
-import { TEXT_STYLES } from "@constants/typography";
 
 interface WishlistItem {
   id: string;

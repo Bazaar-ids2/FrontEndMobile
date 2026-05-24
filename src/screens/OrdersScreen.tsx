@@ -21,7 +21,6 @@ import { getOrdersByBuyer, updateOrderStatus } from "@services/orders";
 import { getProductById } from "@services/products";
 import { buildProductImageUrl } from "@services/products";
 import { getErrorMessage } from "@utils/index";
-import { Button } from "@components/Button";
 import { ScreenLoader } from "@components/ScreenLoader";
 import { COLORS } from "@constants/colors";
 import type { OrderApi, OrderApiStatus } from "@/types";
@@ -200,7 +199,7 @@ export const OrdersScreen = () => {
           </View>
 
           <View style={[styles.statusPill, { backgroundColor: cfg.bg }]}>
-            <Ionicons name={cfg.icon as any} size={13} color={cfg.color} />
+            <Ionicons name={cfg.icon as keyof typeof Ionicons.glyphMap} size={13} color={cfg.color} />
             <Text style={[styles.statusPillText, { color: cfg.color }]}>{cfg.label}</Text>
           </View>
         </View>

@@ -72,12 +72,12 @@ export const NotificationsScreen = () => {
     switch (category) {
       case "order_status_changed":
         if (metadata.orderId) {
-          router.push(`/order-detail/${metadata.orderId}` as any);
+          router.push(`/order-detail/${metadata.orderId}`);
         }
         break;
       case "low_stock":
         if (metadata.productId) {
-          router.push(`/product/${metadata.productId}` as any);
+          router.push(`/product/${metadata.productId}`);
         }
         break;
       default:
@@ -166,7 +166,7 @@ export const NotificationsScreen = () => {
           keyExtractor={(item) => item._id}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
-          RefreshControl={
+          refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#c2410c"]} />
           }
           ItemSeparatorComponent={() => <View style={styles.separator} />}
