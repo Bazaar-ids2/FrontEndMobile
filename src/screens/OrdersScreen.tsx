@@ -18,6 +18,7 @@ import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getOrdersByBuyer, updateOrderStatus } from "@services/orders";
 import type { OrderApi, OrderApiStatus } from "@/types";
+import { NotificationBell } from "@components/index";
 
 const STATUS_CONFIG: Record<
   OrderApiStatus,
@@ -175,12 +176,7 @@ export const OrdersScreen = () => {
 
           <Text style={styles.headerTitle}>Mis órdenes</Text>
 
-          <TouchableOpacity
-            style={styles.headerSideAction}
-            onPress={() => router.push("/notifications")}
-          >
-            <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
-          </TouchableOpacity>
+          <NotificationBell color="#fef3c7" />
         </View>
       </SafeAreaView>
 
