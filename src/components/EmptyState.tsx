@@ -3,6 +3,7 @@ import { View, Text, ViewStyle, TextStyle } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from './Button';
+import { ScreenLoader } from './ScreenLoader';
 import { COLORS, BORDER_RADIUS } from '@/constants/colors';
 import { SPACING } from '@/constants/spacing';
 import { TEXT_STYLES, FONT_SIZES, FONT_WEIGHTS } from '@/constants/typography';
@@ -194,8 +195,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
   style,
 }) => {
   return (
-    <EmptyState
-      icon="hourglass-outline"
+    <ScreenLoader
       title={message}
       style={style}
     />

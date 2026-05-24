@@ -1,5 +1,8 @@
 // Reusable components barrel export
 
+// Loading
+export { ScreenLoader } from './ScreenLoader';
+
 // Base components
 export { AnimatedPressable } from './AnimatedPressable';
 export { Button } from './Button';

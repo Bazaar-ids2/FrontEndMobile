@@ -22,6 +22,7 @@ import { useAuth } from "@context/AuthContext";
 import { getInitials, getErrorMessage } from "@utils/index";
 import { COLORS } from "@constants/colors";
 import { SPACING } from "@constants/spacing";
+import { ScreenLoader } from "@components/ScreenLoader";
 
 export const PublicProfileScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -63,10 +64,11 @@ export const PublicProfileScreen = () => {
 
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Cargando perfil...</Text>
-      </View>
+      <ScreenLoader
+        title="Cargando perfil..."
+        subtitle="Obteniendo publicaciones del vendedor"
+        icon="person-outline"
+      />
     );
   }
 

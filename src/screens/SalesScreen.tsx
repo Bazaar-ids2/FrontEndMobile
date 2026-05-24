@@ -15,10 +15,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getOrdersBySeller } from "@services/orders";
-import { getSellerListings } from "@services/products";
+import { getProductById, getSellerListings } from "@services/products";
 import { getErrorMessage } from "@utils/index";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { COLORS } from "@constants/colors";
+import { ScreenLoader } from "@components/ScreenLoader";
 import type { OrderApi, OrderApiStatus, ProductCardItem } from "@/types";
 
 // ── Status config ─────────────────────────────────────────────────────────
@@ -65,12 +66,35 @@ export const SalesScreen = () => {
         getOrdersBySeller(sellerId),
         getSellerListings(sellerId, 0, 10),
       ]);
-      const sorted = [...ordersData].sort((a, b) => {
+
+      const ordersWithImages = await Promise.all(
+        ordersData.map(async (order) => {
+          const enrichedItems = await Promise.all(
+            order.items.map(async (item) => {
+              if (item.image) {
+                return item;
+              }
+
+              try {
+                const product = await getProductById(item.productId);
+                return { ...item, image: product.images[0] ?? null };
+              } catch {
+                return item;
+              }
+            })
+          );
+
+          return { ...order, items: enrichedItems };
+        })
+      );
+
+      const sortedWithImages = [...ordersWithImages].sort((a, b) => {
         const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
         const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
         return tB - tA;
       });
-      setOrders(sorted);
+
+      setOrders(sortedWithImages);
       setListings(listingsData);
     } catch (err) {
       setError(getErrorMessage(err, "No se pudieron cargar las ventas. Intentá de nuevo."));
@@ -117,10 +141,12 @@ export const SalesScreen = () => {
         showsVerticalScrollIndicator={false}
       >
         {isLoading ? (
-          <View style={styles.feedbackCenter}>
-            <ActivityIndicator size="large" color={COLORS.primary} />
-            <Text style={styles.feedbackText}>Cargando ventas...</Text>
-          </View>
+          <ScreenLoader
+            title="Cargando ventas..."
+            subtitle="Preparando tu panel de vendedor"
+            icon="storefront-outline"
+            style={{ minHeight: 300, flex: 0 }}
+          />
         ) : error ? (
           <View style={styles.feedbackCenter}>
             <View style={styles.feedbackIconWrap}>
@@ -192,8 +218,11 @@ export const SalesScreen = () => {
                   {recentOrders.map((order, index) => {
                     const cfg = STATUS_CONFIG[order.status];
                     const total = getOrderTotal(order);
-                    const thumb = order.items[0]?.image ?? null;
-                    const productName = order.items[0]?.productName ?? "Orden";
+                    const sellerItem = order.items.find(
+                      (item) => item.sellerId != null && Number(item.sellerId) === Number(sellerId)
+                    );
+                    const thumb = sellerItem?.image ?? order.items.find((item) => item.image)?.image ?? null;
+                    const productName = sellerItem?.productName ?? order.items[0]?.productName ?? "Orden";
                     const itemCount = order.items.length;
                     return (
                       <TouchableOpacity

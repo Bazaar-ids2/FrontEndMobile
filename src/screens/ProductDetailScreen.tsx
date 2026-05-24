@@ -21,6 +21,7 @@ import { useCart } from "@context/CartContext";
 import { getProductById, deleteProduct, toggleProductState } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
 import { SkeletonLoader } from "@components/SkeletonLoader";
+import { ScreenLoader } from "@components/ScreenLoader";
 import { COLORS, SHADOWS, BORDER_RADIUS, OPACITY } from "@constants/colors";
 import { FONT_SIZES, FONT_WEIGHTS, LINE_HEIGHTS } from "@constants/typography";
 import { SPACING } from "@constants/spacing";
@@ -247,12 +248,11 @@ export const ProductDetailScreen = () => {
   const renderContent = () => {
     if (isLoading) {
       return (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: COLORS.primaryContainer }}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={{ marginTop: SPACING[4], color: COLORS.gray[500], fontSize: 16, fontWeight: "500" }}>
-            Preparando producto...
-          </Text>
-        </View>
+        <ScreenLoader
+          title="Preparando producto..."
+          subtitle="Cargando información y fotos"
+          icon="bag-outline"
+        />
       );
     }
 

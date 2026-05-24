@@ -16,6 +16,7 @@ import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getSellerListings, deleteProduct, toggleProductState } from "@services/products";
 import { getErrorMessage } from "@utils/index";
+import { ScreenLoader } from "@components/ScreenLoader";
 
 type ListingStatus = "active" | "no_stock" | "disabled";
 
@@ -167,10 +168,11 @@ export const MyListingsScreen = () => {
 
   if (isLoading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#c2410c" />
-        <Text style={styles.loadingText}>Cargando tus publicaciones...</Text>
-      </View>
+      <ScreenLoader
+        title="Cargando publicaciones..."
+        subtitle="Obteniendo tus productos activos"
+        icon="pricetag-outline"
+      />
     );
   }
 

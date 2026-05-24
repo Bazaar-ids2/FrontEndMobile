@@ -22,6 +22,7 @@ import { getProductById } from "@services/products";
 import { buildProductImageUrl } from "@services/products";
 import { getErrorMessage } from "@utils/index";
 import { Button } from "@components/Button";
+import { ScreenLoader } from "@components/ScreenLoader";
 import { COLORS } from "@constants/colors";
 import type { OrderApi, OrderApiStatus } from "@/types";
 
@@ -316,10 +317,12 @@ export const OrdersScreen = () => {
 
       {/* List */}
       {isLoading ? (
-        <View style={styles.feedbackCenter}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.feedbackText}>Cargando órdenes...</Text>
-        </View>
+        <ScreenLoader
+          title="Cargando órdenes..."
+          subtitle="Obteniendo el historial de compras"
+          icon="receipt-outline"
+          style={{ minHeight: 300, flex: 0 }}
+        />
       ) : error ? (
         <View style={styles.feedbackCenter}>
           <View style={styles.errorIconWrap}>

@@ -71,8 +71,9 @@ export const HomeScreen = () => {
     }
     isLoadingRef.current = true;
     const start = Date.now();
+    const effectivePage = pageToLoad ?? (isRefresh ? 0 : append ? currentPageRef.current + 1 : 0);
     // eslint-disable-next-line no-console
-    console.debug(`[HomeScreen] loadHomeData start page=${pageToLoad ?? (isRefresh ? 0 : append ? currentPageRef.current + 1 : 0)} append=${append} isRefresh=${isRefresh} source=${source}`);
+    console.debug(`[HomeScreen] loadHomeData start page=${effectivePage} append=${append} isRefresh=${isRefresh} source=${source}`);
 
     if (isRefresh) {
       setRefreshing(true);
@@ -86,7 +87,7 @@ export const HomeScreen = () => {
 
     const [categoriesResult, productsResult] = await Promise.allSettled([
       getCategories(),
-      loadRecentProductsWithRetry(pageToLoad),
+      loadRecentProductsWithRetry(effectivePage),
     ]);
 
     if (categoriesResult.status === "fulfilled") {
@@ -117,12 +118,12 @@ export const HomeScreen = () => {
 
       if (append) {
         setRecentProducts((prev) => [...prev, ...productsResult.value]);
-        setCurrentPage(pageToLoad);
-        currentPageRef.current = pageToLoad;
+        setCurrentPage(effectivePage);
+        currentPageRef.current = effectivePage;
       } else {
         setRecentProducts(productsResult.value);
-        setCurrentPage(pageToLoad);
-        currentPageRef.current = pageToLoad;
+        setCurrentPage(effectivePage);
+        currentPageRef.current = effectivePage;
       }
     } else {
       if (!append) {
@@ -142,7 +143,7 @@ export const HomeScreen = () => {
     isLoadingRef.current = false;
     const elapsed = Date.now() - start;
     // eslint-disable-next-line no-console
-    console.debug(`[HomeScreen] loadHomeData end page=${pageToLoad ?? (isRefresh ? 0 : append ? currentPageRef.current + 1 : 0)} elapsed=${elapsed}ms source=${source}`);
+    console.debug(`[HomeScreen] loadHomeData end page=${effectivePage} elapsed=${elapsed}ms source=${source}`);
   }, [loadRecentProductsWithRetry]);
 
   const onRefresh = useCallback(() => {

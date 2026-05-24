@@ -23,6 +23,7 @@ import { Button } from "@components/Button";
 import { Card } from "@components/Card";
 import { Badge } from "@components/Badge";
 import { EmptyState } from "@components/EmptyState";
+import { ScreenLoader } from "@components/ScreenLoader";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { COLORS } from "@constants/colors";
 import { SPACING } from "@constants/spacing";
@@ -257,9 +258,11 @@ export const WishlistScreen = () => {
 
       {/* Loading state */}
       {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-        </View>
+        <ScreenLoader
+          title="Cargando wishlist..."
+          subtitle="Preparando tus productos guardados"
+          icon="heart-outline"
+        />
       ) : (
         <>
           {/* Count */}

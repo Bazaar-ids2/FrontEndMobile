@@ -28,6 +28,7 @@ import { Button } from "@components/Button";
 import { Card } from "@components/Card";
 import { Badge } from "@components/Badge";
 import { EmptyState } from "@components/EmptyState";
+import { ScreenLoader } from "@components/ScreenLoader";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { COLORS } from "@constants/colors";
 import { SPACING } from "@constants/spacing";
@@ -625,10 +626,12 @@ export const SearchScreen = () => {
       {/* Results */}
       <View style={styles.resultsContainer}>
         {isLoading ? (
-          <View style={styles.emptyState}>
-            <ActivityIndicator size="small" color={COLORS.primary} />
-            <Text style={styles.emptyText}>Cargando productos...</Text>
-          </View>
+          <ScreenLoader
+            title="Cargando productos..."
+            subtitle="Buscando los mejores resultados"
+            icon="search-outline"
+            style={{ minHeight: 300, flex: 0 }}
+          />
         ) : error ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyText}>{error}</Text>

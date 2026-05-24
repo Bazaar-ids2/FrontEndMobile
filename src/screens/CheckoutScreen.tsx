@@ -112,6 +112,9 @@ export const CheckoutScreen = () => {
     address.provincia.length > 0 &&
     address.localidad.length > 0;
 
+  const cartSellerIds = Array.from(new Set(items.map((item) => item.sellerId)));
+  const cartSellerId = cartSellerIds.length === 1 ? cartSellerIds[0] : null;
+
   const applyVoucher = async () => {
     if (!voucherCode.trim()) {
       setVoucherError("Ingresá un código de cupón");
@@ -135,6 +138,18 @@ export const CheckoutScreen = () => {
       const expirationDate = new Date(voucher.expirationDate);
       if (expirationDate < new Date()) {
         setVoucherError("Este cupón ha expirado");
+        setIsValidatingVoucher(false);
+        return;
+      }
+
+      if (cartSellerId === null) {
+        setVoucherError("El cupón solo aplica a compras de un solo vendedor");
+        setIsValidatingVoucher(false);
+        return;
+      }
+
+      if (cartSellerId !== voucher.sellerId) {
+        setVoucherError("Este cupón solo aplica a publicaciones del mismo vendedor");
         setIsValidatingVoucher(false);
         return;
       }
@@ -168,6 +183,18 @@ export const CheckoutScreen = () => {
 
   const handleConfirm = async () => {
     if (!user || items.length === 0) return;
+
+    if (appliedVoucher) {
+      if (cartSellerId === null) {
+        setVoucherError("El cupón solo aplica a compras de un solo vendedor");
+        return;
+      }
+
+      if (cartSellerId !== appliedVoucher.sellerId) {
+        setVoucherError("El cupón aplicado no corresponde a los productos del carrito");
+        return;
+      }
+    }
 
     const fullAddress = [
       address.direccion,
