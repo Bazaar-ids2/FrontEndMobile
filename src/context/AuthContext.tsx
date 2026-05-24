@@ -54,7 +54,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // If stored user has no id, try to recover it from the JWT
           if (!parsed.id || parsed.id === '') {
             const payload = decodeJwt(token);
-            const recoveredId = payload?.sub ?? payload?.id ?? payload?.userId ?? payload?.user_id;
+            const recoveredId = payload?.sub ?? payload?.id ?? payload?.userId ?? payload?.user_id ?? payload?.uid;
             if (recoveredId) {
               parsed.id = String(recoveredId);
               await SecureStore.setItemAsync('user_data', JSON.stringify(parsed));
