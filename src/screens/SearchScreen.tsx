@@ -23,7 +23,7 @@ import {
   searchProducts,
 } from "@services/products";
 import type { CategoryApi, ProductCardItem } from "@/types";
-import { AnimatedPressable } from "@components/AnimatedPressable";
+import { AnimatedPressable, NotificationBell } from "@components/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
 
 export const SearchScreen = () => {
@@ -346,9 +346,7 @@ export const SearchScreen = () => {
             </View>
 
             {isAuthenticated ? (
-              <TouchableOpacity onPress={() => router.push("/notifications")}>
-                <Ionicons name="notifications-outline" size={22} color="#ffffff" />
-              </TouchableOpacity>
+              <NotificationBell />
             ) : (
               <TouchableOpacity
                 style={styles.loginChip}
