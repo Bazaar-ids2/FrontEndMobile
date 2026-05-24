@@ -1,4 +1,5 @@
 export const API_BASE_URL = "https://gateway-yuvr.onrender.com/api";
+export const API_ROOT_URL = "https://gateway-yuvr.onrender.com";
 
 export const API_TIMEOUT_MS = 30000;
 
@@ -40,4 +41,9 @@ export const API_ENDPOINTS = {
 	voucherById: (id: number) => `/vouchers/${id}`,
 	voucherByCode: (code: string) => `/vouchers/${code}`,
 	vouchersBySeller: (sellerId: number) => `/vouchers/seller/${sellerId}`,
+	fcmTokens: `${API_ROOT_URL}/fcm-tokens`,
+	notifications: `${API_ROOT_URL}/notifications`,
+	notificationById: (id: string) => `${API_ROOT_URL}/notifications/${id}`,
+	notificationStatus: (id: string) => `${API_ROOT_URL}/notifications/${id}/status`,
+	notificationsUnreadCount: `${API_ROOT_URL}/notifications/sent-count`,
 } as const;
