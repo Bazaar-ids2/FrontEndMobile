@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "44011216733",
+    "project_id": "bazaar-notifications",
+    "storage_bucket": "bazaar-notifications.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:44011216733:android:f5501015025cef682392b4",
+        "android_client_info": {
+          "package_name": "com.bazaar.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBlPT-xjGxdymODp4uBzeMr_0AxNapFQks"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:44011216733:android:b55f29ea7fd157882392b4",
+        "android_client_info": {
+          "package_name": "com.bazaar.mobile.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBlPT-xjGxdymODp4uBzeMr_0AxNapFQks"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:44011216733:android:f1d72214e19dbc332392b4",
+        "android_client_info": {
+          "package_name": "com.bazaar.mobile.preview"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBlPT-xjGxdymODp4uBzeMr_0AxNapFQks"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -8,6 +8,7 @@ import {
   ScrollView,
   Modal,
   ActivityIndicator,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -17,60 +18,54 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getOrdersByBuyer, updateOrderStatus } from "@services/orders";
+import { getProductById } from "@services/products";
+import { buildProductImageUrl } from "@services/products";
+import { getErrorMessage } from "@utils/index";
+import { ScreenLoader } from "@components/ScreenLoader";
+import { COLORS } from "@constants/colors";
 import type { OrderApi, OrderApiStatus } from "@/types";
+import { NotificationBell } from "@components/index";
 
+// ── Status config ────────────────────────────────────────────────────────────
 const STATUS_CONFIG: Record<
   OrderApiStatus,
-  { label: string; color: string; bg: string }
+  { label: string; color: string; bg: string; icon: string; step: number }
 > = {
-  PENDING_PAYMENT: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
-  CONFIRMED: { label: "Confirmada", color: "#2e7820", bg: "#d9f99d" },
-  IN_PREPARATION: { label: "En preparación", color: "#c2410c", bg: "#fff7ed" },
-  SHIPPED: { label: "Enviada", color: "#2563eb", bg: "#dbeafe" },
-  DELIVERED: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
-  CANCELLED: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
-  PAYMENT_REJECTED: {
-    label: "Pago rechazado",
-    color: "#b91c1c",
-    bg: "#fee2e2",
-  },
-  REFUND_IN_PROGRESS: {
-    label: "Reembolso en proceso",
-    color: "#9333ea",
-    bg: "#f3e8ff",
-  },
-  REFUND_PROCESSED: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
+  PENDING_PAYMENT:  { label: "Pendiente de pago",  color: COLORS.warningDark,  bg: "#fff7ed", icon: "card-outline",          step: 0 },
+  CONFIRMED:        { label: "Confirmada",          color: COLORS.successDark,  bg: "#f0fdf4", icon: "checkmark-circle-outline", step: 1 },
+  IN_PREPARATION:   { label: "En preparación",     color: COLORS.primaryLight,  bg: "#fff4ee", icon: "construct-outline",       step: 2 },
+  SHIPPED:          { label: "En camino",           color: COLORS.info,          bg: "#eff6ff", icon: "bicycle-outline",         step: 3 },
+  DELIVERED:        { label: "Entregada",           color: COLORS.successDark,  bg: "#f0fdf4", icon: "bag-check-outline",        step: 4 },
+  CANCELLED:        { label: "Cancelada",           color: COLORS.errorDark,    bg: "#fef2f2", icon: "close-circle-outline",    step: -1 },
+  PAYMENT_REJECTED: { label: "Pago rechazado",     color: COLORS.errorDark,    bg: "#fef2f2", icon: "card-outline",            step: -1 },
+  REFUND_IN_PROGRESS: { label: "Reembolso en curso", color: COLORS.gray[600], bg: COLORS.gray[100], icon: "refresh-outline",  step: -1 },
+  REFUND_PROCESSED: { label: "Reembolsada",        color: COLORS.gray[500],    bg: COLORS.gray[100], icon: "checkmark-done-outline", step: -1 },
 };
+
+const STATUS_STEPS = ["PENDING_PAYMENT","CONFIRMED","IN_PREPARATION","SHIPPED","DELIVERED"] as OrderApiStatus[];
 
 type StatusFilter = OrderApiStatus | null;
 
-const FILTERS: { key: StatusFilter | null; label: string }[] = [
-  { key: null, label: "Todas" },
-  { key: "PENDING_PAYMENT", label: "Pendientes" },
-  { key: "CONFIRMED", label: "Confirmadas" },
-  { key: "IN_PREPARATION", label: "En preparación" },
-  { key: "SHIPPED", label: "Enviadas" },
-  { key: "DELIVERED", label: "Entregadas" },
-  { key: "CANCELLED", label: "Canceladas" },
-  { key: "PAYMENT_REJECTED", label: "Pago rechazado" },
-  { key: "REFUND_IN_PROGRESS", label: "Reembolsando" },
-  { key: "REFUND_PROCESSED", label: "Reembolsadas" },
+const FILTERS: { key: StatusFilter; label: string }[] = [
+  { key: null,               label: "Todas" },
+  { key: "PENDING_PAYMENT",  label: "Pendientes" },
+  { key: "CONFIRMED",        label: "Confirmadas" },
+  { key: "IN_PREPARATION",   label: "En preparación" },
+  { key: "SHIPPED",          label: "En camino" },
+  { key: "DELIVERED",        label: "Entregadas" },
+  { key: "CANCELLED",        label: "Canceladas" },
 ];
 
 const formatDate = (dateStr?: string) => {
   if (!dateStr) return "";
   try {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString("es-AR", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
+    return new Date(dateStr).toLocaleDateString("es-AR", {
+      day: "2-digit", month: "short", year: "numeric",
     });
-  } catch {
-    return dateStr;
-  }
+  } catch { return dateStr; }
 };
 
+// ── Component ────────────────────────────────────────────────────────────────
 export const OrdersScreen = () => {
   const router = useRouter();
   const { user } = useAuth();
@@ -91,31 +86,50 @@ export const OrdersScreen = () => {
     setError(null);
     try {
       const data = await getOrdersByBuyer(userId);
-      // CA 1: ordenar por fecha descendente (más reciente primero)
-      const sorted = [...data].sort((a, b) => {
-        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return dateB - dateA;
+      // Ensure at least first-item thumbnail is available for list cards.
+      const enriched = await Promise.all(
+        data.map(async (order) => {
+          const items = Array.isArray(order.items) ? [...order.items] : [];
+          if (items.length === 0) {
+            return order;
+          }
+
+          const first = items[0];
+          if (first.image && typeof first.image === "string" && first.image.trim().length > 0) {
+            return order;
+          }
+
+          try {
+            const product = await getProductById(first.productId);
+            items[0] = {
+              ...first,
+              image: product.images[0] ?? null,
+            };
+            return {
+              ...order,
+              items,
+            };
+          } catch {
+            return order;
+          }
+        })
+      );
+
+      const sorted = [...enriched].sort((a, b) => {
+        const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return tB - tA;
       });
       setOrders(sorted);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No se pudieron cargar las órdenes",
-      );
+      setError(getErrorMessage(err, "No se pudieron cargar las órdenes. Intentá de nuevo."));
     } finally {
       setIsLoading(false);
     }
   }, [userId]);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadOrders();
-    }, [loadOrders]),
-  );
+  useFocusEffect(useCallback(() => { loadOrders(); }, [loadOrders]));
 
-  // CA 3: filtrado local por estado (todos los datos ya cargados)
   const filteredOrders = orders.filter((o) =>
     selectedFilter ? o.status === selectedFilter : true,
   );
@@ -124,21 +138,15 @@ export const OrdersScreen = () => {
     if (!selectedOrderId || !userId) return;
     setIsUpdating(true);
     try {
-      await updateOrderStatus(selectedOrderId, {
-        status: "DELIVERED",
-        userId,
-      });
+      await updateOrderStatus(selectedOrderId, { status: "DELIVERED", userId });
       setShowReceivedModal(false);
       setSelectedOrderId(null);
       await loadOrders();
     } catch (err) {
       showAlert({
         type: "error",
-        title: "Error",
-        message:
-          err instanceof Error
-            ? err.message
-            : "No se pudo confirmar la entrega",
+        title: "No se pudo confirmar",
+        message: getErrorMessage(err, "No se pudo confirmar la entrega. Intentá de nuevo."),
       });
     } finally {
       setIsUpdating(false);
@@ -146,45 +154,147 @@ export const OrdersScreen = () => {
   };
 
   const getOrderTotal = (order: OrderApi) => {
-    const subtotal = order.items.reduce(
-      (sum, item) => sum + item.unitPrice * item.quantity,
-      0,
-    );
-    const discount = order.discountPercentage
-      ? (subtotal * order.discountPercentage) / 100
-      : 0;
+    const items = Array.isArray(order.items) ? order.items : [];
+    const subtotal = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+    const discount = order.discountPercentage ? (subtotal * order.discountPercentage) / 100 : 0;
     return subtotal - discount;
   };
 
-  const getOrderFirstProduct = (order: OrderApi) =>
-    order.items[0]?.productName ?? "Orden";
+  // ── Order Card ─────────────────────────────────────────────────────────────
+  const renderOrder = ({ item }: { item: OrderApi }) => {
+    const cfg = STATUS_CONFIG[item.status];
+    const items = Array.isArray(item.items) ? item.items : [];
+    const total = getOrderTotal(item);
+    const productName = items[0]?.productName ?? "Orden";
+    const itemCount = items.length;
+    const rawImage = items[0]?.image;
+    const thumb = buildProductImageUrl(typeof rawImage === "string" ? rawImage : null);
+    const isCancelled = cfg.step < 0;
+    const currentStep = cfg.step;
 
+    return (
+      <TouchableOpacity
+        style={styles.orderCard}
+        activeOpacity={0.82}
+        onPress={() => router.push(`/order-detail/${item.id}`)}
+      >
+        {/* Top row: image + info */}
+        <View style={styles.orderCardTop}>
+          <View style={styles.orderImageWrap}>
+            {thumb ? (
+              <Image source={{ uri: thumb }} style={styles.orderImage} />
+            ) : (
+              <Ionicons name="bag-outline" size={26} color={COLORS.gray[300]} />
+            )}
+          </View>
+
+          <View style={styles.orderInfoCol}>
+            <Text style={styles.orderName} numberOfLines={1}>
+              {productName}{itemCount > 1 ? ` + ${itemCount - 1} más` : ""}
+            </Text>
+            <Text style={styles.orderMeta}>
+              Orden #{item.id}  ·  {itemCount} {itemCount === 1 ? "ítem" : "ítems"}
+            </Text>
+            <Text style={styles.orderDate}>{formatDate(item.createdAt)}</Text>
+          </View>
+
+          <View style={[styles.statusPill, { backgroundColor: cfg.bg }]}>
+            <Ionicons name={cfg.icon as keyof typeof Ionicons.glyphMap} size={13} color={cfg.color} />
+            <Text style={[styles.statusPillText, { color: cfg.color }]}>{cfg.label}</Text>
+          </View>
+        </View>
+
+        {/* Progress bar (only for active orders) */}
+        {!isCancelled && (
+          <View style={styles.progressRow}>
+            {STATUS_STEPS.map((step, i) => (
+              <View key={step} style={styles.progressSegmentWrap}>
+                <View
+                  style={[
+                    styles.progressSegment,
+                    i <= currentStep && styles.progressSegmentActive,
+                  ]}
+                />
+                {i < STATUS_STEPS.length - 1 && <View style={styles.progressGap} />}
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Bottom row: price + discount + action */}
+        <View style={styles.orderCardBottom}>
+          <View>
+            {!!item.discountPercentage && item.discountPercentage > 0 && (
+              <View style={styles.discountTag}>
+                <Ionicons name="pricetag-outline" size={10} color={COLORS.successDark} />
+                <Text style={styles.discountTagText}>{item.discountPercentage}% OFF</Text>
+              </View>
+            )}
+            <Text style={styles.orderPriceLabel}>Total</Text>
+            <Text style={styles.orderPrice}>${total.toLocaleString("es-AR")}</Text>
+          </View>
+
+          <View style={styles.orderActions}>
+            {item.status === "PENDING_PAYMENT" && (
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => router.push(`/order-detail/${item.id}`)}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="card-outline" size={14} color={COLORS.white} />
+                <Text style={styles.actionBtnText}>Pagar</Text>
+              </TouchableOpacity>
+            )}
+            {item.status === "SHIPPED" && (
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => { setSelectedOrderId(item.id); setShowReceivedModal(true); }}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="checkmark-done-outline" size={14} color={COLORS.white} />
+                <Text style={styles.actionBtnText}>Recibido</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              style={styles.detailBtn}
+              onPress={() => router.push(`/order-detail/${item.id}`)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.detailBtnText}>Ver detalle</Text>
+              <Ionicons name="chevron-forward" size={13} color={COLORS.primary} />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.headerSideAction}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
+          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={20} color={COLORS.white} />
           </TouchableOpacity>
+          
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerTitle}>Mis compras</Text>
+            {!isLoading && (
+              <Text style={styles.headerSubtitle}>
+                {orders.length} {orders.length === 1 ? "orden" : "órdenes"}
+              </Text>
+            )}
+          </View>
 
-          <Text style={styles.headerTitle}>Mis órdenes</Text>
-
-          <TouchableOpacity
-            style={styles.headerSideAction}
-            onPress={() => router.push("/notifications")}
-          >
-            <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
-          </TouchableOpacity>
+          <NotificationBell color="#fef3c7" />
         </View>
       </SafeAreaView>
 
-      {/* Filters */}
+      {/* Filter chips */}
       <View style={styles.filtersContainer}>
         <ScrollView
           horizontal
@@ -194,18 +304,10 @@ export const OrdersScreen = () => {
           {FILTERS.map((f) => (
             <TouchableOpacity
               key={f.key ?? "all"}
-              style={[
-                styles.filterChip,
-                selectedFilter === f.key && styles.filterChipActive,
-              ]}
+              style={[styles.filterChip, selectedFilter === f.key && styles.filterChipActive]}
               onPress={() => setSelectedFilter(f.key)}
             >
-              <Text
-                style={[
-                  styles.filterChipText,
-                  selectedFilter === f.key && styles.filterChipTextActive,
-                ]}
-              >
+              <Text style={[styles.filterChipText, selectedFilter === f.key && styles.filterChipTextActive]}>
                 {f.label}
               </Text>
             </TouchableOpacity>
@@ -213,18 +315,23 @@ export const OrdersScreen = () => {
         </ScrollView>
       </View>
 
-      {/* Orders list */}
+      {/* List */}
       {isLoading ? (
-        <View style={styles.emptyState}>
-          <ActivityIndicator size="small" color="#c2410c" />
-          <Text style={styles.emptyText}>Cargando órdenes...</Text>
-        </View>
+        <ScreenLoader
+          title="Cargando órdenes..."
+          subtitle="Obteniendo el historial de compras"
+          icon="receipt-outline"
+          style={{ minHeight: 300, flex: 0 }}
+        />
       ) : error ? (
-        <View style={styles.emptyState}>
-          <Ionicons name="alert-circle-outline" size={48} color="#d6d3d1" />
-          <Text style={styles.emptyText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={loadOrders}>
-            <Text style={styles.retryButtonText}>Reintentar</Text>
+        <View style={styles.feedbackCenter}>
+          <View style={styles.errorIconWrap}>
+            <Ionicons name="alert-circle-outline" size={36} color={COLORS.primary} />
+          </View>
+          <Text style={styles.feedbackTitle}>No pudimos cargar</Text>
+          <Text style={styles.feedbackText}>{error}</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={loadOrders}>
+            <Text style={styles.retryBtnText}>Reintentar</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -234,128 +341,49 @@ export const OrdersScreen = () => {
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Ionicons name="bag-outline" size={48} color="#d6d3d1" />
-              <Text style={styles.emptyText}>
+            <View style={styles.feedbackCenter}>
+              <View style={styles.errorIconWrap}>
+                <Ionicons name="bag-outline" size={36} color={COLORS.primary} />
+              </View>
+              <Text style={styles.feedbackTitle}>Sin órdenes</Text>
+              <Text style={styles.feedbackText}>
                 {selectedFilter
-                  ? `No tenés órdenes con el estado "${
-                      FILTERS.find((f) => f.key === selectedFilter)?.label ?? ""
-                    }"`
-                  : "Aún no has realizado ninguna compra"}
+                  ? `No tenés órdenes con ese estado`
+                  : "Aún no realizaste ninguna compra"}
               </Text>
             </View>
           }
-          renderItem={({ item }) => {
-            const statusConf = STATUS_CONFIG[item.status];
-            const total = getOrderTotal(item);
-            const productName = getOrderFirstProduct(item);
-            const itemCount = item.items.length;
-            return (
-              <TouchableOpacity
-                style={styles.orderCard}
-                activeOpacity={0.7}
-                onPress={() => router.push(`/order-detail/${item.id}`)}
-              >
-                <View style={styles.orderInfo}>
-                  <View style={styles.orderTopRow}>
-                    <Text style={styles.orderName} numberOfLines={1}>
-                      {productName}
-                      {itemCount > 1 ? ` y ${itemCount - 1} más` : ""}
-                    </Text>
-                    <View
-                      style={[
-                        styles.statusBadge,
-                        { backgroundColor: statusConf.bg },
-                      ]}
-                    >
-                      <Text
-                        style={[styles.statusText, { color: statusConf.color }]}
-                      >
-                        {statusConf.label}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text style={styles.orderDate}>
-                    {formatDate(item.createdAt)}
-                  </Text>
-
-                  <View style={styles.orderBottomRow}>
-                    <Text style={styles.orderPrice}>
-                      ${total.toLocaleString("es-AR")}
-                    </Text>
-
-                    {item.status === "PENDING_PAYMENT" && (
-                      <TouchableOpacity
-                        style={styles.actionButton}
-                        activeOpacity={0.8}
-                        onPress={() => router.push(`/order-detail/${item.id}`)}
-                      >
-                        <Text style={styles.actionButtonText}>Pagar</Text>
-                      </TouchableOpacity>
-                    )}
-                    {item.status === "SHIPPED" && (
-                      <TouchableOpacity
-                        style={styles.actionButton}
-                        activeOpacity={0.8}
-                        onPress={() => {
-                          setSelectedOrderId(item.id);
-                          setShowReceivedModal(true);
-                        }}
-                      >
-                        <Text style={styles.actionButtonText}>
-                          Ya lo recibí
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                    {item.status !== "PENDING_PAYMENT" &&
-                      item.status !== "SHIPPED" && (
-                        <View style={styles.actionButtonPlaceholder} />
-                      )}
-                  </View>
-                </View>
-              </TouchableOpacity>
-            );
-          }}
+          renderItem={renderOrder}
         />
       )}
 
-      <Modal
-        visible={showReceivedModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowReceivedModal(false)}
-      >
+      {/* Confirm delivery modal */}
+      <Modal visible={showReceivedModal} transparent animationType="slide" onRequestClose={() => setShowReceivedModal(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>¿Recibiste tu pedido?</Text>
+            <View style={styles.modalIconWrap}>
+              <Ionicons name="bag-check-outline" size={32} color={COLORS.primary} />
+            </View>
+            <Text style={styles.modalTitle}>¿Ya lo recibiste?</Text>
             <Text style={styles.modalSubtitle}>
-              Confirmá el recibo sólo si tenés el producto en tus manos
+              Confirmá sólo si tenés el producto en tus manos. El vendedor recibirá el pago.
             </Text>
-
             <View style={styles.modalActions}>
               <TouchableOpacity
-                style={styles.modalSecondaryButton}
-                activeOpacity={0.8}
+                style={styles.modalSecBtn}
                 onPress={() => setShowReceivedModal(false)}
                 disabled={isUpdating}
               >
-                <Text style={styles.modalSecondaryButtonText}>Todavía no</Text>
+                <Text style={styles.modalSecBtnText}>Todavía no</Text>
               </TouchableOpacity>
-
               <TouchableOpacity
-                style={styles.modalPrimaryButton}
-                activeOpacity={0.8}
+                style={[styles.modalPrimBtn, isUpdating && { opacity: 0.6 }]}
                 onPress={handleConfirmDelivery}
                 disabled={isUpdating}
               >
-                {isUpdating ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
-                ) : (
-                  <Text style={styles.modalPrimaryButtonText}>
-                    Sí, lo recibí
-                  </Text>
-                )}
+                {isUpdating
+                  ? <ActivityIndicator size="small" color={COLORS.white} />
+                  : <Text style={styles.modalPrimBtnText}>Sí, lo recibí</Text>}
               </TouchableOpacity>
             </View>
           </View>
@@ -365,222 +393,175 @@ export const OrdersScreen = () => {
   );
 };
 
+// ── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fef3c7",
-  },
-  topSafeArea: {
-    backgroundColor: "#c2410c",
-  },
+  container: { flex: 1, backgroundColor: COLORS.primaryContainer },
+  topSafeArea: { backgroundColor: COLORS.primary },
+
+  // Header
   header: {
-    backgroundColor: "#c2410c",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
     paddingTop: 12,
-    paddingBottom: 10,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
+    paddingBottom: 14,
+    backgroundColor: COLORS.primary,
   },
-  headerSideAction: {
-    width: 24,
-    height: 24,
-    alignItems: "center",
-    justifyContent: "center",
+  navBtn: {
+    width: 38, height: 38, borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    alignItems: "center", justifyContent: "center",
   },
+  headerCenter: { flex: 1, alignItems: "center" },
   headerTitle: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "700",
-    flex: 1,
-    textAlign: "center",
+    color: COLORS.white, fontSize: 17, fontWeight: "800", letterSpacing: -0.3,
   },
-  filtersContainer: {
-    backgroundColor: "#fef3c7",
-    paddingTop: 10,
-    paddingBottom: 8,
-    paddingLeft: 10,
+  headerSubtitle: {
+    color: "rgba(255,255,255,0.65)", fontSize: 11, fontWeight: "500", marginTop: 1,
   },
-  filtersRow: {
-    flexGrow: 1,
-    justifyContent: "center",
-    gap: 8,
-    paddingRight: 16,
-  },
+
+  // Filters
+  filtersContainer: { paddingTop: 12, paddingBottom: 8, paddingLeft: 14 },
+  filtersRow: { gap: 8, paddingRight: 14 },
   filterChip: {
-    backgroundColor: "#ffffff",
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
+    backgroundColor: COLORS.white,
+    borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7,
+    borderWidth: 1, borderColor: COLORS.gray[200],
+    shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04, shadowRadius: 4, elevation: 1,
   },
-  filterChipActive: {
-    backgroundColor: "#c2410c",
-    borderColor: "#c2410c",
-  },
-  filterChipText: {
-    color: "#868686",
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  filterChipTextActive: {
-    color: "#ffffff",
-  },
-  listContent: {
-    padding: 14,
-    paddingBottom: 20,
-    gap: 10,
-  },
+  filterChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  filterChipText: { color: COLORS.gray[600], fontSize: 12, fontWeight: "600" },
+  filterChipTextActive: { color: COLORS.white },
+
+  // List
+  listContent: { padding: 14, paddingBottom: 100, gap: 14 },
+
+  // Order Card
   orderCard: {
-    backgroundColor: "#ffffff",
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    padding: 12,
+    backgroundColor: COLORS.white,
+    borderRadius: 20,
+    padding: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.07, shadowRadius: 10,
+    elevation: 4,
+    gap: 14,
   },
-  orderInfo: {
-    flex: 1,
-    justifyContent: "flex-start",
+  orderCardTop: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
+  orderImageWrap: {
+    width: 68, height: 68, borderRadius: 14,
+    backgroundColor: COLORS.gray[50],
+    borderWidth: 1, borderColor: COLORS.gray[100],
+    alignItems: "center", justifyContent: "center", overflow: "hidden",
   },
-  orderTopRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: 8,
-  },
+  orderImage: { width: "100%", height: "100%", resizeMode: "cover" },
+  orderInfoCol: { flex: 1, gap: 3 },
   orderName: {
-    color: "#1c1917",
-    fontSize: 14,
-    fontWeight: "600",
-    flex: 1,
+    color: COLORS.gray[900], fontSize: 14, fontWeight: "700", letterSpacing: -0.2,
   },
-  statusBadge: {
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+  orderMeta: { color: COLORS.gray[500], fontSize: 11, fontWeight: "500" },
+  orderDate: { color: COLORS.gray[400], fontSize: 11 },
+  statusPill: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    borderRadius: 12, paddingHorizontal: 8, paddingVertical: 5,
+    maxWidth: 130, alignSelf: "flex-start",
   },
-  statusText: {
-    fontSize: 10,
-    fontWeight: "600",
+  statusPillText: { fontSize: 10, fontWeight: "700", flexShrink: 1 },
+
+  // Progress
+  progressRow: { flexDirection: "row", alignItems: "center", gap: 0 },
+  progressSegmentWrap: { flexDirection: "row", flex: 1, alignItems: "center" },
+  progressSegment: {
+    flex: 1, height: 4, borderRadius: 2, backgroundColor: COLORS.gray[100],
   },
-  actionButton: {
-    backgroundColor: "#c2410c",
-    borderRadius: 6,
-    height: 36,
-    width: 128,
-    paddingHorizontal: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  actionButtonPlaceholder: {
-    height: 36,
-    width: 128,
-  },
-  actionButtonText: {
-    color: "#ffffff",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  orderBottomRow: {
-    marginTop: 6,
+  progressSegmentActive: { backgroundColor: COLORS.primary },
+  progressGap: { width: 3 },
+
+  // Bottom
+  orderCardBottom: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    minHeight: 36,
-    gap: 12,
+    alignItems: "flex-end",
   },
-  orderPrice: {
-    color: "#1c1917",
-    fontSize: 15,
-    fontWeight: "700",
+  discountTag: {
+    flexDirection: "row", alignItems: "center", gap: 3,
+    alignSelf: "flex-start", marginBottom: 3,
   },
-  orderDate: {
-    color: "#78716c",
-    fontSize: 11,
-    fontWeight: "400",
-    marginTop: 2,
+  discountTagText: { color: COLORS.successDark, fontSize: 10, fontWeight: "700" },
+  orderPriceLabel: { color: COLORS.gray[400], fontSize: 10, fontWeight: "600" },
+  orderPrice: { color: COLORS.primary, fontSize: 20, fontWeight: "800", letterSpacing: -0.5 },
+  orderActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  actionBtn: {
+    flexDirection: "row", alignItems: "center", gap: 5,
+    backgroundColor: COLORS.primary, borderRadius: 10,
+    paddingHorizontal: 12, paddingVertical: 8,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.3, shadowRadius: 6, elevation: 3,
   },
-  emptyState: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: 80,
-    gap: 12,
+  actionBtnText: { color: COLORS.white, fontSize: 12, fontWeight: "700" },
+  detailBtn: {
+    flexDirection: "row", alignItems: "center", gap: 2,
+    paddingHorizontal: 8, paddingVertical: 6,
   },
-  emptyText: {
-    color: "#78716c",
-    fontSize: 14,
-    textAlign: "center",
-    paddingHorizontal: 24,
+  detailBtnText: { color: COLORS.primary, fontSize: 12, fontWeight: "600" },
+
+  // Feedback
+  feedbackCenter: {
+    flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 32,
   },
-  retryButton: {
-    backgroundColor: "#c2410c",
-    borderRadius: 6,
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-    marginTop: 4,
+  errorIconWrap: {
+    width: 72, height: 72, borderRadius: 36,
+    backgroundColor: COLORS.primaryContainer,
+    borderWidth: 1, borderColor: "rgba(194,65,12,0.15)",
+    alignItems: "center", justifyContent: "center", marginBottom: 4,
   },
-  retryButtonText: {
-    color: "#ffffff",
-    fontSize: 13,
-    fontWeight: "700",
+  feedbackTitle: { color: COLORS.gray[900], fontSize: 17, fontWeight: "700", letterSpacing: -0.3 },
+  feedbackText: { color: COLORS.gray[500], fontSize: 14, textAlign: "center", lineHeight: 20 },
+  retryBtn: {
+    marginTop: 4, backgroundColor: COLORS.primary, borderRadius: 12,
+    paddingHorizontal: 24, paddingVertical: 10,
+    shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3, shadowRadius: 8, elevation: 4,
   },
+  retryBtnText: { color: COLORS.white, fontSize: 14, fontWeight: "700" },
+
+  // Modal
   modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.35)",
-    justifyContent: "center",
-    paddingHorizontal: 16,
+    flex: 1, backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "flex-end",
   },
   modalCard: {
-    backgroundColor: "#f5ebc1",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#e6d6a8",
-    paddingHorizontal: 16,
-    paddingVertical: 18,
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 28, borderTopRightRadius: 28,
+    padding: 28, paddingBottom: 40, alignItems: "center", gap: 8,
+  },
+  modalIconWrap: {
+    width: 64, height: 64, borderRadius: 32,
+    backgroundColor: COLORS.primaryContainer,
+    borderWidth: 1, borderColor: "rgba(194,65,12,0.15)",
+    alignItems: "center", justifyContent: "center", marginBottom: 6,
   },
   modalTitle: {
-    color: "#1c1917",
-    fontSize: 20,
-    fontWeight: "700",
-    lineHeight: 28,
+    color: COLORS.gray[900], fontSize: 20, fontWeight: "800",
+    letterSpacing: -0.4, textAlign: "center",
   },
   modalSubtitle: {
-    color: "#57534e",
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 6,
+    color: COLORS.gray[500], fontSize: 13, lineHeight: 20,
+    textAlign: "center", paddingHorizontal: 8,
   },
-  modalActions: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 16,
+  modalActions: { flexDirection: "row", gap: 10, marginTop: 10, width: "100%" },
+  modalSecBtn: {
+    flex: 1, height: 50, borderRadius: 14, borderWidth: 1.5,
+    borderColor: COLORS.gray[200], alignItems: "center", justifyContent: "center",
   },
-  modalSecondaryButton: {
-    flex: 1,
-    height: 46,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#c2410c",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#f5ebc1",
+  modalSecBtnText: { color: COLORS.gray[700], fontSize: 15, fontWeight: "600" },
+  modalPrimBtn: {
+    flex: 1, height: 50, borderRadius: 14,
+    backgroundColor: COLORS.primary,
+    alignItems: "center", justifyContent: "center",
+    shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3, shadowRadius: 8, elevation: 4,
   },
-  modalSecondaryButtonText: {
-    color: "#1c1917",
-    fontSize: 14,
-    fontWeight: "500",
-  },
-  modalPrimaryButton: {
-    flex: 1,
-    height: 46,
-    borderRadius: 10,
-    backgroundColor: "#c2410c",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalPrimaryButtonText: {
-    color: "#ffffff",
-    fontSize: 14,
-    fontWeight: "700",
-  },
+  modalPrimBtnText: { color: COLORS.white, fontSize: 15, fontWeight: "700" },
 });

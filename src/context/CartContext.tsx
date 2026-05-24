@@ -41,7 +41,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 	const [error, setError] = useState<string | null>(null);
 
 	const rawUserId = user?.id;
-	const userId = rawUserId !== undefined && rawUserId !== null && rawUserId !== ''
+	const userId = rawUserId !== undefined && rawUserId !== null && !Number.isNaN(Number(rawUserId))
 		? Number(rawUserId)
 		: null;
 	const hasUserId = userId !== null && !Number.isNaN(userId) && userId > 0;

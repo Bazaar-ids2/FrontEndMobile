@@ -15,6 +15,7 @@ import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { resetPassword } from "../services/users";
+import { getErrorMessage } from "@utils/index";
 
 interface ResetPasswordScreenProps {
   token?: string;
@@ -42,8 +43,7 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
       await resetPassword(token, password);
       setSuccess(true);
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : "No se pudo restablecer la contraseña. El enlace puede haber expirado.";
-      Alert.alert("Error", errorMessage);
+      Alert.alert("No se pudo restablecer", getErrorMessage(error, "No se pudo restablecer la contraseña. El enlace puede haber expirado."));
     } finally {
       setLoading(false);
     }

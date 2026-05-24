@@ -52,16 +52,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (token && storedUser) {
           const parsed = JSON.parse(storedUser) as AuthUser;
           // If stored user has no id, try to recover it from the JWT
-          if (!parsed.id || parsed.id === '') {
+          if (!parsed.id) {
             const payload = decodeJwt(token);
-            const recoveredId = payload?.sub ?? payload?.id ?? payload?.userId ?? payload?.user_id;
+            const recoveredId = payload?.sub ?? payload?.id ?? payload?.userId ?? payload?.user_id ?? payload?.uid;
             if (recoveredId) {
-              parsed.id = String(recoveredId);
+              parsed.id = Number(recoveredId);
               await SecureStore.setItemAsync('user_data', JSON.stringify(parsed));
             }
           }
           setIsAuthenticated(true);
           setUser(parsed);
+          console.log('[AuthContext] App loaded. Current User ID:', parsed.id);
+        } else {
+          console.log('[AuthContext] App loaded. No user session found.');
         }
       } catch (e) {
         if (__DEV__) {
@@ -101,7 +104,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const decoded = decodeJwt(access_token);
       const emailFromToken = typeof decoded?.email === 'string' ? decoded.email : null;
       userData = {
-        id: decoded?.sub ? String(decoded.sub) : 'unknown',
+        id: decoded?.sub ? Number(decoded.sub) : 0,
         email: emailFromToken || emailFallback || '',
         name: emailFromToken ? emailFromToken.split('@')[0] : 'Usuario',
         profile_picture_url: null,

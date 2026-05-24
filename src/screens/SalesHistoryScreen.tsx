@@ -15,7 +15,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getOrdersBySeller } from "@services/orders";
+import { getErrorMessage } from "@utils/index";
 import type { OrderApi, OrderApiStatus } from "@/types";
+import { NotificationBell } from "@components/index";
 
 const ORDER_STATUS_CONFIG: Record<
   OrderApiStatus,
@@ -85,9 +87,7 @@ export const SalesHistoryScreen = () => {
       });
       setOrders(sorted);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "No se pudieron cargar las ventas"
-      );
+      setError(getErrorMessage(err, "No se pudieron cargar las ventas. Intentá de nuevo."));
     } finally {
       setIsLoading(false);
     }
@@ -153,13 +153,7 @@ export const SalesHistoryScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Historial de ventas</Text>
-          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
-            <Ionicons
-              name="notifications-outline"
-              size={22}
-              color="#fef3c7"
-            />
-          </TouchableOpacity>
+          <NotificationBell color="#fef3c7" />
         </View>
       </SafeAreaView>
 

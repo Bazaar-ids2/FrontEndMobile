@@ -18,11 +18,27 @@ export const buildProductImageUrl = (filename?: string | null) => {
     return null;
   }
 
-  if (filename.startsWith("http://") || filename.startsWith("https://")) {
-    return filename;
+  const raw = filename.trim();
+
+  if (raw.startsWith("http://") || raw.startsWith("https://")) {
+    return raw;
   }
 
-  const safeFilename = encodeURIComponent(filename);
+  // Backend responses may include full API paths instead of plain filenames.
+  if (raw.startsWith("/api/")) {
+    const apiRoot = API_BASE_URL.replace(/\/api\/?$/, "");
+    return `${apiRoot}${encodeURI(raw)}`;
+  }
+
+  if (raw.startsWith("/")) {
+    return `${API_BASE_URL}${encodeURI(raw)}`;
+  }
+
+  if (raw.includes("/")) {
+    return `${API_BASE_URL}/${encodeURI(raw)}`;
+  }
+
+  const safeFilename = encodeURIComponent(raw);
   return `${API_BASE_URL}${API_ENDPOINTS.productImage(safeFilename)}`;
 };
 
@@ -415,13 +431,31 @@ export const toggleProductState = async (productId: string | number) => {
   return response.data;
 };
 
+export const changeStock = async (productId: string | number, quantity: number) => {
+  const response = await apiClient.patch<ProductApi>(
+    API_ENDPOINTS.productStock(productId, quantity)
+  );
+  return response.data;
+};
+
 export const updateProduct = async (
   productId: string | number,
   input: ProductUpdateDTO
 ) => {
+  const authHeaders = await getAuthHeaders();
+  // We assume the user is not an admin for regular listing edits. 
+  // If the app supports admin edits, this should come from the auth context.
+  const isAdmin = false; 
+
   const response = await apiClient.put<ProductApi>(
     API_ENDPOINTS.productById(productId),
-    input
+    input,
+    {
+      headers: {
+        ...authHeaders,
+        "X-User-Admin": String(isAdmin),
+      },
+    }
   );
   return response.data;
 };

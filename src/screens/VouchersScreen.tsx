@@ -7,20 +7,21 @@ import {
   ScrollView,
   TextInput,
   Modal,
-  ActivityIndicator,
 } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
-import {
-  getVouchersBySeller,
-  createVoucher,
-  updateVoucher,
-  deleteVoucher,
-} from "@services/vouchers";
+import { getVouchersBySeller, createVoucher, updateVoucher, deleteVoucher } from "@services/vouchers";
+import { getErrorMessage } from "@utils/index";
 import type { VoucherNormalized } from "@/types";
+import { Button } from "@components/Button";
+import { Card } from "@components/Card";
+import { Badge } from "@components/Badge";
+import { EmptyState } from "@components/EmptyState";
+import { ScreenLoader } from "@components/ScreenLoader";
+import { COLORS } from "@constants/colors";
 
 interface CreateVoucherForm {
   code: string;
@@ -63,9 +64,7 @@ export const VouchersScreen = () => {
       const data = await getVouchersBySeller(sellerId);
       setVouchers(data);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "No se pudieron cargar los cupones"
-      );
+      setError(getErrorMessage(err, "No se pudieron cargar los cupones. Intentá de nuevo."));
     } finally {
       setIsLoading(false);
     }
@@ -82,6 +81,12 @@ export const VouchersScreen = () => {
     setFormError(null);
     setEditingVoucher(null);
   };
+
+  const isEditing = modalState === "edit";
+  const formTitle = modalState === "create" ? "Nuevo cupón" : "Editar cupón";
+  const submitLabel = isSubmitting ? "Guardando..." : modalState === "create" ? "Crear cupón" : "Guardar cambios";
+  const currentCode = form.code.trim().toUpperCase();
+  const currentDiscount = form.discountPercentage.trim() || "0";
 
   const formatExpirationDateInput = (text: string) => {
     const digits = text.replace(/\D/g, "").slice(0, 8);
@@ -161,16 +166,16 @@ export const VouchersScreen = () => {
       resetForm();
     } catch (err) {
       // CA 2: Mejorar manejo de códigos duplicados
-      let errorMsg = "Error al crear el cupón";
       if (err instanceof Error) {
         const message = err.message.toLowerCase();
         if (message.includes("duplicate") || message.includes("ya existe") || message.includes("ya está en uso")) {
-          errorMsg = "Este código de cupón ya está en uso";
+          setFormError("Este código de cupón ya está en uso");
         } else {
-          errorMsg = err.message;
+          setFormError(getErrorMessage(err, "Error al crear el cupón. Intentá de nuevo."));
         }
+      } else {
+        setFormError("Error al crear el cupón. Intentá de nuevo.");
       }
-      setFormError(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -195,16 +200,16 @@ export const VouchersScreen = () => {
       setModalState("closed");
       resetForm();
     } catch (err) {
-      let errorMsg = "Error al actualizar el cupón";
       if (err instanceof Error) {
         const message = err.message.toLowerCase();
         if (message.includes("duplicate") || message.includes("ya existe") || message.includes("ya está en uso")) {
-          errorMsg = "Este código de cupón ya está en uso";
+          setFormError("Este código de cupón ya está en uso");
         } else {
-          errorMsg = err.message;
+          setFormError(getErrorMessage(err, "Error al actualizar el cupón. Intentá de nuevo."));
         }
+      } else {
+        setFormError("Error al actualizar el cupón. Intentá de nuevo.");
       }
-      setFormError(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -221,9 +226,7 @@ export const VouchersScreen = () => {
       setModalState("closed");
       setDeleteTargetId(null);
     } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : "Error al eliminar el cupón"
-      );
+      setFormError(getErrorMessage(err, "Error al eliminar el cupón. Intentá de nuevo."));
     } finally {
       setIsSubmitting(false);
     }
@@ -280,7 +283,7 @@ export const VouchersScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
@@ -292,39 +295,32 @@ export const VouchersScreen = () => {
             <Ionicons name="chevron-back" size={20} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Mis Cupones</Text>
-          <TouchableOpacity style={styles.addButton} onPress={openCreateModal}>
-            <Ionicons name="add" size={24} color="#ffffff" />
+          <TouchableOpacity onPress={openCreateModal} style={styles.headerActionButton} activeOpacity={0.85}>
+            <Ionicons name="add" size={16} color={COLORS.white} />
+            <Text style={styles.headerActionText}>Nuevo</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
 
       {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#c2410c" />
-        </View>
+        <ScreenLoader
+          title="Cargando cupones..."
+          subtitle="Obteniendo tus descuentos activos"
+          icon="ticket-outline"
+        />
       ) : error ? (
         <View style={styles.errorContainer}>
-          <Ionicons name="alert-circle-outline" size={48} color="#b91c1c" />
+          <Ionicons name="alert-circle-outline" size={48} color={COLORS.error} />
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
-            style={styles.retryButton}
-            onPress={loadVouchers}
-          >
-            <Text style={styles.retryButtonText}>Reintentar</Text>
-          </TouchableOpacity>
+          <Button text="Reintentar" onPress={loadVouchers} color="primary" />
         </View>
       ) : vouchers.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Ionicons name="ticket-outline" size={48} color="#c2410c" />
-          <Text style={styles.emptyTitle}>Sin cupones todavía</Text>
-          <Text style={styles.emptyText}>Crea tu primer cupón para atraer más clientes</Text>
-          <TouchableOpacity
-            style={styles.emptyButton}
-            onPress={openCreateModal}
-          >
-            <Text style={styles.emptyButtonText}>Crear cupón</Text>
-          </TouchableOpacity>
-        </View>
+        <EmptyState
+          icon="ticket-outline"
+          title="Sin cupones todavía"
+          description="Creá tu primer cupón para atraer más clientes"
+          action={{ label: "Crear cupón", onPress: openCreateModal }}
+        />
       ) : (
         <ScrollView
           style={styles.scroll}
@@ -332,7 +328,7 @@ export const VouchersScreen = () => {
           showsVerticalScrollIndicator={false}
         >
           {vouchers.map((voucher) => (
-            <View
+            <Card
               key={voucher.id}
               style={[
                 styles.voucherCard,
@@ -342,17 +338,15 @@ export const VouchersScreen = () => {
             >
               <View style={styles.voucherHeader}>
                 <View style={styles.voucherInfo}>
-                  <Text style={styles.voucherCode}>{voucher.code}</Text>
+                  <View style={styles.voucherCodeRow}>
+                    <Text style={styles.voucherCode}>{voucher.code}</Text>
+                  </View>
                   <View style={styles.voucherBadges}>
                     {!voucher.active && (
-                      <View style={styles.inactiveBadge}>
-                        <Text style={styles.inactiveBadgeText}>Inactivo</Text>
-                      </View>
+                      <Badge label="Inactivo" variant="error" />
                     )}
                     {isExpired(voucher.expirationDate) && (
-                      <View style={styles.expiredBadge}>
-                        <Text style={styles.expiredBadgeText}>Expirado</Text>
-                      </View>
+                      <Badge label="Expirado" variant="warning" />
                     )}
                   </View>
                 </View>
@@ -364,14 +358,14 @@ export const VouchersScreen = () => {
                     <Ionicons 
                       name={voucher.active ? "toggle" : "toggle-outline"} 
                       size={24} 
-                      color={voucher.active ? "#2e7820" : "#78716c"} 
+                      color={voucher.active ? COLORS.success : COLORS.gray[500]} 
                     />
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => openEditModal(voucher)}>
-                    <Ionicons name="pencil" size={20} color="#c2410c" />
+                    <Ionicons name="pencil" size={20} color={COLORS.primary} />
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => openDeleteConfirm(voucher.id)}>
-                    <Ionicons name="trash" size={20} color="#b91c1c" />
+                    <Ionicons name="trash" size={20} color={COLORS.error} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -379,18 +373,14 @@ export const VouchersScreen = () => {
               <View style={styles.voucherDetails}>
                 <View style={styles.voucherDetailRow}>
                   <Text style={styles.voucherDetailLabel}>Descuento:</Text>
-                  <Text style={styles.voucherDetailValue}>
-                    {voucher.discountPercentage}%
-                  </Text>
+                  <Text style={styles.voucherDetailValue}>{voucher.discountPercentage}%</Text>
                 </View>
                 <View style={styles.voucherDetailRow}>
                   <Text style={styles.voucherDetailLabel}>Expira:</Text>
-                  <Text style={styles.voucherDetailValue}>
-                    {formatDate(voucher.expirationDate)}
-                  </Text>
+                  <Text style={styles.voucherDetailValue}>{formatDate(voucher.expirationDate)}</Text>
                 </View>
               </View>
-            </View>
+            </Card>
           ))}
         </ScrollView>
       )}
@@ -408,32 +398,25 @@ export const VouchersScreen = () => {
             <TouchableOpacity onPress={() => setModalState("closed")}>
               <Text style={styles.modalCloseButton}>Cancelar</Text>
             </TouchableOpacity>
-            <Text style={styles.modalTitle}>
-              {modalState === "create" ? "Nuevo cupón" : "Editar cupón"}
-            </Text>
-            <TouchableOpacity
-              onPress={
-                modalState === "create"
-                  ? handleCreateVoucher
-                  : handleUpdateVoucher
-              }
-              disabled={isSubmitting}
-            >
-              <Text
-                style={[
-                  styles.modalSaveButton,
-                  isSubmitting && styles.modalSaveButtonDisabled,
-                ]}
-              >
-                {isSubmitting ? "Guardando..." : "Guardar"}
-              </Text>
-            </TouchableOpacity>
+            <Text style={styles.modalTitle}>{formTitle}</Text>
+            <View style={{ width: 70 }} />
           </View>
 
           <ScrollView
             style={styles.modalContent}
             contentContainerStyle={styles.modalScrollContent}
           >
+            <Card style={styles.previewCard}>
+              <Text style={styles.previewLabel}>Vista previa</Text>
+              <View style={styles.previewRow}>
+                <Badge label={currentCode || "CÓDIGO"} variant="success" />
+                <Text style={styles.previewDiscount}>{currentDiscount}% OFF</Text>
+              </View>
+              <Text style={styles.previewMeta}>
+                {form.expirationDate ? `Expira el ${formatDate(form.expirationDate)}` : "Elegí una fecha de expiración"}
+              </Text>
+            </Card>
+
             <View style={styles.formGroup}>
               <Text style={styles.formLabel}>Código del cupón *</Text>
               <TextInput
@@ -447,6 +430,7 @@ export const VouchersScreen = () => {
                 autoCapitalize="characters"
                 editable={!isSubmitting}
               />
+              <Text style={styles.formHint}>Usá letras y números. Se guardará en mayúsculas.</Text>
             </View>
 
             <View style={styles.formGroup}>
@@ -462,6 +446,7 @@ export const VouchersScreen = () => {
                 keyboardType="decimal-pad"
                 editable={!isSubmitting}
               />
+              <Text style={styles.formHint}>Entre 1 y 100.</Text>
             </View>
 
             <View style={styles.formGroup}>
@@ -481,10 +466,28 @@ export const VouchersScreen = () => {
                 maxLength={10}
                 editable={!isSubmitting}
               />
+              <Text style={styles.formHint}>Formato YYYY-MM-DD.</Text>
             </View>
 
             {formError && <Text style={styles.formError}>{formError}</Text>}
           </ScrollView>
+
+          <View style={styles.modalFooter}>
+            <Button
+              text="Cancelar"
+              variant="outline"
+              color="primary"
+              onPress={() => setModalState("closed")}
+              fullWidth
+            />
+            <Button
+              text={submitLabel}
+              color="primary"
+              loading={isSubmitting}
+              onPress={isEditing ? handleUpdateVoucher : handleCreateVoucher}
+              fullWidth
+            />
+          </View>
         </SafeAreaView>
       </Modal>
 
@@ -495,8 +498,8 @@ export const VouchersScreen = () => {
         animationType="fade"
       >
         <View style={styles.confirmModalOverlay}>
-          <View style={styles.confirmModalContent}>
-            <Ionicons name="warning" size={48} color="#b91c1c" />
+          <Card style={styles.confirmModalContent}>
+            <Ionicons name="warning" size={48} color={COLORS.error} />
             <Text style={styles.confirmModalTitle}>Eliminar cupón</Text>
             <Text style={styles.confirmModalText}>
               ¿Estás seguro de que querés eliminar este cupón? No se puede deshacer.
@@ -510,21 +513,9 @@ export const VouchersScreen = () => {
               >
                 <Text style={styles.confirmModalCancelButtonText}>Cancelar</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.confirmModalDeleteButton}
-                onPress={handleDeleteVoucher}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
-                ) : (
-                  <Text style={styles.confirmModalDeleteButtonText}>
-                    Eliminar
-                  </Text>
-                )}
-              </TouchableOpacity>
+              <Button text="Eliminar" color="error" loading={isSubmitting} onPress={handleDeleteVoucher} fullWidth />
             </View>
-          </View>
+          </Card>
         </View>
       </Modal>
     </View>
@@ -540,7 +531,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#c2410c",
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     height: 56,
     flexDirection: "row",
     alignItems: "center",
@@ -555,13 +546,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  addButton: {
+  headerActionButton: {
     position: "absolute",
-    right: 16,
-    width: 24,
-    height: 24,
+    right: 12,
+    top: 8,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 6,
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  headerActionText: {
+    color: COLORS.white,
+    fontSize: 13,
+    fontWeight: "700",
   },
   headerTitle: {
     color: "#ffffff",
@@ -655,6 +655,12 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 8,
   },
+  voucherCodeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
   voucherCode: {
     color: "#1c1917",
     fontSize: 16,
@@ -710,24 +716,24 @@ const styles = StyleSheet.create({
   // Modal styles
   modalContainer: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.primary,
   },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e7e5e4",
+    borderBottomWidth: 0,
   },
   modalCloseButton: {
-    color: "#c2410c",
+    color: COLORS.white,
     fontSize: 14,
     fontWeight: "600",
   },
   modalTitle: {
-    color: "#1c1917",
+    color: COLORS.white,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -741,11 +747,39 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     flex: 1,
+    backgroundColor: COLORS.primaryContainer,
   },
   modalScrollContent: {
     paddingHorizontal: 16,
     paddingVertical: 20,
     gap: 20,
+    paddingBottom: 12,
+    backgroundColor: COLORS.primaryContainer,
+  },
+  previewCard: {
+    gap: 8,
+  },
+  previewLabel: {
+    color: COLORS.gray[500],
+    fontSize: 12,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
+  previewRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  previewDiscount: {
+    color: COLORS.primary,
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  previewMeta: {
+    color: COLORS.gray[500],
+    fontSize: 12,
   },
   formGroup: {
     gap: 8,
@@ -765,10 +799,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#1c1917",
   },
+  formHint: {
+    color: COLORS.gray[500],
+    fontSize: 11,
+  },
   formError: {
     color: "#b91c1c",
     fontSize: 12,
     marginTop: 8,
+  },
+  modalFooter: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 16,
+    gap: 12,
+    backgroundColor: COLORS.primaryContainer,
   },
   // Confirm Modal
   confirmModalOverlay: {
@@ -779,10 +824,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   confirmModalContent: {
-    backgroundColor: "#ffffff",
-    borderRadius: 12,
-    paddingHorizontal: 24,
-    paddingVertical: 32,
+    width: "100%",
+    maxWidth: 420,
+    alignSelf: "center",
     alignItems: "center",
     gap: 16,
   },

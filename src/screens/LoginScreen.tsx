@@ -1,17 +1,16 @@
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
-  StyleSheet,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   BackHandler,
-  ActivityIndicator,
   Image,
+  StyleSheet,
 } from "react-native";
 import { useEffect, useMemo, useState } from "react";
+import { getErrorMessage } from "@utils/index";
 import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@context/AuthContext";
@@ -21,11 +20,15 @@ import Animated, {
   FadeInUp,
   FadeIn,
 } from "react-native-reanimated";
-import { AnimatedPressable } from "@components/AnimatedPressable";
+import { Button } from "@components/Button";
+import { TextInput } from "@components/TextInput";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { apiClient } from "@services/api";
 import { API_ENDPOINTS } from "@constants/index";
+import { COLORS, BORDER_RADIUS } from "@constants/colors";
+import { SPACING } from "@constants/spacing";
+import { TEXT_STYLES } from "@constants/typography";
 
 // Required for expo-web-browser OAuth session on Android
 WebBrowser.maybeCompleteAuthSession();
@@ -66,10 +69,10 @@ export const LoginScreen = () => {
       const status = (error as { status?: number })?.status;
       if (status === 401 || status === 403) {
         setLoginError("Correo o contraseña incorrectos. Verificá tus datos.");
-      } else if (error instanceof Error && error.message) {
-        setLoginError(error.message);
       } else {
-        setLoginError("No se pudo conectar. Revisá tu conexión e intentá de nuevo.");
+        setLoginError(
+          getErrorMessage(error, "No se pudo conectar. Revisá tu conexión e intentá de nuevo.")
+        );
       }
     }
   };
@@ -165,13 +168,9 @@ export const LoginScreen = () => {
     } catch (error: unknown) {
       // CA 3: Provider unavailable or auth error — show message, keep form visible
       (linkSub as { remove: () => void } | null)?.remove();
-      if (error instanceof Error) {
-        setLoginError(error.message);
-      } else {
-        setLoginError(
-          "El proveedor de Google no está disponible. Podés ingresar con tu correo y contraseña."
-        );
-      }
+      setLoginError(
+        getErrorMessage(error, "El proveedor de Google no está disponible. Podés ingresar con tu correo y contraseña.")
+      );
     } finally {
       setIsGoogleLoading(false);
     }
@@ -191,13 +190,13 @@ export const LoginScreen = () => {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: COLORS.primaryContainer }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <Animated.View entering={FadeInDown.duration(400)} style={styles.header}>
+      <Animated.View entering={FadeInDown.duration(400)} style={[styles.header, { backgroundColor: COLORS.primary }]}>
         <View style={styles.headerRow}>
           <TouchableOpacity
             style={styles.backButton}
@@ -207,35 +206,36 @@ export const LoginScreen = () => {
             accessibilityRole="button"
             accessibilityLabel="Volver"
           >
-            <Ionicons name="arrow-back" size={28} color="#ffffff" />
+            <Ionicons name="arrow-back" size={28} color={COLORS.white} />
           </TouchableOpacity>
-          <View style={styles.headerTextWrap}>
-            <Text style={styles.title}>Ingresá a Bazaar</Text>
-            <Text style={styles.subtitle}>Comprá y vendé sin límites</Text>
-          </View>
         </View>
       </Animated.View>
 
       <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        style={[styles.scroll, { backgroundColor: COLORS.primaryContainer }]}
+        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer }]}
         keyboardShouldPersistTaps="handled"
       >
+        <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.titleContainer}>
+          <Text style={[TEXT_STYLES.displayMedium, { color: COLORS.primary, textAlign: "center" }]}>Ingresá a Bazaar</Text>
+          <Text style={[TEXT_STYLES.bodyLarge, { color: COLORS.gray[600], textAlign: "center", marginTop: 8 }]}>Comprá y vendé sin límites</Text>
+        </Animated.View>
+
         <Animated.View
           entering={FadeInUp.delay(200).duration(500)}
-          style={styles.card}
+          style={[styles.card, { backgroundColor: COLORS.white, borderColor: COLORS.gray[200] }]}
         >
-          {/* Error banner — CA 3 */}
+          {/* Error banner */}
           {loginError && (
-            <View style={styles.errorBanner}>
-              <Ionicons name="alert-circle" size={16} color="#b91c1c" />
-              <Text style={styles.errorBannerText}>{loginError}</Text>
+            <View style={[styles.errorBanner, { backgroundColor: COLORS.error[50] }]}>
+              <Ionicons name="alert-circle" size={18} color={COLORS.error[600]} />
+              <Text style={[styles.errorBannerText, { color: COLORS.error[700] }]}>{loginError}</Text>
             </View>
           )}
 
-          {/* ── Google login — CA 1 & CA 2 ── */}
+          {/* Google login button */}
           <TouchableOpacity
-            style={[styles.googleButton, isGoogleLoading && styles.googleButtonDisabled]}
+            style={[styles.googleButton, { backgroundColor: COLORS.white, borderColor: COLORS.gray[300] }, isGoogleLoading && { opacity: 0.6 }]}
             activeOpacity={0.85}
             onPress={handleGoogleLogin}
             disabled={isGoogleLoading}
@@ -243,7 +243,7 @@ export const LoginScreen = () => {
             accessibilityLabel="Continuar con Google"
           >
             {isGoogleLoading ? (
-              <ActivityIndicator size="small" color="#444" />
+              <Ionicons name="logo-google" size={20} color={COLORS.gray[700]} />
             ) : (
               <>
                 <Image
@@ -251,52 +251,55 @@ export const LoginScreen = () => {
                   style={styles.googleLogo}
                   resizeMode="contain"
                 />
-                <Text style={styles.googleButtonText}>Continuar con Google</Text>
+                <Text style={[TEXT_STYLES.bodyMedium, { color: COLORS.gray[700] }]}>Continuar con Google</Text>
               </>
             )}
           </TouchableOpacity>
 
           {/* Divider */}
-          <View style={styles.dividerRow}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>o ingresá con tu correo</Text>
-            <View style={styles.dividerLine} />
+          <View style={[styles.dividerRow]}>
+            <View style={[styles.dividerLine, { backgroundColor: COLORS.gray[200] }]} />
+            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.gray[500] }]}>o ingresá con tu correo</Text>
+            <View style={[styles.dividerLine, { backgroundColor: COLORS.gray[200] }]} />
           </View>
 
-          {/* Email / password form */}
-          <Text style={styles.label}>Correo electrónico</Text>
+          {/* Email input */}
           <TextInput
-            style={styles.input}
+            label="Correo electrónico"
             placeholder="tu@email.com"
-            placeholderTextColor="#78716c"
+            value={email}
+            onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
-            value={email}
-            onChangeText={setEmail}
           />
 
-          <Text style={styles.label}>Contraseña</Text>
+          {/* Password input */}
           <TextInput
-            style={styles.input}
+            label="Contraseña"
             placeholder="••••••••"
-            placeholderTextColor="#78716c"
-            secureTextEntry
-            autoComplete="password"
             value={password}
             onChangeText={setPassword}
+            secureTextEntry
+            autoComplete="password"
           />
 
           <TouchableOpacity
-            style={styles.forgotButton}
+            style={{ marginBottom: SPACING[5] }}
             onPress={() => router.push("/forgot-password")}
           >
-            <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
+            <Text style={[TEXT_STYLES.bodySmall, { color: COLORS.primary }]}>¿Olvidaste tu contraseña?</Text>
           </TouchableOpacity>
 
-          <AnimatedPressable style={styles.loginButton} onPress={handleLogin}>
-            <Text style={styles.loginButtonText}>Ingresar</Text>
-          </AnimatedPressable>
+          {/* Login button */}
+          <Button
+            text="Ingresar"
+            onPress={handleLogin}
+            variant="solid"
+            color="primary"
+            size="lg"
+            fullWidth
+          />
         </Animated.View>
 
         {/* Register link */}
@@ -304,9 +307,9 @@ export const LoginScreen = () => {
           entering={FadeIn.delay(500).duration(400)}
           style={styles.registerRow}
         >
-          <Text style={styles.registerText}>¿No tenés cuenta? </Text>
+          <Text style={[TEXT_STYLES.body, { color: COLORS.gray[900] }]}>¿No tenés cuenta? </Text>
           <TouchableOpacity onPress={() => router.push("/register")}>
-            <Text style={styles.registerLink}>Creá una gratis</Text>
+            <Text style={[TEXT_STYLES.body, { color: COLORS.primary, fontWeight: "600" }]}>Creá una gratis</Text>
           </TouchableOpacity>
         </Animated.View>
       </ScrollView>
@@ -315,186 +318,58 @@ export const LoginScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fef3c7",
-  },
-  header: {
-    backgroundColor: "#c2410c",
-    paddingTop: 60,
-    paddingBottom: 24,
-    paddingHorizontal: 24,
-  },
-  headerRow: {
-    flexDirection: "row",
+  container: { flex: 1 },
+  header: { paddingTop: SPACING[7], paddingBottom: SPACING[3], paddingHorizontal: SPACING[4] },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: SPACING[3] },
+  backButton: { width: 28, height: 28, justifyContent: "center", alignItems: "center" },
+  headerTextWrap: { gap: SPACING[1], flex: 1 },
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingBottom: SPACING[5], gap: SPACING[4], justifyContent: "center" },
+  titleContainer: {
+    paddingHorizontal: SPACING[4],
+    marginBottom: SPACING[2],
     alignItems: "center",
-    gap: 12,
-  },
-  backButton: {
-    width: 28,
-    height: 28,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTextWrap: {
-    gap: 7,
-    flex: 1,
-  },
-  title: {
-    color: "#f9f0e7",
-    fontSize: 22,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    color: "rgba(255, 255, 255, 0.75)",
-    fontSize: 13,
-    fontWeight: "400",
-  },
-  scroll: {
-    flex: 1,
-    backgroundColor: "#fef3c7",
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: 40,
-    gap: 17,
-    backgroundColor: "#fef3c7",
   },
   card: {
-    backgroundColor: "#fef3c7",
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.75)",
-    borderRadius: 10,
-    marginHorizontal: 24,
-    marginTop: 24,
-    paddingHorizontal: 20,
-    paddingTop: 21,
-    paddingBottom: 24,
-    shadowColor: "#c2410c",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 3,
+    borderRadius: BORDER_RADIUS.lg,
+    marginHorizontal: SPACING[4],
+    marginTop: SPACING[4],
+    paddingHorizontal: SPACING[4],
+    paddingTop: SPACING[4],
+    paddingBottom: SPACING[5],
   },
   errorBanner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    backgroundColor: "#fee2e2",
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
+    gap: SPACING[2],
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING[3],
+    marginBottom: SPACING[4],
   },
-  errorBannerText: {
-    color: "#b91c1c",
-    fontSize: 13,
-    fontWeight: "500",
-    flex: 1,
-  },
-  // ── Google button ──
+  errorBannerText: { fontSize: 13, fontWeight: "500", flex: 1 },
   googleButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
-    backgroundColor: "#ffffff",
+    gap: SPACING[2],
     borderWidth: 1.5,
-    borderColor: "#e7e5e4",
-    borderRadius: 12,
+    borderRadius: BORDER_RADIUS.lg,
     height: 50,
-    marginBottom: 20,
-    shadowColor: "#000",
+    marginBottom: SPACING[4],
+    shadowColor: COLORS.gray[900],
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.07,
     shadowRadius: 3,
     elevation: 2,
   },
-  googleButtonDisabled: {
-    opacity: 0.6,
-  },
-  googleLogo: {
-    width: 22,
-    height: 22,
-  },
-  googleButtonText: {
-    color: "#1c1917",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  // ── Divider ──
+  googleLogo: { width: 20, height: 20 },
   dividerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 18,
+    gap: SPACING[2],
+    marginBottom: SPACING[4],
   },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: "#d6d3d1",
-  },
-  dividerText: {
-    color: "#78716c",
-    fontSize: 11,
-    fontWeight: "500",
-  },
-  label: {
-    color: "#1c1917",
-    fontSize: 11,
-    fontWeight: "600",
-    marginBottom: 10,
-  },
-  input: {
-    backgroundColor: "#f9f9f9",
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    borderRadius: 10,
-    height: 48,
-    paddingHorizontal: 16,
-    fontSize: 13,
-    color: "#1c1917",
-    marginBottom: 14,
-  },
-  forgotButton: {
-    alignSelf: "flex-end",
-    marginBottom: 21,
-  },
-  forgotText: {
-    color: "#7c2d12",
-    fontSize: 13,
-    fontWeight: "500",
-  },
-  loginButton: {
-    backgroundColor: "#c2410c",
-    borderRadius: 12,
-    height: 50,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#c2410c",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  loginButtonText: {
-    color: "#ffffff",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  registerRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  registerText: {
-    color: "#0d0d18",
-    fontSize: 15,
-    fontWeight: "500",
-  },
-  registerLink: {
-    color: "#7c2d12",
-    fontSize: 15,
-    fontWeight: "500",
-  },
+  dividerLine: { flex: 1, height: 1 },
+  registerRow: { flexDirection: "row", justifyContent: "center", alignItems: "center" },
 });

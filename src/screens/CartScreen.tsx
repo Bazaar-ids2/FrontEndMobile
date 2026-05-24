@@ -3,10 +3,10 @@ import {
   View,
   Text,
   TouchableOpacity,
-  StyleSheet,
   ScrollView,
   Image,
   ActivityIndicator,
+  StyleSheet,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -16,7 +16,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useCart } from "@context/CartContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { AnimatedPressable } from "@components/AnimatedPressable";
+import { 
+  NotificationBell,
+  Button,
+  Card,
+  Badge,
+  EmptyState
+} from "@components/index";
+import { getErrorMessage } from "@utils/index";
+import { COLORS } from "@constants/colors";
+import { SPACING } from "@constants/spacing";
 
 export const CartScreen = () => {
   const router = useRouter();
@@ -32,7 +41,6 @@ export const CartScreen = () => {
   } = useCart();
 
   const [updatingItemId, setUpdatingItemId] = useState<number | null>(null);
-
   const { showAlert } = useAppAlert();
 
   useFocusEffect(
@@ -46,11 +54,7 @@ export const CartScreen = () => {
     try {
       await updateItemQuantity(productId, newQuantity);
     } catch (err) {
-      showAlert({
-        type: "error",
-        title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo actualizar la cantidad",
-      });
+      showAlert({ type: "error", title: "No se pudo actualizar", message: getErrorMessage(err, "No se pudo actualizar la cantidad. Intentá de nuevo.") });
     } finally {
       setUpdatingItemId(null);
     }
@@ -61,11 +65,7 @@ export const CartScreen = () => {
     try {
       await removeItem(productId);
     } catch (err) {
-      showAlert({
-        type: "error",
-        title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo eliminar el producto",
-      });
+      showAlert({ type: "error", title: "No se pudo eliminar", message: getErrorMessage(err, "No se pudo eliminar el producto. Intentá de nuevo.") });
     } finally {
       setUpdatingItemId(null);
     }
@@ -81,245 +81,111 @@ export const CartScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+    <View style={[styles.container, { backgroundColor: COLORS.primaryContainer }]}>
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
-      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
+      <SafeAreaView edges={["top"]} style={[styles.topSafeArea, { backgroundColor: COLORS.primary }]}>
+        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+          <TouchableOpacity onPress={() => router.back()} accessibilityLabel="Volver">
+            <Ionicons name="arrow-back" size={22} color={COLORS.white} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Mi carrito ({itemCount})</Text>
-          <TouchableOpacity onPress={() => router.push("/notifications")}>
-            <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
-          </TouchableOpacity>
+          <NotificationBell color="#fef3c7" />
         </View>
       </SafeAreaView>
 
       {isLoading && items.length === 0 ? (
-        <View style={styles.emptyState}>
-          <ActivityIndicator size="small" color="#c2410c" />
-          <Text style={styles.emptyTitle}>Cargando carrito...</Text>
-        </View>
+        <EmptyState icon="hourglass-outline" title="Cargando carrito..." />
       ) : error && items.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Ionicons name="alert-circle-outline" size={64} color="#d6d3d1" />
-          <Text style={styles.emptyTitle}>{error}</Text>
-          <TouchableOpacity style={styles.exploreButton} onPress={loadCart}>
-            <Text style={styles.exploreButtonText}>Reintentar</Text>
-          </TouchableOpacity>
-        </View>
+        <EmptyState icon="alert-circle-outline" title="Error al cargar" description={error} action={{ label: "Reintentar", onPress: loadCart }} />
       ) : items.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Ionicons name="cart-outline" size={64} color="#d6d3d1" />
-          <Text style={styles.emptyTitle}>Tu carrito está vacío</Text>
-          <TouchableOpacity
-            style={styles.exploreButton}
-            onPress={() => router.push("/(tabs)")}
-          >
-            <Text style={styles.exploreButtonText}>Explorar productos</Text>
-          </TouchableOpacity>
-        </View>
+        <EmptyState icon="cart-outline" title="Tu carrito está vacío" description="Explora productos para empezar a comprar" action={{ label: "Explorar", onPress: () => router.push("/(tabs)") }} />
       ) : (
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Items */}
-          <View style={styles.itemsList}>
-            {items.map((item, index) => {
-              const isUnavailable = item.stock === 0;
-              const isUpdating = updatingItemId === item.productId;
-              return (
-                <Animated.View
-                  key={item.productId}
-                  entering={FadeInDown.delay(index * 60).duration(350)}
-                  style={[
-                    styles.itemRow,
-                    index < items.length - 1 && styles.itemRowBorder,
-                    isUnavailable && styles.itemRowUnavailable,
-                  ]}
-                >
-                  {/* Imagen clickable */}
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/product/[id]",
-                        params: { id: String(item.productId) },
-                      })
-                    }
-                  >
-                    <View
-                      style={[
-                        styles.itemImage,
-                        isUnavailable && styles.itemImageUnavailable,
-                      ]}
-                    >
-                      {item.image ? (
-                        <Image
-                          source={{ uri: item.image }}
-                          style={styles.itemImageInner}
-                        />
-                      ) : (
-                        <Ionicons name="image-outline" size={28} color="#d6d3d1" />
-                      )}
-                    </View>
-                  </TouchableOpacity>
-
-                  {/* Info */}
-                  <View style={styles.itemInfo}>
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={() =>
-                        router.push({
-                          pathname: "/product/[id]",
-                          params: { id: String(item.productId) },
-                        })
-                      }
-                    >
-                      <Text
-                        style={[
-                          styles.itemName,
-                          isUnavailable && styles.itemNameUnavailable,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {item.name}
-                      </Text>
-                      {isUnavailable ? (
-                        <Text style={styles.unavailableText}>No disponible</Text>
-                      ) : (
-                        <Text style={styles.itemPrice}>
-                          ${item.price.toLocaleString("es-AR")}
-                        </Text>
-                      )}
-                    </TouchableOpacity>
-
-                    {/* Quantity + Delete row */}
-                    <View style={styles.itemActions}>
-                      {!isUnavailable ? (
-                        <View style={styles.quantitySelector}>
-                          <TouchableOpacity
-                            onPress={() =>
-                              handleUpdateQuantity(
-                                item.productId,
-                                item.quantity - 1
-                              )
-                            }
-                            disabled={item.quantity <= 1 || isUpdating}
-                          >
-                            <Ionicons
-                              name="remove-outline"
-                              size={14}
-                              color={
-                                item.quantity <= 1 || isUpdating
-                                  ? "#d6d3d1"
-                                  : "#1c1917"
-                              }
-                            />
-                          </TouchableOpacity>
-
-                          <View style={styles.quantityDivider}>
-                            {isUpdating ? (
-                              <ActivityIndicator size={10} color="#c2410c" />
+        <>
+          <ScrollView
+            style={[styles.scroll, { backgroundColor: COLORS.primaryContainer }]}
+            contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer }]}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.itemsListModern}>
+              {items.map((item, index) => {
+                const isUnavailable = item.stock === 0;
+                const isUpdating = updatingItemId === item.productId;
+                return (
+                  <Animated.View key={item.productId} entering={FadeInDown.delay(index * 50).duration(300)}>
+                    <Card style={[styles.cardItem, isUnavailable && styles.cardItemUnavailable]}>
+                      <View style={styles.cardRow}>
+                        <TouchableOpacity
+                          activeOpacity={0.85}
+                          onPress={() => router.push({ pathname: "/product/[id]", params: { id: String(item.productId) } })}
+                        >
+                          <View style={[styles.cardImageWrapper, isUnavailable && styles.itemImageUnavailable]}>
+                            {item.image ? (
+                              <Image source={{ uri: item.image }} style={styles.cardImage} />
                             ) : (
-                              <Text style={styles.quantityText}>
-                                {item.quantity}
-                              </Text>
+                              <Ionicons name="image-outline" size={28} color="#d6d3d1" />
                             )}
                           </View>
+                        </TouchableOpacity>
 
-                          <TouchableOpacity
-                            onPress={() =>
-                              handleUpdateQuantity(
-                                item.productId,
-                                item.quantity + 1
-                              )
-                            }
-                            disabled={item.quantity >= item.stock || isUpdating}
-                          >
-                            <Ionicons
-                              name="add-outline"
-                              size={14}
-                              color={
-                                item.quantity >= item.stock || isUpdating
-                                  ? "#d6d3d1"
-                                  : "#1c1917"
-                              }
-                            />
-                          </TouchableOpacity>
+                        <View style={styles.cardContent}>
+                          <Text style={styles.cardTitle} numberOfLines={2}>{item.name}</Text>
+                          <Text style={styles.cardSubtitle} numberOfLines={1}>
+                            {item.sellerName ?? `Vendedor #${item.sellerId}`}
+                          </Text>
+                          {isUnavailable ? (
+                            <Badge label="No disponible" variant="error" />
+                          ) : (
+                            <Text style={styles.cardPrice}>${item.price.toLocaleString("es-AR")}</Text>
+                          )}
+
+                          <View style={styles.cardActionsRow}>
+                            {!isUnavailable && (
+                              <View style={styles.quantityPill}>
+                                <TouchableOpacity disabled={item.quantity <= 1 || isUpdating} onPress={() => handleUpdateQuantity(item.productId, item.quantity - 1)} accessibilityLabel="Disminuir cantidad">
+                                  <Ionicons name="remove-outline" size={18} color={item.quantity <= 1 || isUpdating ? COLORS.gray[300] : COLORS.textSecondary} />
+                                </TouchableOpacity>
+
+                                <View style={styles.quantityCenter}>{isUpdating ? <ActivityIndicator size="small" color={COLORS.primary} /> : <Text style={styles.quantityNumber}>{item.quantity}</Text>}</View>
+
+                                <TouchableOpacity disabled={item.quantity >= item.stock || isUpdating} onPress={() => handleUpdateQuantity(item.productId, item.quantity + 1)} accessibilityLabel="Aumentar cantidad">
+                                  <Ionicons name="add-outline" size={18} color={item.quantity >= item.stock || isUpdating ? COLORS.gray[300] : COLORS.textSecondary} />
+                                </TouchableOpacity>
+                              </View>
+                            )}
+
+                            <TouchableOpacity onPress={() => handleRemoveItem(item.productId)} disabled={isUpdating} style={styles.removeButton} accessibilityLabel="Eliminar producto">
+                              <Ionicons name="trash-outline" size={18} color={isUpdating ? COLORS.gray[300] : COLORS.gray[500]} />
+                            </TouchableOpacity>
+                          </View>
                         </View>
-                      ) : (
-                        <View />
-                      )}
-
-                      <TouchableOpacity
-                        onPress={() => handleRemoveItem(item.productId)}
-                        disabled={isUpdating}
-                      >
-                        <Ionicons
-                          name="trash-outline"
-                          size={20}
-                          color={isUpdating ? "#d6d3d1" : "#78716c"}
-                        />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                </Animated.View>
-              );
-            })}
-          </View>
-
-          {/* Divider */}
-          <View style={styles.divider} />
-
-          {/* Order summary */}
-          <View style={styles.summary}>
-            <Text style={styles.summaryTitle}>Resumen del pedido</Text>
-
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>
-                Productos ({itemCount})
-              </Text>
-              <Text style={styles.summaryValue}>
-                ${totalPrice.toLocaleString("es-AR")}
-              </Text>
+                      </View>
+                    </Card>
+                  </Animated.View>
+                );
+              })}
             </View>
+          </ScrollView>
 
-            <View style={styles.summaryRowTotal}>
-              <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>
-                ${totalPrice.toLocaleString("es-AR")}
-              </Text>
+          {/* Sticky footer summary */}
+          <View style={styles.footerContainer}>
+            <View style={styles.footerSummary}>
+              <View>
+                <Text style={styles.footerLabel}>Total</Text>
+                <Text style={styles.footerAmount}>${totalPrice.toLocaleString("es-AR")}</Text>
+                <Text style={styles.footerSub}>Productos ({itemCount})</Text>
+              </View>
+
+              <Button text="Continuar" onPress={handleCheckout} disabled={hasUnavailable} variant="solid" color="primary" size="md" />
             </View>
-
-            <View style={styles.summaryDivider} />
-
-            {hasUnavailable && (
-              <Text style={styles.unavailableWarning}>
-                Eliminá los productos no disponibles para continuar
-              </Text>
-            )}
-
-            <AnimatedPressable
-              style={[
-                styles.checkoutButton,
-                hasUnavailable && styles.checkoutButtonDisabled,
-              ]}
-              onPress={handleCheckout}
-              disabled={hasUnavailable}
-            >
-              <Text style={styles.checkoutButtonText}>Continuar compra</Text>
-            </AnimatedPressable>
           </View>
-        </ScrollView>
+        </>
       )}
     </View>
   );
-};
+}
+ 
 
 const styles = StyleSheet.create({
   container: {
@@ -339,9 +205,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   headerTitle: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "700",
+    color: COLORS.white,
+    fontSize: 17,
+    fontWeight: "800",
+    letterSpacing: -0.3,
   },
   emptyState: {
     flex: 1,
@@ -377,7 +244,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 30,
+    paddingBottom: 120,
   },
   itemsList: {
     paddingTop: 18,
@@ -407,6 +274,164 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 3,
     elevation: 1,
+  },
+  /* Modern styles */
+  itemsListModern: {
+    paddingTop: SPACING[4],
+    paddingHorizontal: SPACING[4],
+    gap: SPACING[3],
+  },
+  cardItem: {
+    marginBottom: SPACING[3],
+    padding: SPACING[3],
+    borderRadius: 14,
+    backgroundColor: COLORS.surface || "#ffffff",
+  },
+  cardItemUnavailable: {
+    opacity: 0.6,
+  },
+  cardRow: {
+    flexDirection: "row",
+    gap: SPACING[3],
+    alignItems: "center",
+  },
+  cardImageWrapper: {
+    width: 96,
+    height: 96,
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: COLORS.gray[50] || "#f9f9f9",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardImage: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
+  },
+  cardContent: {
+    flex: 1,
+    justifyContent: "space-between",
+  },
+  cardTitleRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: SPACING[2],
+  },
+  cardTitle: {
+    color: COLORS.textPrimary,
+    fontSize: 15,
+    fontWeight: "700",
+    flex: 1,
+  },
+  sellerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+  cardSubtitle: {
+    color: COLORS.gray[500] || "#78716c",
+    fontSize: 12,
+  },
+  metaRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 8,
+  },
+  metaChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: COLORS.gray[50] || "#f9f9f9",
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  metaChipText: {
+    color: COLORS.gray[600] || "#6b7280",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  stockPill: {
+    backgroundColor: "#ecfdf5",
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  stockPillText: {
+    color: "#047857",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  cardPrice: {
+    color: COLORS.primary,
+    fontSize: 16,
+    fontWeight: "800",
+    marginTop: 6,
+  },
+  cardActionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: SPACING[3],
+  },
+  quantityPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.gray[50] || "#f9f9f9",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    gap: 12,
+  },
+  quantityCenter: {
+    minWidth: 26,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quantityNumber: {
+    color: COLORS.textPrimary,
+    fontWeight: "700",
+    fontSize: 13,
+  },
+  removeButton: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    marginLeft: SPACING[2],
+  },
+  footerContainer: {
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: SPACING[4],
+    paddingTop: SPACING[3],
+    paddingBottom: SPACING[3] + 6,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  footerSummary: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  footerLabel: {
+    color: COLORS.gray[600] || "#6b7280",
+    fontSize: 12,
+  },
+  footerAmount: {
+    color: COLORS.textPrimary,
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  footerSub: {
+    color: COLORS.gray[500] || "#9ca3af",
+    fontSize: 12,
   },
   itemImageInner: {
     width: "100%",

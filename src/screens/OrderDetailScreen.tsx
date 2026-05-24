@@ -16,11 +16,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getInitials } from "@utils/index";
+import { getInitials, getErrorMessage } from "@utils/index";
 import { getOrderById, updateOrderStatus, createOrderPreference } from "@services/orders";
 import { getProductById } from "@services/products";
 import { getPublicProfile } from "@services/users";
 import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
+import { NotificationBell } from "@components/index";
 
 type TimelineStatus = OrderApiStatus;
 
@@ -194,7 +195,7 @@ export const OrderDetailScreen = () => {
       setOrder({ ...data, items: updatedItems });
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Hubo un problema al cargar los detalles de la orden"
+        getErrorMessage(err, "Hubo un problema al cargar los detalles de la orden. Intentá de nuevo.")
       );
     } finally {
       setIsLoading(false);
@@ -218,8 +219,8 @@ export const OrderDetailScreen = () => {
     } catch (err) {
       showAlert({
         type: "error",
-        title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo confirmar la entrega. Por favor, reintenta.",
+        title: "No se pudo confirmar",
+        message: getErrorMessage(err, "No se pudo confirmar la entrega. Por favor, intentá de nuevo."),
       });
     } finally {
       setIsUpdating(false);
@@ -239,8 +240,8 @@ export const OrderDetailScreen = () => {
     } catch (err) {
       showAlert({
         type: "error",
-        title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo cancelar la orden. Por favor, reintenta.",
+        title: "No se pudo cancelar",
+        message: getErrorMessage(err, "No se pudo cancelar la orden. Por favor, intentá de nuevo."),
       });
     } finally {
       setIsUpdating(false);
@@ -279,8 +280,8 @@ export const OrderDetailScreen = () => {
     } catch (err) {
       showAlert({
         type: "error",
-        title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo iniciar el pago",
+        title: "No se pudo iniciar el pago",
+        message: getErrorMessage(err, "No se pudo iniciar el pago. Por favor, intentá de nuevo."),
       });
     } finally {
       setIsUpdating(false);
@@ -301,13 +302,7 @@ export const OrderDetailScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Detalle de orden</Text>
-          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
-            <Ionicons
-              name="notifications-outline"
-              size={22}
-              color="#fef3c7"
-            />
-          </TouchableOpacity>
+          <NotificationBell color="#fef3c7" />
         </View>
       </SafeAreaView>
 

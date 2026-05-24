@@ -5,6 +5,12 @@ import { AuthProvider } from "@context/AuthContext";
 import { CartProvider } from "@context/CartContext";
 import { AppAlertProvider } from "@context/AppAlertContext";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useNotifications } from "@hooks/useNotifications";
+
+function NotificationWrapper() {
+  useNotifications();
+  return null;
+}
 
 export default function RootLayout() {
   useEffect(() => {
@@ -33,6 +39,7 @@ export default function RootLayout() {
 		<GestureHandlerRootView style={{ flex: 1 }}>
 			<AppAlertProvider>
 				<AuthProvider>
+					<NotificationWrapper />
 					<CartProvider>
 						<Stack
 							screenOptions={{

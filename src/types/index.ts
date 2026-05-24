@@ -23,11 +23,14 @@ export interface ProductCreateDTO {
 }
 
 export interface ProductUpdateDTO {
-	title?: string;
-	description?: string;
-	price?: number;
-	stock?: number;
-	categoryId?: number;
+	sellerId: number;
+	title: string;
+	description: string;
+	price: number;
+	stock: number;
+	categoryId: number;
+	pictures: string[];
+	state: "NULL" | "ENABLE" | "DISABLE" | "ADMIN_DISABLE" | "WHITOUT_STOCK";
 }
 
 export interface CategoryApi {
@@ -80,6 +83,8 @@ export interface CartItem {
 	stock: number;
 	sellerId: number;
 	image: string | null;
+	// Optional human-friendly seller name resolved from sellerId
+	sellerName?: string;
 }
 
 export type OrderApiStatus =
@@ -182,7 +187,7 @@ export interface VoucherUpdateDTO {
 }
 
 export interface AuthUser {
-	id: string | number;
+	id: number;
 	email: string;
 	name: string;
 	description?: string | null;
@@ -233,4 +238,36 @@ export interface WishlistItemApi {
 
 export interface WishlistCheckResponse {
 	inWishlist: boolean;
+}
+
+export type NotificationCategory = "low_stock" | "order_status_changed";
+
+export interface NotificationMetadata {
+	orderId?: string;
+	productId?: string;
+	[key: string]: unknown;
+}
+
+export type NotificationStatus = "pending" | "sent" | "read";
+
+export interface NotificationData {
+	_id: string;
+	title: string;
+	body: string;
+	category: NotificationCategory;
+	metadata: NotificationMetadata;
+	status: NotificationStatus;
+	createdAt?: string;
+}
+
+export interface PaginatedNotificationResponse {
+	data: NotificationData[];
+	total: number;
+	page: number;
+	limit: number;
+	totalPages: number;
+}
+
+export interface UpdateNotificationStatusDTO {
+	status: NotificationStatus;
 }
