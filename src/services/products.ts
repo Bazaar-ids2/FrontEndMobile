@@ -415,13 +415,31 @@ export const toggleProductState = async (productId: string | number) => {
   return response.data;
 };
 
+export const changeStock = async (productId: string | number, quantity: number) => {
+  const response = await apiClient.patch<ProductApi>(
+    API_ENDPOINTS.productStock(productId, quantity)
+  );
+  return response.data;
+};
+
 export const updateProduct = async (
   productId: string | number,
   input: ProductUpdateDTO
 ) => {
+  const authHeaders = await getAuthHeaders();
+  // We assume the user is not an admin for regular listing edits. 
+  // If the app supports admin edits, this should come from the auth context.
+  const isAdmin = false; 
+
   const response = await apiClient.put<ProductApi>(
     API_ENDPOINTS.productById(productId),
-    input
+    input,
+    {
+      headers: {
+        ...authHeaders,
+        "X-User-Admin": String(isAdmin),
+      },
+    }
   );
   return response.data;
 };
