@@ -23,7 +23,6 @@ import { EmptyState } from "@components/EmptyState";
 import { getErrorMessage } from "@utils/index";
 import { COLORS } from "@constants/colors";
 import { SPACING } from "@constants/spacing";
-import { TEXT_STYLES } from "@constants/typography";
 
 export const CartScreen = () => {
   const router = useRouter();
@@ -88,7 +87,7 @@ export const CartScreen = () => {
           <TouchableOpacity onPress={() => router.back()} accessibilityLabel="Volver">
             <Ionicons name="arrow-back" size={22} color={COLORS.white} />
           </TouchableOpacity>
-          <Text style={[TEXT_STYLES.h3, { color: COLORS.white }]}>Mi carrito</Text>
+          <Text style={styles.headerTitle}>Mi carrito</Text>
           <View style={{ width: 28 }} />
         </View>
       </SafeAreaView>
@@ -203,9 +202,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   headerTitle: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "700",
+    color: COLORS.white,
+    fontSize: 17,
+    fontWeight: "800",
+    letterSpacing: -0.3,
   },
   emptyState: {
     flex: 1,

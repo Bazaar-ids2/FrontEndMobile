@@ -246,16 +246,6 @@ export const ProductDetailScreen = () => {
   };
 
   const renderContent = () => {
-    if (isLoading) {
-      return (
-        <ScreenLoader
-          title="Preparando producto..."
-          subtitle="Cargando información y fotos"
-          icon="bag-outline"
-        />
-      );
-    }
-
     if (error || !product) {
       return (
         <View style={styles.feedbackState}>
@@ -412,13 +402,21 @@ export const ProductDetailScreen = () => {
         </View>
       </SafeAreaView>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {renderContent()}
-      </ScrollView>
+      {isLoading ? (
+        <ScreenLoader
+          title="Preparando producto..."
+          subtitle="Cargando información y fotos"
+          icon="bag-outline"
+        />
+      ) : (
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {renderContent()}
+        </ScrollView>
+      )}
 
       {product && !isLoading && !error ? (
         <SafeAreaView edges={["bottom"]} style={styles.bottomBarSafeArea}>

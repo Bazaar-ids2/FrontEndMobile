@@ -242,21 +242,24 @@ export const WishlistScreen = () => {
     <View style={styles.container}>
       <StatusBar style="light" backgroundColor={COLORS.primary} />
 
-      {/* Header */}
+      {/* Header Hero */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.headerBack}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="chevron-back" size={22} color="#ffffff" />
+          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()}>
+            <Ionicons name="chevron-back" size={22} color={COLORS.white} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Mi Wishlist</Text>
-          <View style={{ width: 22 }} />
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerTitle}>Mi Wishlist</Text>
+            {!isLoading && (
+              <Text style={styles.headerSubtitle}>
+                {wishlist.length} {wishlist.length === 1 ? "producto guardado" : "productos guardados"}
+              </Text>
+            )}
+          </View>
+          <View style={{ width: 38 }} />
         </View>
       </SafeAreaView>
 
-      {/* Loading state */}
       {isLoading ? (
         <ScreenLoader
           title="Cargando wishlist..."
@@ -264,32 +267,22 @@ export const WishlistScreen = () => {
           icon="heart-outline"
         />
       ) : (
-        <>
-          {/* Count */}
-          <View style={styles.countContainer}>
-            <Text style={styles.countText}>
-              {wishlist.length} {wishlist.length === 1 ? "producto guardado" : "productos guardados"}
-            </Text>
-          </View>
-
-          {/* List */}
-          <FlatList
-            data={wishlist}
-            renderItem={renderItem}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
-            ListEmptyComponent={
-              <EmptyState
-                icon="heart-outline"
-                title="Tu lista de deseos está vacía"
-                description="Guardá productos que te gusten para encontrarlos más tarde"
-                action={{ label: "Explorar productos", onPress: () => router.push("/(tabs)") }}
-              />
-            }
-          />
-        </>
+        <FlatList
+          data={wishlist}
+          renderItem={renderItem}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          ListEmptyComponent={
+            <EmptyState
+              icon="heart-outline"
+              title="Tu lista de deseos está vacía"
+              description="Guardá productos que te gusten para encontrarlos más tarde"
+              action={{ label: "Explorar productos", onPress: () => router.push("/(tabs)") }}
+            />
+          }
+        />
       )}
     </View>
   );
@@ -305,41 +298,25 @@ const styles = StyleSheet.create({
   },
   header: {
     backgroundColor: COLORS.primary,
-    paddingTop: 12,
-    paddingBottom: 10,
-    paddingHorizontal: 14,
+    paddingHorizontal: SPACING[4],
+    paddingTop: SPACING[3],
+    paddingBottom: SPACING[4],
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: SPACING[3],
   },
-  headerBack: {
-    width: 22,
-    height: 22,
-    alignItems: "center",
-    justifyContent: "center",
+  navBtn: {
+    width: 38, height: 38, borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    alignItems: "center", justifyContent: "center",
   },
-  headerTitle: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  countContainer: {
-    paddingHorizontal: SPACING[4],
-    paddingVertical: SPACING[3],
-  },
-  countText: {
-    color: COLORS.gray[500],
-    fontSize: 13,
-    fontWeight: "600",
-  },
+  headerCenter: { flex: 1 },
+  headerTitle: { color: COLORS.white, fontSize: 17, fontWeight: "800", letterSpacing: -0.3 },
+  headerSubtitle: { color: "rgba(255,255,255,0.65)", fontSize: 11, fontWeight: "500", marginTop: 1 },
   listContent: {
     paddingBottom: 120,
     paddingHorizontal: SPACING[4],
-  },
-  loadingContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    paddingTop: SPACING[4],
   },
   separator: {
     height: 12,
