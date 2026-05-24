@@ -63,3 +63,78 @@ export const getUserIdFromToken = (token: string): string | null => {
   const id = payload.sub ?? payload.id ?? payload.userId ?? payload.user_id ?? payload.uid;
   return id ? String(id) : null;
 };
+
+// Re-export animation utilities
+export * from './animations';
+
+/**
+ * Converts any error (API, network, or generic) into a user-friendly Spanish message.
+ * Prevents raw backend error strings from being displayed to the user.
+ *
+ * @param err - The caught error (unknown type)
+ * @param fallback - Custom fallback message if no better message can be derived
+ */
+export const getErrorMessage = (err: unknown, fallback = "Ocurrió un error inesperado. Por favor, intentá de nuevo."): string => {
+  if (!(err instanceof Error)) return fallback;
+
+  const msg = err.message?.trim();
+  if (!msg) return fallback;
+
+  // ── Network / connectivity errors ──────────────────────────────────────────
+  if (
+    msg.toLowerCase().includes("network") ||
+    msg.toLowerCase().includes("failed to fetch") ||
+    msg.toLowerCase().includes("net::err") ||
+    msg.toLowerCase().includes("econnrefused") ||
+    msg.toLowerCase().includes("econnreset") ||
+    msg.toLowerCase().includes("socket hang up")
+  ) {
+    return "Sin conexión a internet. Revisá tu red e intentá de nuevo.";
+  }
+
+  // ── Timeout ────────────────────────────────────────────────────────────────
+  if (
+    msg.toLowerCase().includes("timeout") ||
+    msg.toLowerCase().includes("tiempo de espera")
+  ) {
+    return "La solicitud tardó demasiado. Revisá tu conexión e intentá de nuevo.";
+  }
+
+  // ── 5xx server errors — always generic ────────────────────────────────────
+  if (
+    msg.toLowerCase().includes("error interno") ||
+    msg.toLowerCase().includes("internal server") ||
+    msg.toLowerCase().includes("500")
+  ) {
+    return "Hubo un problema en nuestro servidor. Intentá de nuevo en unos momentos.";
+  }
+
+  // ── HTTP status codes in messages (4xx) ───────────────────────────────────
+  // Map common numeric status mentions that might leak through
+  if (msg.includes("404")) return fallback; // show the screen-level fallback, not "404"
+  if (msg.includes("403")) return "No tenés permiso para realizar esta acción.";
+  if (msg.includes("401")) return "Tu sesión expiró. Por favor, volvé a ingresar.";
+  if (msg.includes("409")) return "Hay un conflicto con los datos. Verificá la información e intentá de nuevo.";
+  if (msg.includes("422")) return "Los datos ingresados no son válidos. Revisalos e intentá de nuevo.";
+
+  // ── Generic technical patterns that shouldn't show to users ───────────────
+  const technicalPatterns = [
+    /^axios\s/i,
+    /^request\s+failed/i,
+    /^error\s+del\s+servidor\s+\(\d+\)/i, // "Error del servidor (XXX)"
+    /^http\s+error/i,
+    /^fetch\s+error/i,
+  ];
+  for (const pattern of technicalPatterns) {
+    if (pattern.test(msg)) return fallback;
+  }
+
+  // ── Allow through messages that are already user-friendly ─────────────────
+  // Heuristic: if the message is reasonably short (<= 200 chars) and in Spanish,
+  // it was likely set intentionally by our own code or the backend for user display.
+  if (msg.length <= 200 && !msg.includes("\n") && !msg.startsWith("{")) {
+    return msg;
+  }
+
+  return fallback;
+};

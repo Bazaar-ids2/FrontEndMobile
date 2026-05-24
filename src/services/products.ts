@@ -18,11 +18,27 @@ export const buildProductImageUrl = (filename?: string | null) => {
     return null;
   }
 
-  if (filename.startsWith("http://") || filename.startsWith("https://")) {
-    return filename;
+  const raw = filename.trim();
+
+  if (raw.startsWith("http://") || raw.startsWith("https://")) {
+    return raw;
   }
 
-  const safeFilename = encodeURIComponent(filename);
+  // Backend responses may include full API paths instead of plain filenames.
+  if (raw.startsWith("/api/")) {
+    const apiRoot = API_BASE_URL.replace(/\/api\/?$/, "");
+    return `${apiRoot}${encodeURI(raw)}`;
+  }
+
+  if (raw.startsWith("/")) {
+    return `${API_BASE_URL}${encodeURI(raw)}`;
+  }
+
+  if (raw.includes("/")) {
+    return `${API_BASE_URL}/${encodeURI(raw)}`;
+  }
+
+  const safeFilename = encodeURIComponent(raw);
   return `${API_BASE_URL}${API_ENDPOINTS.productImage(safeFilename)}`;
 };
 

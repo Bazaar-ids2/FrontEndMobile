@@ -1,3 +1,30 @@
 // Reusable components barrel export
-export { AnimatedPressable } from "./AnimatedPressable";
+
+// Notification & Activity
 export { NotificationBell } from "./NotificationBell";
+
+// Loading
+export { ScreenLoader } from './ScreenLoader';
+
+// Base components
+export { AnimatedPressable } from './AnimatedPressable';
+export { Button } from './Button';
+export { TextInput } from './TextInput';
+export { Card, CardSkeleton } from './Card';
+
+// Phase 2 - Feedback & Status
+export { Badge } from './Badge';
+export { Chip } from './Chip';
+export { ProgressBar, StepProgress } from './ProgressBar';
+export {
+  SkeletonLoader,
+  ProductCardSkeleton,
+  TextSkeletonLoader,
+  ListItemSkeleton,
+} from './SkeletonLoader';
+export {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  NoInternetState,
+} from './EmptyState';

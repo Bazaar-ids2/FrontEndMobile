@@ -83,6 +83,8 @@ export interface CartItem {
 	stock: number;
 	sellerId: number;
 	image: string | null;
+	// Optional human-friendly seller name resolved from sellerId
+	sellerName?: string;
 }
 
 export type OrderApiStatus =

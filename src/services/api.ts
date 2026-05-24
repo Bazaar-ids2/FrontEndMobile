@@ -115,20 +115,20 @@ apiClient.interceptors.response.use(
 		if (!error.response) {
 			// No response at all — network error, timeout, DNS, etc.
 			if (error.code === "ECONNABORTED") {
-				fallbackMessage = "Tiempo de espera agotado. El servidor tardó demasiado en responder.";
+				fallbackMessage = "La solicitud tardó demasiado. Revisá tu conexión e intentá de nuevo.";
 			} else {
-				fallbackMessage = `Error de red: ${error.message ?? "No se pudo conectar con la API"}`;
+				fallbackMessage = "Sin conexión a internet. Revisá tu red e intentá de nuevo.";
 			}
 		} else if (status === 404) {
-			fallbackMessage = "Recurso no encontrado";
+			fallbackMessage = "No se encontró lo que buscabas. Puede que ya no exista.";
 		} else if (status === 500) {
-			fallbackMessage = "Error interno del servidor";
+			fallbackMessage = "Hubo un problema en nuestro servidor. Intentá de nuevo en unos momentos.";
 		} else {
-			fallbackMessage = `Error del servidor (${status ?? "desconocido"})`;
+			fallbackMessage = "Ocurrió un error inesperado. Por favor, intentá de nuevo.";
 		}
 
 		if (status && status >= 500 && status < 600) {
-			return Promise.reject(new ApiRequestError("Error interno del servidor", status));
+			return Promise.reject(new ApiRequestError("Hubo un problema en nuestro servidor. Intentá de nuevo en unos momentos.", status));
 		}
 
 		return Promise.reject(new ApiRequestError(apiMessage ?? fallbackMessage, status));

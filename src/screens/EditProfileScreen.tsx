@@ -18,7 +18,8 @@ import { useAuth } from "@context/AuthContext";
 import * as ImagePicker from "expo-image-picker";
 import { updateProfile, updateProfilePicture } from "@services/users";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getInitials } from "@utils/index";
+import { getInitials, getErrorMessage } from "@utils/index";
+import { COLORS } from "@constants/colors";
 
 const MAX_DESCRIPTION = 500;
 
@@ -26,7 +27,7 @@ export const EditProfileScreen = () => {
   const router = useRouter();
   const { user, refreshUser } = useAuth();
   const { showAlert } = useAppAlert();
-  
+
   const [name, setName] = useState(user?.name ?? "");
   const [description, setDescription] = useState(user?.description ?? "");
   const [showNameError, setShowNameError] = useState(false);
@@ -41,7 +42,7 @@ export const EditProfileScreen = () => {
       setShowNameError(true);
       return;
     }
-    
+
     setIsSaving(true);
     try {
       await updateProfile({
@@ -56,11 +57,10 @@ export const EditProfileScreen = () => {
       });
       router.back();
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "No se pudo actualizar el perfil";
       showAlert({
         type: "error",
-        title: "Error",
-        message,
+        title: "No se pudo actualizar",
+        message: getErrorMessage(error, "No se pudo actualizar el perfil. Intentá de nuevo."),
       });
     } finally {
       setIsSaving(false);
@@ -69,21 +69,20 @@ export const EditProfileScreen = () => {
 
   const handlePickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permiso denegado', 'Necesitamos permiso para acceder a tus fotos.');
+    if (status !== "granted") {
+      Alert.alert("Permiso denegado", "Necesitamos permiso para acceder a tus fotos.");
       return;
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+      mediaTypes: ["images"],
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.7,
     });
 
     if (!result.canceled && result.assets && result.assets.length > 0) {
-      const selectedUri = result.assets[0].uri;
-      uploadImage(selectedUri);
+      uploadImage(result.assets[0].uri);
     }
   };
 
@@ -98,11 +97,10 @@ export const EditProfileScreen = () => {
         message: "Tu foto de perfil ha sido actualizada.",
       });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "No se pudo subir la imagen";
       showAlert({
         type: "error",
-        title: "Error",
-        message,
+        title: "No se pudo subir la imagen",
+        message: getErrorMessage(error, "No se pudo subir la imagen. Intentá de nuevo."),
       });
     } finally {
       setIsUploading(false);
@@ -111,30 +109,55 @@ export const EditProfileScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
-      {/* Header */}
+      {/* Header naranja */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.headerBack}
-            onPress={() => router.back()}
-            disabled={isSaving}
-          >
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
+          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()} disabled={isSaving}>
+            <Ionicons name="arrow-back" size={20} color={COLORS.white} />
           </TouchableOpacity>
+
           <Text style={styles.headerTitle}>Editar perfil</Text>
+
           <TouchableOpacity
-            style={styles.headerChip}
+            style={[styles.saveChip, isSaving && styles.saveChipDisabled]}
             activeOpacity={0.8}
             onPress={handleSave}
             disabled={isSaving}
           >
             {isSaving ? (
-              <ActivityIndicator size="small" color="#fef3c7" />
+              <ActivityIndicator size="small" color={COLORS.primary} />
             ) : (
-              <Text style={styles.headerChipText}>Guardar</Text>
+              <Text style={styles.saveChipText}>Guardar</Text>
             )}
+          </TouchableOpacity>
+        </View>
+
+        {/* Avatar hero dentro del header naranja */}
+        <View style={styles.avatarHero}>
+          <View style={styles.avatarRing}>
+            <View style={styles.avatar}>
+              {isUploading ? (
+                <ActivityIndicator size="large" color={COLORS.primary} />
+              ) : user?.profile_picture_url ? (
+                <Image source={{ uri: user.profile_picture_url }} style={styles.avatarImage} />
+              ) : (
+                <Text style={styles.avatarText}>{initials}</Text>
+              )}
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={styles.changePhotoBtn}
+            activeOpacity={0.8}
+            onPress={handlePickImage}
+            disabled={isUploading}
+          >
+            <Ionicons name="camera-outline" size={14} color={COLORS.white} />
+            <Text style={styles.changePhotoBtnText}>
+              {user?.profile_picture_url ? "Cambiar foto" : "Agregar foto"}
+            </Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -145,71 +168,69 @@ export const EditProfileScreen = () => {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Avatar */}
-        <View style={styles.avatarSection}>
-          <View style={styles.avatar}>
-            {isUploading ? (
-              <ActivityIndicator size="large" color="#c2410c" />
-            ) : user?.profile_picture_url ? (
-              <Image source={{ uri: user.profile_picture_url }} style={styles.avatarImage} />
-            ) : (
-              <Text style={styles.avatarText}>{initials}</Text>
-            )}
-          </View>
-          <TouchableOpacity 
-            activeOpacity={0.7} 
-            onPress={handlePickImage}
-            disabled={isUploading}
-          >
-            <Text style={styles.editPhotoText}>
-              {user?.profile_picture_url ? "Cambiar foto" : "Agregar foto"}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Name */}
-        <View style={styles.fieldGroup}>
-          <Text style={styles.fieldLabel}>Nombre</Text>
+        {/* Nombre */}
+        <Text style={styles.groupLabel}>Nombre</Text>
+        <View style={styles.fieldCard}>
           <TextInput
-            style={[
-              styles.textInput,
-              showNameError && !isNameValid && styles.textInputError,
-            ]}
+            style={[styles.textInput, showNameError && !isNameValid && styles.textInputError]}
             value={name}
             onChangeText={(t) => {
               setName(t);
               if (showNameError && t.trim().length >= 4) setShowNameError(false);
             }}
-            placeholder="Tu nombre"
-            placeholderTextColor="#a8a29e"
+            placeholder="Tu nombre completo"
+            placeholderTextColor={COLORS.gray[400]}
             editable={!isSaving}
+            selectionColor={COLORS.primary}
           />
-          {showNameError && !isNameValid && (
-            <Text style={styles.fieldError}>El nombre debe tener al menos 4 caracteres</Text>
-          )}
         </View>
+        {showNameError && !isNameValid && (
+          <Text style={styles.fieldError}>El nombre debe tener al menos 4 caracteres</Text>
+        )}
 
-        {/* Description */}
-        <View style={styles.fieldGroup}>
-          <Text style={styles.fieldLabel}>Descripción</Text>
-          <View style={styles.textAreaContainer}>
-            <TextInput
-              style={styles.textArea}
-              value={description}
-              onChangeText={(text) =>
-                text.length <= MAX_DESCRIPTION && setDescription(text)
-              }
-              placeholder="Contá algo sobre vos o tu negocio"
-              placeholderTextColor="#a8a29e"
-              multiline
-              textAlignVertical="top"
-              editable={!isSaving}
+        {/* Descripción */}
+        <Text style={[styles.groupLabel, { marginTop: 20 }]}>Descripción</Text>
+        <View style={styles.fieldCard}>
+          <TextInput
+            style={styles.textArea}
+            value={description}
+            onChangeText={(text) => text.length <= MAX_DESCRIPTION && setDescription(text)}
+            placeholder="Contá algo sobre vos o tu negocio..."
+            placeholderTextColor={COLORS.gray[400]}
+            multiline
+            textAlignVertical="top"
+            editable={!isSaving}
+            selectionColor={COLORS.primary}
+          />
+          <View style={styles.charCounterRow}>
+            <View
+              style={[
+                styles.charBar,
+                { width: `${(description.length / MAX_DESCRIPTION) * 100}%` as any },
+              ]}
             />
             <Text style={styles.charCounter}>
-              {description.length} / {MAX_DESCRIPTION}
+              {description.length}/{MAX_DESCRIPTION}
             </Text>
           </View>
         </View>
+
+        {/* Guardar button grande abajo */}
+        <TouchableOpacity
+          style={[styles.saveButton, isSaving && styles.saveButtonDisabled]}
+          activeOpacity={0.85}
+          onPress={handleSave}
+          disabled={isSaving}
+        >
+          {isSaving ? (
+            <ActivityIndicator size="small" color={COLORS.white} />
+          ) : (
+            <>
+              <Ionicons name="checkmark-circle-outline" size={18} color={COLORS.white} />
+              <Text style={styles.saveButtonText}>Guardar cambios</Text>
+            </>
+          )}
+        </TouchableOpacity>
       </ScrollView>
     </View>
   );
@@ -218,125 +239,210 @@ export const EditProfileScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.primaryContainer,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
+
+  // Header
   header: {
-    backgroundColor: "#c2410c",
-    paddingTop: 12,
-    paddingBottom: 10,
-    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 8,
+    backgroundColor: COLORS.primary,
   },
-  headerBack: {
-    width: 22,
-    height: 22,
+  navBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.15)",
     alignItems: "center",
     justifyContent: "center",
   },
   headerTitle: {
-    color: "#ffffff",
-    fontSize: 16,
+    color: COLORS.white,
+    fontSize: 17,
+    fontWeight: "700",
+    letterSpacing: -0.3,
+  },
+  saveChip: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    minWidth: 72,
+    alignItems: "center",
+  },
+  saveChipDisabled: {
+    opacity: 0.6,
+  },
+  saveChipText: {
+    color: COLORS.primary,
+    fontSize: 13,
     fontWeight: "700",
   },
-  headerChip: {
-    backgroundColor: "rgba(254,243,199,0.31)",
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-  },
-  headerChipText: {
-    color: "#fef3c7",
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 14,
-    paddingBottom: 40,
-  },
-  avatarSection: {
+
+  // Avatar hero
+  avatarHero: {
+    backgroundColor: COLORS.primary,
     alignItems: "center",
-    paddingTop: 28,
-    paddingBottom: 24,
+    paddingTop: 8,
+    paddingBottom: 28,
+  },
+  avatarRing: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    borderWidth: 3,
+    borderColor: "rgba(255,255,255,0.3)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+    backgroundColor: "rgba(255,255,255,0.08)",
   },
   avatar: {
     width: 90,
     height: 90,
     borderRadius: 45,
-    backgroundColor: "#f59e0b",
+    backgroundColor: COLORS.warningLight,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 8,
-  },
-  avatarText: {
-    color: "#7c2d12",
-    fontSize: 28,
-    fontWeight: "700",
+    overflow: "hidden",
   },
   avatarImage: {
     width: 90,
     height: 90,
     borderRadius: 45,
   },
-  editPhotoText: {
-    color: "#c2410c",
-    fontSize: 14,
-    fontWeight: "500",
+  avatarText: {
+    color: COLORS.primaryDarker,
+    fontSize: 28,
+    fontWeight: "800",
   },
-  fieldGroup: {
-    marginBottom: 20,
+  changePhotoBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.3)",
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
   },
-  fieldLabel: {
-    color: "#1c1917",
-    fontSize: 14,
+  changePhotoBtnText: {
+    color: COLORS.white,
+    fontSize: 13,
     fontWeight: "600",
+  },
+
+  // Scroll
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 40,
+  },
+
+  // Fields
+  groupLabel: {
+    color: COLORS.primaryDark,
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
     marginBottom: 8,
+    marginLeft: 4,
+    opacity: 0.6,
   },
-  textInputError: {
-    borderColor: "#c2410c",
-  },
-  fieldError: {
-    color: "#c2410c",
-    fontSize: 12,
-    marginTop: 4,
+  fieldCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+    overflow: "hidden",
   },
   textInput: {
-    borderWidth: 1,
-    borderColor: "#d6d3d1",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 14,
-    color: "#1c1917",
-    backgroundColor: "#fafaf9",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 15,
+    color: COLORS.gray[900],
   },
-  textAreaContainer: {
-    borderWidth: 1,
-    borderColor: "#d6d3d1",
-    borderRadius: 10,
-    backgroundColor: "#fafaf9",
-    paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 8,
-    minHeight: 120,
+  textInputError: {
+    borderWidth: 1.5,
+    borderColor: COLORS.error,
+  },
+  fieldError: {
+    color: COLORS.error,
+    fontSize: 12,
+    marginTop: 6,
+    marginLeft: 4,
+    fontWeight: "500",
   },
   textArea: {
-    fontSize: 14,
-    color: "#1c1917",
-    flex: 1,
-    minHeight: 80,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 8,
+    fontSize: 15,
+    color: COLORS.gray[900],
+    minHeight: 120,
+  },
+  charCounterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 8,
+  },
+  charBar: {
+    height: 3,
+    backgroundColor: COLORS.primary,
+    borderRadius: 2,
+    flex: 0,
+    opacity: 0.5,
+    maxWidth: 80,
   },
   charCounter: {
-    color: "#a8a29e",
-    fontSize: 12,
-    textAlign: "right",
-    marginTop: 4,
+    color: COLORS.gray[400],
+    fontSize: 11,
+    fontWeight: "500",
+  },
+
+  // Save button
+  saveButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: COLORS.primary,
+    borderRadius: 16,
+    paddingVertical: 15,
+    marginTop: 28,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  saveButtonDisabled: {
+    opacity: 0.5,
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  saveButtonText: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: "800",
+    letterSpacing: -0.3,
   },
 });

@@ -16,7 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getInitials } from "@utils/index";
+import { getInitials, getErrorMessage } from "@utils/index";
 import { getOrderById, updateOrderStatus } from "@services/orders";
 import { getProductById } from "@services/products";
 import { getPublicProfile } from "@services/users";
@@ -83,7 +83,7 @@ export const SaleDetailScreen = () => {
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Hubo un problema al cargar los detalles de la venta"
+        getErrorMessage(err, "Hubo un problema al cargar los detalles de la venta. Intentá de nuevo.")
       );
     } finally {
       setIsLoading(false);
@@ -110,8 +110,8 @@ export const SaleDetailScreen = () => {
     } catch (err) {
       showAlert({
         type: "error",
-        title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo actualizar el estado. Por favor, reintenta.",
+        title: "No se pudo actualizar",
+        message: getErrorMessage(err, "No se pudo actualizar el estado. Por favor, intentá de nuevo."),
       });
     } finally {
       setIsUpdating(false);

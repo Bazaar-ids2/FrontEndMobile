@@ -18,10 +18,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getInitials } from "@utils/index";
+import { getInitials, getErrorMessage } from "@utils/index";
 import { useCart } from "@context/CartContext";
 import { getProductById, deleteProduct, toggleProductState, changeStock } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
+import { SkeletonLoader } from "@components/SkeletonLoader";
+import { ScreenLoader } from "@components/ScreenLoader";
+import { COLORS, SHADOWS, BORDER_RADIUS, OPACITY } from "@constants/colors";
+import { FONT_SIZES, FONT_WEIGHTS, LINE_HEIGHTS } from "@constants/typography";
+import { SPACING } from "@constants/spacing";
 import type { ProductDetailItem } from "@/types";
 import { API_BASE_URL } from "@constants/index";
 import { NotificationBell } from "@components/index";
@@ -120,7 +125,7 @@ export const ProductDetailScreen = () => {
       setQuantity(1);
       setCurrentImageIndex(0);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo cargar el producto");
+      setError(getErrorMessage(err, "No se pudo cargar el producto. Intentá de nuevo."));
       setProduct(null);
     } finally {
       setIsLoading(false);
@@ -173,7 +178,7 @@ export const ProductDetailScreen = () => {
       showAlert({
         type: "error",
         title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo agregar al carrito",
+        message: getErrorMessage(err, "No se pudo agregar al carrito. Intentá de nuevo."),
       });
     } finally {
       setIsAddingToCart(false);
@@ -206,7 +211,7 @@ export const ProductDetailScreen = () => {
               showAlert({
                 type: "error",
                 title: "Error",
-                message: err instanceof Error ? err.message : "No se pudo eliminar la publicación",
+                message: getErrorMessage(err, "No se pudo eliminar la publicación. Intentá de nuevo."),
               });
             } finally {
               setIsDeleting(false);
@@ -252,7 +257,7 @@ export const ProductDetailScreen = () => {
               showAlert({
                 type: "error",
                 title: "Error",
-                message: err instanceof Error ? err.message : "No se pudo cambiar el estado",
+                message: getErrorMessage(err, "No se pudo cambiar el estado. Intentá de nuevo."),
               });
             } finally {
               setIsTogglingState(false);
@@ -285,24 +290,16 @@ export const ProductDetailScreen = () => {
       showAlert({
         type: "error",
         title: "Error",
-        message: err instanceof Error ? err.message : "No se pudo actualizar la wishlist",
+        message: getErrorMessage(err, "No se pudo actualizar la lista de deseos. Intentá de nuevo."),
       });
     }
   };
 
   const renderContent = () => {
-    if (isLoading) {
-      return (
-        <View style={styles.feedbackState}>
-          <ActivityIndicator size="small" color="#c2410c" />
-          <Text style={styles.feedbackText}>Cargando producto...</Text>
-        </View>
-      );
-    }
-
     if (error || !product) {
       return (
         <View style={styles.feedbackState}>
+          <Ionicons name="alert-circle-outline" size={48} color={COLORS.gray[300]} />
           <Text style={styles.feedbackText}>{error ?? "Producto no encontrado"}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={loadProduct}>
             <Text style={styles.retryButtonText}>Reintentar</Text>
@@ -313,51 +310,38 @@ export const ProductDetailScreen = () => {
 
     return (
       <>
-        <View style={styles.section}>
-          <Text style={styles.productName}>{product.name}</Text>
-        </View>
-
+        {/* ── Full-bleed Hero Image ── */}
         <View style={styles.imageContainer}>
           {currentImage ? (
             <ScrollView
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              decelerationRate="fast"
-              bounces={false}
-              onMomentumScrollEnd={(event) =>
-                handleImageScrollEnd(event.nativeEvent.contentOffset.x)
-              }
+              horizontal pagingEnabled showsHorizontalScrollIndicator={false}
+              decelerationRate="fast" bounces={false}
+              onMomentumScrollEnd={(e) => handleImageScrollEnd(e.nativeEvent.contentOffset.x)}
             >
-              {product.images.map((imageUri, index) => (
+              {product.images.map((uri, index) => (
                 <TouchableOpacity
-                  key={`${imageUri}-${index}`}
-                  activeOpacity={0.95}
-                  onPress={() => {
-                    setCurrentImageIndex(index);
-                    setIsImageViewerOpen(true);
-                  }}
+                  key={`${uri}-${index}`} activeOpacity={0.97}
+                  onPress={() => { setCurrentImageIndex(index); setIsImageViewerOpen(true); }}
                 >
-                  <Image
-                    source={{ uri: imageUri }}
-                    style={[styles.productImage, { width: screenWidth }]}
-                    resizeMode="contain"
-                  />
+                  <Image source={{ uri }} style={[styles.productImage, { width: screenWidth }]} resizeMode="contain" />
                 </TouchableOpacity>
               ))}
             </ScrollView>
           ) : (
             <View style={styles.imagePlaceholder}>
-              <Ionicons name="image-outline" size={64} color="#d6d3d1" />
+              <Ionicons name="image-outline" size={72} color={COLORS.gray[300]} />
             </View>
           )}
-          <View style={styles.imageCounter}>
-            <Text style={styles.imageCounterText}>
-              {product.images.length > 0
-                ? `${currentImageIndex + 1}/${product.images.length}`
-                : "0/0"}
-            </Text>
-          </View>
+
+          {/* Dots */}
+          {product.images.length > 1 && (
+            <View style={styles.dotsContainer}>
+              {product.images.map((_, i) => (
+                <View key={i} style={[styles.dot, i === currentImageIndex && styles.dotActive]} />
+              ))}
+            </View>
+          )}
+
           <View style={styles.imageActionsContainer}>
             <TouchableOpacity
               style={styles.imageActionButton}
@@ -367,7 +351,7 @@ export const ProductDetailScreen = () => {
               <Ionicons
                 name={isFavorite ? "heart" : "heart-outline"}
                 size={22}
-                color={isFavorite ? "#dc2626" : "#78716c"}
+                color={isFavorite ? COLORS.error : COLORS.gray[700]}
               />
             </TouchableOpacity>
 
@@ -376,14 +360,39 @@ export const ProductDetailScreen = () => {
               onPress={handleShare}
               activeOpacity={0.7}
             >
-              <Ionicons name="share-social-outline" size={22} color="#78716c" />
+              <Ionicons name="share-social-outline" size={22} color={COLORS.gray[700]} />
             </TouchableOpacity>
           </View>
         </View>
 
-        <View style={styles.section}>
+        {/* ── White "sheet" that overlaps the image ── */}
+        <View style={styles.sheet}>
+
+          {/* Category pill + stock inline */}
+          <View style={styles.sheetTopRow}>
+            <View style={styles.categoryPill}>
+              <Ionicons name="pricetag-outline" size={10} color={COLORS.primary} />
+              <Text style={styles.categoryPillText}>{product.category}</Text>
+            </View>
+            {isOutOfStock ? (
+              <View style={styles.outOfStockPill}>
+                <Text style={styles.outOfStockPillText}>Sin stock</Text>
+              </View>
+            ) : (
+              <View style={styles.inStockPill}>
+                <View style={styles.stockDot} />
+                <Text style={styles.inStockPillText}>{product.stock} disponibles</Text>
+              </View>
+            )}
+          </View>
+
+          {/* Name */}
+          <Text style={styles.productName}>{product.name}</Text>
+
+          {/* Price */}
           <Text style={styles.productPrice}>$ {product.price.toLocaleString("es-AR")}</Text>
-          {isOwner ? (
+
+          {isOwner && (
             <View style={styles.ownerStockRow}>
               {isEditingStock ? (
                 <View style={styles.stockEditContainer}>
@@ -432,71 +441,60 @@ export const ProductDetailScreen = () => {
                 </>
               )}
             </View>
-          ) : (
-            <Text style={[styles.stockText, isOutOfStock ? styles.stockTextOut : undefined]}>
-              {isOutOfStock ? "Sin stock" : `Stock disponible: ${product.stock}`}
-            </Text>
           )}
-        </View>
 
-        <View style={styles.divider} />
+          {/* ── Thin divider ── */}
+          <View style={styles.sheetDivider} />
 
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Vendedor</Text>
-          <TouchableOpacity 
+          {/* ── Seller row (inline, no card) ── */}
+          <TouchableOpacity
             style={[styles.sellerRow, product.seller.isBlocked && styles.sellerRowDisabled]}
             onPress={() => !product.seller.isBlocked && router.push(`/user/${product.sellerId}`)}
             disabled={product.seller.isBlocked}
+            activeOpacity={0.7}
           >
             <View style={[styles.sellerAvatar, product.seller.isBlocked && styles.sellerAvatarBlocked]}>
-              {product.seller.avatar ? (
-                <Image source={{ uri: product.seller.avatar }} style={styles.sellerAvatarImage} />
-              ) : (
-                <Text style={styles.sellerAvatarText}>{getInitials(product.seller.name)}</Text>
-              )}
+              {product.seller.avatar
+                ? <Image source={{ uri: product.seller.avatar }} style={styles.sellerAvatarImage} />
+                : <Text style={styles.sellerAvatarText}>{getInitials(product.seller.name)}</Text>}
             </View>
             <View style={{ flex: 1 }}>
+              <Text style={styles.sellerLabel}>Vendido por</Text>
               <Text style={[styles.sellerName, product.seller.isBlocked && styles.sellerNameBlocked]}>
                 {product.seller.isBlocked ? "Usuario bloqueado" : product.seller.name}
               </Text>
               {product.seller.isBlocked && (
-                <Text style={styles.blockedLabel}>Este usuario no puede realizar operaciones</Text>
+                <Text style={styles.blockedLabel}>No puede realizar operaciones</Text>
               )}
             </View>
             {!product.seller.isBlocked && (
-              <Ionicons name="chevron-forward" size={16} color="#a8a29e" style={{ marginLeft: "auto" }} />
+              <Ionicons name="chevron-forward" size={18} color={COLORS.gray[400]} />
             )}
           </TouchableOpacity>
-        </View>
 
-        <View style={styles.divider} />
+          {/* ── Thin divider ── */}
+          <View style={styles.sheetDivider} />
 
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Descripcion</Text>
+          {/* ── Description (no title, just text with label) ── */}
+          <Text style={styles.descLabel}>Descripción</Text>
           <Text style={styles.descriptionText}>{product.description}</Text>
+
         </View>
 
-        <View style={styles.divider} />
-
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Categoria</Text>
-          <Text style={styles.categoryText}>{product.category}</Text>
-        </View>
-
-        <View style={{ height: 90 }} />
+        <View style={{ height: 110 }} />
       </>
     );
   };
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="dark" backgroundColor={COLORS.gray[50]} />
 
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
           <View style={styles.headerRow}>
             <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-              <Ionicons name="arrow-back" size={22} color="#ffffff" />
+              <Ionicons name="arrow-back" size={22} color={COLORS.white} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -504,7 +502,7 @@ export const ProductDetailScreen = () => {
               activeOpacity={0.8}
               onPress={() => router.push("/(tabs)/search")}
             >
-              <Ionicons name="search-outline" size={16} color="#78716c" />
+              <Ionicons name="search-outline" size={16} color={COLORS.textSecondary} />
               <Text style={styles.searchPlaceholder}>Buscar en Bazaar</Text>
             </TouchableOpacity>
 
@@ -519,13 +517,21 @@ export const ProductDetailScreen = () => {
         </View>
       </SafeAreaView>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {renderContent()}
-      </ScrollView>
+      {isLoading ? (
+        <ScreenLoader
+          title="Preparando producto..."
+          subtitle="Cargando información y fotos"
+          icon="bag-outline"
+        />
+      ) : (
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {renderContent()}
+        </ScrollView>
+      )}
 
       {product && !isLoading && !error ? (
         <SafeAreaView edges={["bottom"]} style={styles.bottomBarSafeArea}>
@@ -545,9 +551,9 @@ export const ProductDetailScreen = () => {
                     disabled={isDeleting || isTogglingState}
                   >
                     {isDeleting ? (
-                      <ActivityIndicator size="small" color="#dc2626" />
+                      <ActivityIndicator size="small" color={COLORS.error} />
                     ) : (
-                      <Ionicons name="trash-outline" size={20} color="#dc2626" />
+                      <Ionicons name="trash-outline" size={20} color={COLORS.error} />
                     )}
                   </TouchableOpacity>
 
@@ -558,12 +564,12 @@ export const ProductDetailScreen = () => {
                     disabled={isDeleting || isTogglingState}
                   >
                     {isTogglingState ? (
-                      <ActivityIndicator size="small" color="#c2410c" />
+                      <ActivityIndicator size="small" color={COLORS.primary} />
                     ) : (
                       <Ionicons
                         name={productState !== "DISABLE" ? "eye-outline" : "eye-off-outline"}
                         size={20}
-                        color="#c2410c"
+                        color={COLORS.primary}
                       />
                     )}
                   </TouchableOpacity>
@@ -575,7 +581,7 @@ export const ProductDetailScreen = () => {
                   onPress={handleEditProduct}
                   disabled={isDeleting || isTogglingState}
                 >
-                  <Ionicons name="create-outline" size={20} color="#ffffff" style={{ marginRight: 8 }} />
+                  <Ionicons name="create-outline" size={20} color={COLORS.white} style={{ marginRight: 8 }} />
                   <Text style={styles.ownerMainButtonText}>Editar publicación</Text>
                 </TouchableOpacity>
               </View>
@@ -587,7 +593,7 @@ export const ProductDetailScreen = () => {
                       <Ionicons
                         name="remove-outline"
                         size={18}
-                        color={quantity <= 1 ? "#d6d3d1" : "#1c1917"}
+                        color={quantity <= 1 ? COLORS.gray[300] : COLORS.textPrimary}
                       />
                     </TouchableOpacity>
                     <Text style={styles.quantityText}>{quantity}</Text>
@@ -598,7 +604,7 @@ export const ProductDetailScreen = () => {
                       <Ionicons
                         name="add-outline"
                         size={18}
-                        color={quantity >= product.stock ? "#d6d3d1" : "#1c1917"}
+                        color={quantity >= product.stock ? COLORS.gray[300] : COLORS.textPrimary}
                       />
                     </TouchableOpacity>
                   </View>
@@ -614,7 +620,7 @@ export const ProductDetailScreen = () => {
                   disabled={Boolean(isOutOfStock) || isAddingToCart}
                 >
                   {isAddingToCart ? (
-                    <ActivityIndicator size="small" color="#ffffff" />
+                    <ActivityIndicator size="small" color={COLORS.white} />
                   ) : (
                     <Text style={styles.addToCartText}>
                       {isOutOfStock ? "Sin stock" : "Agregar al carrito"}
@@ -638,7 +644,7 @@ export const ProductDetailScreen = () => {
             style={styles.imageViewerCloseButton}
             onPress={() => setIsImageViewerOpen(false)}
           >
-            <Ionicons name="close" size={26} color="#ffffff" />
+            <Ionicons name="close" size={26} color={COLORS.white} />
           </TouchableOpacity>
 
           {product && product.images.length > 0 ? (
@@ -682,13 +688,13 @@ export const ProductDetailScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.primaryContainer,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingTop: 12,
     paddingBottom: 16,
     paddingHorizontal: 16,
@@ -707,7 +713,7 @@ const styles = StyleSheet.create({
   },
   searchBar: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.white,
     borderRadius: 8,
     flexDirection: "row",
     alignItems: "center",
@@ -717,7 +723,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   searchPlaceholder: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
     flex: 1,
   },
@@ -729,55 +735,57 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   loginChipText: {
-    color: "#ffffff",
+    color: COLORS.white,
     fontSize: 13,
     fontWeight: "600",
   },
   scroll: {
     flex: 1,
+    backgroundColor: COLORS.primaryContainer,
   },
   scrollContent: {
     paddingBottom: 90,
+    backgroundColor: COLORS.primaryContainer,
   },
   imageContainer: {
-    backgroundColor: "#ffffff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#e7e5e4",
+    backgroundColor: COLORS.primaryContainer,
     position: "relative",
   },
   imagePlaceholder: {
-    height: 300,
+    height: 340,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.gray[100],
   },
   productImage: {
-    height: 300,
+    height: 340,
     width: "100%",
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.gray[50],
   },
-  imageCounter: {
+  dotsContainer: {
     position: "absolute",
-    top: 7,
-    left: 7,
-    backgroundColor: "rgba(210, 209, 205, 0.85)",
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    bottom: 30,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 5,
   },
-  imageCounterText: {
-    color: "#7c2d12",
-    fontSize: 11,
-    fontWeight: "500",
+  dot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "rgba(0,0,0,0.2)",
+  },
+  dotActive: {
+    width: 16,
+    backgroundColor: COLORS.primary,
   },
   imageActionsContainer: {
     position: "absolute",
-    top: 7,
-    right: 7,
-    gap: 8,
-  },
-  imageActionButton: {
-    backgroundColor: "#fef3c7",
+    top: 14,
+    right: 14,
+    backgroundColor: "rgba(255,255,255,0.95)",
     borderRadius: 20,
     width: 40,
     height: 40,
@@ -786,47 +794,110 @@ const styles = StyleSheet.create({
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowRadius: 6,
     elevation: 3,
   },
-  section: {
-    paddingHorizontal: 15,
-    paddingVertical: 14,
+  imageActionButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  productName: {
-    color: "#1c1917",
-    fontSize: 16,
-    fontWeight: "400",
-    letterSpacing: -0.3,
-    lineHeight: 19,
+  // ── Bottom Sheet ───────────────────────────────────────────────────────────
+  sheet: {
+    backgroundColor: COLORS.primaryContainer,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    marginTop: -26,
+    paddingTop: 24,
+    paddingHorizontal: 22,
+    paddingBottom: 600,
+    marginBottom: -600,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    elevation: 8,
   },
-  productPrice: {
-    color: "#1c1917",
-    fontSize: 24,
-    fontWeight: "400",
-    letterSpacing: -0.48,
-    lineHeight: 29,
+  sheetTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
   },
-  stockText: {
-    color: "#1c1917",
-    fontSize: 12,
-    fontWeight: "400",
-    letterSpacing: -0.24,
-    marginTop: 4,
+  categoryPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(194, 65, 12, 0.1)",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(194, 65, 12, 0.25)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
-  stockTextOut: {
-    color: "#b91c1c",
+  categoryPillText: {
+    color: COLORS.primary,
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+  inStockPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#dcfce7",
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  inStockPillText: {
+    color: COLORS.successDark,
+    fontSize: 11,
     fontWeight: "600",
   },
+  outOfStockPill: {
+    backgroundColor: COLORS.errorLighter,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  outOfStockPillText: {
+    color: COLORS.errorDark,
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  stockDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.success,
+  },
+  productName: {
+    color: COLORS.gray[900],
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+    lineHeight: 28,
+    marginBottom: 6,
+  },
+  productPrice: {
+    color: COLORS.primary,
+    fontSize: 34,
+    fontWeight: "800",
+    letterSpacing: -1.2,
+    marginBottom: 22,
+  },
   ownerStockRow: {
-    marginTop: 8,
+    marginBottom: 22,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
   stockLabelLarge: {
     fontSize: 16,
-    color: "#1c1917",
+    color: COLORS.gray[800],
     fontWeight: "500",
   },
   stockValueContainer: {
@@ -875,130 +946,159 @@ const styles = StyleSheet.create({
   stockActionButton: {
     padding: 4,
   },
-  divider: {
+  sheetDivider: {
     height: 1,
-    backgroundColor: "#d9d9d9",
-    marginHorizontal: 0,
-  },
-  sectionLabel: {
-    color: "#1c1917",
-    fontSize: 15,
-    fontWeight: "600",
-    marginBottom: 8,
+    backgroundColor: "rgba(194, 65, 12, 0.15)",
+    marginBottom: 20,
   },
   sellerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
+    marginBottom: 20,
+  },
+  sellerLabel: {
+    color: COLORS.primaryDark,
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    marginBottom: 2,
+    opacity: 0.6,
   },
   sellerAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#f59e0b",
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.primaryLighter,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
+    borderWidth: 2,
+    borderColor: "rgba(194, 65, 12, 0.2)",
   },
   sellerAvatarText: {
-    color: "#7c2d12",
-    fontSize: 12,
+    color: COLORS.white,
+    fontSize: 15,
     fontWeight: "700",
   },
   sellerAvatarImage: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
   },
   sellerName: {
-    color: "#1c1917",
-    fontSize: 14,
-    fontWeight: "500",
-    letterSpacing: -0.28,
+    color: COLORS.gray[900],
+    fontSize: 15,
+    fontWeight: "700",
+    letterSpacing: -0.3,
   },
   sellerNameBlocked: {
-    color: "#78716c",
+    color: COLORS.gray[400],
   },
   sellerAvatarBlocked: {
-    backgroundColor: "#e7e5e4",
+    backgroundColor: COLORS.gray[200],
     opacity: 0.8,
   },
   sellerRowDisabled: {
-    opacity: 0.9,
+    opacity: 0.75,
   },
   blockedLabel: {
-    fontSize: 12,
-    color: "#ef4444",
-    marginTop: 2,
+    fontSize: 11,
+    color: COLORS.error,
+    marginTop: 1,
     fontWeight: "500",
   },
+  descLabel: {
+    color: COLORS.primaryDark,
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    marginBottom: 10,
+    opacity: 0.6,
+  },
   descriptionText: {
-    color: "#000000",
-    fontSize: 13,
-    fontWeight: "400",
-    letterSpacing: -0.21,
-    lineHeight: 17,
-  },
-  categoryText: {
-    color: "#1e1e1e",
+    color: COLORS.gray[800],
     fontSize: 14,
-    fontWeight: "400",
-    letterSpacing: -0.28,
+    lineHeight: 23,
+    letterSpacing: -0.1,
   },
+  // Legacy compat
+  section: { paddingHorizontal: 16, paddingVertical: 14 },
+  stockText: { color: COLORS.textPrimary, fontSize: 12, fontWeight: "400", marginTop: 4 },
+  stockTextOut: { color: COLORS.errorDark, fontWeight: "600" },
+  divider: { height: 1, backgroundColor: COLORS.gray[100] },
+  sectionLabel: { color: COLORS.gray[900], fontSize: 15, fontWeight: "600", marginBottom: 8 },
+  categoryText: { color: COLORS.textPrimary, fontSize: 14, fontWeight: "400" },
   maxStockMessage: {
-    color: "#d97706",
+    color: COLORS.warningDark,
     fontSize: 12,
     fontWeight: "500",
     textAlign: "center",
     paddingVertical: 4,
-    backgroundColor: "#fff7ed",
+    backgroundColor: COLORS.warningLighter,
   },
   bottomBar: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.white,
     borderTopWidth: 1,
-    borderTopColor: "#e7e5e4",
+    borderTopColor: COLORS.gray[100],
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    gap: 10,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 10,
+    gap: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.07,
+    shadowRadius: 18,
+    elevation: 14,
   },
   quantitySelector: {
-    backgroundColor: "#f9f9f9",
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    borderRadius: 6,
+    backgroundColor: COLORS.gray[50],
+    borderWidth: 1.5,
+    borderColor: COLORS.gray[200],
+    borderRadius: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    height: 48,
-    width: 110,
+    height: 52,
+    width: 116,
     paddingHorizontal: 14,
   },
   quantityText: {
-    color: "#1c1917",
-    fontSize: 11,
-    fontWeight: "600",
+    color: COLORS.gray[900],
+    fontSize: 16,
+    fontWeight: "700",
   },
   addToCartButton: {
     flex: 1,
-    backgroundColor: "#c2410c",
-    borderRadius: 6,
-    height: 48,
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
+    height: 52,
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
   },
   addToCartButtonDisabled: {
-    opacity: 0.4,
+    opacity: 0.45,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   addToCartText: {
-    color: "#ffffff",
+    color: COLORS.white,
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "800",
+    letterSpacing: 0.2,
   },
   ownerActionsContainer: {
     flex: 1,
@@ -1011,45 +1111,45 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   ownerSecondaryButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
+    width: 52,
+    height: 52,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   deleteButton: {
-    backgroundColor: "#fef2f2",
-    borderColor: "#fee2e2",
+    backgroundColor: COLORS.errorLighter,
+    borderColor: COLORS.errorLighter,
   },
   toggleStateButton: {
-    backgroundColor: "#fff7ed",
-    borderColor: "#ffedd5",
+    backgroundColor: COLORS.warningLighter,
+    borderColor: COLORS.warningLighter,
   },
   actionDisabled: {
     opacity: 0.5,
   },
   ownerMainButton: {
     flex: 1,
-    height: 48,
-    backgroundColor: "#c2410c",
-    borderRadius: 12,
+    height: 52,
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#c2410c",
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 5,
   },
   ownerMainButtonText: {
-    color: "#ffffff",
+    color: COLORS.white,
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "800",
   },
   bottomBarSafeArea: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.white,
     position: "absolute",
     bottom: 0,
     left: 0,
@@ -1062,18 +1162,18 @@ const styles = StyleSheet.create({
     paddingTop: 60,
   },
   feedbackText: {
-    color: "#57534e",
+    color: COLORS.textSecondary,
     fontSize: 13,
     textAlign: "center",
   },
   retryButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   retryButtonText: {
-    color: "#ffffff",
+    color: COLORS.white,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1114,7 +1214,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   imageViewerCounterText: {
-    color: "#ffffff",
+    color: COLORS.white,
     fontSize: 12,
     fontWeight: "600",
   },

@@ -2,23 +2,28 @@ import { useState } from "react";
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
-  StyleSheet,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  ActivityIndicator,
+  StyleSheet,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInUp, FadeIn } from "react-native-reanimated";
-import { AnimatedPressable } from "@components/AnimatedPressable";
+import { Button } from "@components/Button";
+import { TextInput } from "@components/TextInput";
+import { Badge } from "@components/Badge";
+import { ProgressBar } from "@components/ProgressBar";
 import { registerUser } from "@services/users";
 import { ApiRequestError } from "@services/api";
 import { useAppAlert } from "@context/AppAlertContext";
+import { getErrorMessage } from "@utils/index";
+import { COLORS, BORDER_RADIUS } from "@constants/colors";
+import { SPACING } from "@constants/spacing";
+import { TEXT_STYLES } from "@constants/typography";
 
 type PasswordStrength = "none" | "low" | "medium" | "high";
 
@@ -41,11 +46,11 @@ const getStrength = (password: string): PasswordStrength => {
 
 const strengthConfig: Record<
   Exclude<PasswordStrength, "none">,
-  { label: string; color: string; progress: number }
+  { label: string; color: string; progress: number; variant: "error" | "warning" | "success" }
 > = {
-  low: { label: "Baja", color: "#b91c1c", progress: 0.33 },
-  medium: { label: "Media", color: "#d97706", progress: 0.66 },
-  high: { label: "Alta", color: "#2e7820", progress: 1 },
+  low: { label: "Baja", color: COLORS.error[500], progress: 0.33, variant: "error" },
+  medium: { label: "Media", color: COLORS.warning[500], progress: 0.66, variant: "warning" },
+  high: { label: "Alta", color: COLORS.success[500], progress: 1, variant: "success" },
 };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -112,15 +117,8 @@ export const RegisterScreen = () => {
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === 409) {
         setRegisterError("Ya existe una cuenta con este correo electrónico");
-      } else if (error instanceof ApiRequestError || error instanceof Error) {
-        const msg = error.message;
-        setRegisterError(
-          msg && typeof msg === "string" && msg.trim().length > 0
-            ? msg
-            : "Ocurrió un error al crear la cuenta"
-        );
       } else {
-        setRegisterError("Ocurrió un error al crear la cuenta");
+        setRegisterError(getErrorMessage(error, "Ocurrió un error al crear la cuenta. Intentá de nuevo."));
       }
     } finally {
       setIsRegistering(false);
@@ -129,116 +127,89 @@ export const RegisterScreen = () => {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: COLORS.primaryContainer }]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Top nav */}
-      <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
-        <View style={styles.topNav}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="chevron-back" size={20} color="#ffffff" />
+      <SafeAreaView edges={["top"]} style={[styles.topSafeArea, { backgroundColor: COLORS.primary }]}>
+        <View style={[styles.topNav, { backgroundColor: COLORS.primary }]}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+            <Ionicons name="chevron-back" size={24} color={COLORS.white} />
           </TouchableOpacity>
-          <Text style={styles.topNavTitle}>Crear cuenta</Text>
         </View>
       </SafeAreaView>
 
       <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        style={[styles.scroll, { backgroundColor: COLORS.primaryContainer }]}
+        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer }]}
         keyboardShouldPersistTaps="handled"
       >
+        <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.titleContainer}>
+          <Text style={[TEXT_STYLES.displayMedium, { color: COLORS.primary, textAlign: "center" }]}>Crear cuenta</Text>
+        </Animated.View>
+
         {/* Form card */}
         <Animated.View
           entering={FadeInUp.delay(150).duration(450)}
-          style={styles.card}
+          style={[styles.card, { backgroundColor: COLORS.white, borderColor: COLORS.gray[200] }]}
         >
           {registerError && (
-            <View style={styles.errorBanner}>
-              <Ionicons name="alert-circle" size={16} color="#b91c1c" />
-              <Text style={styles.errorBannerText}>{registerError}</Text>
+            <View style={[styles.errorBanner, { backgroundColor: COLORS.error[50] }]}>
+              <Ionicons name="alert-circle" size={18} color={COLORS.error[600]} />
+              <Text style={[styles.errorBannerText, { color: COLORS.error[700] }]}>{registerError}</Text>
             </View>
           )}
 
-          <Text style={styles.label}>Nombre completo</Text>
           <TextInput
-            style={[styles.input, errors.name && styles.inputError]}
+            label="Nombre completo"
             placeholder="Juan García"
-            placeholderTextColor="#78716c"
             value={name}
             onChangeText={setName}
             autoComplete="name"
             autoCapitalize="words"
+            error={errors.name ? "El nombre es obligatorio" : undefined}
           />
-          {errors.name && (
-            <Text style={styles.fieldError}>El nombre es obligatorio</Text>
-          )}
 
-          <Text style={styles.label}>Correo electrónico</Text>
           <TextInput
-            style={[styles.input, errors.email && styles.inputError]}
+            label="Correo electrónico"
             placeholder="tu@email.com"
-            placeholderTextColor="#78716c"
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
+            error={
+              errors.email
+                ? email.trim().length === 0
+                  ? "El correo es obligatorio"
+                  : "Ingresá un correo válido"
+                : undefined
+            }
           />
-          {errors.email && (
-            <Text style={styles.fieldError}>
-              {email.trim().length === 0
-                ? "El correo es obligatorio"
-                : "Ingresá un correo válido"}
-            </Text>
-          )}
 
-          <Text style={styles.label}>Contraseña</Text>
-          <View style={styles.passwordContainer}>
-            <TextInput
-              style={styles.passwordInput}
-              placeholder="••••••••"
-              placeholderTextColor="#78716c"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              autoComplete="new-password"
-            />
-            <TouchableOpacity
-              style={styles.eyeButton}
-              onPress={() => setShowPassword(!showPassword)}
-            >
-              <Ionicons
-                name={showPassword ? "eye-outline" : "eye-off-outline"}
-                size={20}
-                color="#78716c"
-              />
-            </TouchableOpacity>
-          </View>
+          <TextInput
+            label="Contraseña"
+            placeholder="••••••••"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoComplete="new-password"
+          />
 
-          {/* Strength bar */}
+          {/* Strength bar and requirements */}
           {password.length > 0 && strength !== "none" && (
             <>
-              <View style={styles.strengthBarBg}>
-                <View
-                  style={[
-                    styles.strengthBarFill,
-                    {
-                      width: `${strengthConfig[strength].progress * 100}%`,
-                      backgroundColor: strengthConfig[strength].color,
-                    },
-                  ]}
-                />
-              </View>
-
+              <ProgressBar 
+                progress={strengthConfig[strength].progress * 100} 
+                color={strengthConfig[strength].variant}
+                height={6}
+              />
               <Text
                 style={[
-                  styles.strengthText,
-                  { color: strengthConfig[strength].color },
+                  TEXT_STYLES.captionSmall,
+                  { color: strengthConfig[strength].color, marginTop: SPACING[2] },
                 ]}
               >
                 Fortaleza: {strengthConfig[strength].label}
@@ -248,75 +219,79 @@ export const RegisterScreen = () => {
 
           {/* Password requirements */}
           {password.length > 0 && (
-            <View style={styles.checksContainer}>
-              <Text style={styles.checksRow}>
-                <CheckMark passed={checks.minLength} /> 8+ caracteres{"  "}
-                <CheckMark passed={checks.hasUppercase} /> Mayúscula{"  "}
-                <CheckMark passed={checks.hasLowercase} /> Minúscula
-              </Text>
-              <Text style={styles.checksRowCenter}>
-                <CheckMark passed={checks.hasNumber} /> Número{"  "}
-                <CheckMark passed={checks.hasSpecial} /> Símbolo especial
-              </Text>
+            <View style={{ marginTop: SPACING[3] }}>
+              <View style={styles.checksRow}>
+                <CheckMark passed={checks.minLength} />
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.minLength ? COLORS.success[600] : COLORS.gray[500] }]}>
+                  8+ caracteres
+                </Text>
+                <View style={{ flex: 1 }} />
+                <CheckMark passed={checks.hasUppercase} />
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasUppercase ? COLORS.success[600] : COLORS.gray[500] }]}>
+                  Mayúscula
+                </Text>
+              </View>
+              <View style={[styles.checksRow, { marginTop: SPACING[2] }]}>
+                <CheckMark passed={checks.hasLowercase} />
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasLowercase ? COLORS.success[600] : COLORS.gray[500] }]}>
+                  Minúscula
+                </Text>
+                <View style={{ flex: 1 }} />
+                <CheckMark passed={checks.hasNumber} />
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasNumber ? COLORS.success[600] : COLORS.gray[500] }]}>
+                  Número
+                </Text>
+              </View>
+              <View style={[styles.checksRow, { marginTop: SPACING[2] }]}>
+                <CheckMark passed={checks.hasSpecial} />
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasSpecial ? COLORS.success[600] : COLORS.gray[500] }]}>
+                  Símbolo especial
+                </Text>
+              </View>
             </View>
           )}
+          
           {errors.password && (
-            <Text style={styles.fieldError}>
-              La contraseña no cumple todos los requisitos indicados arriba
+            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.error[600], marginTop: SPACING[3] }]}>
+              La contraseña no cumple todos los requisitos
             </Text>
           )}
 
-          <Text style={styles.label}>Repetir contraseña</Text>
-          <View
-            style={[
-              styles.passwordContainer,
-              errors.confirmPassword && styles.inputError,
-            ]}
-          >
-            <TextInput
-              style={styles.passwordInput}
-              placeholder="••••••••"
-              placeholderTextColor="#78716c"
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              secureTextEntry={!showConfirmPassword}
-              autoComplete="new-password"
-            />
-            <TouchableOpacity
-              style={styles.eyeButton}
-              onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-            >
-              <Ionicons
-                name={showConfirmPassword ? "eye-outline" : "eye-off-outline"}
-                size={20}
-                color="#78716c"
-              />
-            </TouchableOpacity>
-          </View>
+          <TextInput
+            label="Repetir contraseña"
+            placeholder="••••••••"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            secureTextEntry
+            autoComplete="new-password"
+            error={errors.confirmPassword}
+          />
           {confirmPassword.length > 0 && !passwordsMatch && (
-            <Text style={styles.fieldError}>Las contraseñas no coinciden</Text>
+            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.error[600], marginTop: SPACING[2] }]}>
+              Las contraseñas no coinciden
+            </Text>
           )}
           {confirmPassword.length > 0 && passwordsMatch && (
-            <Text style={[styles.fieldError, { color: "#16a34a" }]}>✓ Las contraseñas coinciden</Text>
+            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.success[600], marginTop: SPACING[2] }]}>
+              ✓ Las contraseñas coinciden
+            </Text>
           )}
 
-          <AnimatedPressable
-            style={[styles.submitButton, (!isFormValid || isRegistering) && styles.submitButtonDisabled]}
+          <Button
+            text={isRegistering ? "Registrando..." : "Continuar"}
             onPress={handleRegister}
             disabled={!isFormValid || isRegistering}
-          >
-            {isRegistering ? (
-              <ActivityIndicator color="#ffffff" />
-            ) : (
-              <Text style={styles.submitButtonText}>Continuar</Text>
-            )}
-          </AnimatedPressable>
+            variant="solid"
+            color="primary"
+            size="lg"
+            fullWidth
+            style={{ marginTop: SPACING[5] }}
+          />
         </Animated.View>
 
         <Animated.View entering={FadeIn.delay(400).duration(400)}>
-          <Text style={styles.terms}>
-            Al registrarte aceptas los Términos y condiciones y la Política de
-            privacidad
+          <Text style={[TEXT_STYLES.captionSmall, { textAlign: "center", color: COLORS.gray[600], marginHorizontal: SPACING[4] }]}>
+            Al registrarte aceptas los Términos y condiciones y la Política de privacidad
           </Text>
         </Animated.View>
       </ScrollView>
@@ -325,185 +300,81 @@ export const RegisterScreen = () => {
 };
 
 const CheckMark = ({ passed }: { passed: boolean }) => (
-  <Text style={{ color: passed ? "#2e7820" : "#78716c" }}>
-    {passed ? "✓" : "✗"}
+  <Text style={{ color: passed ? COLORS.success[600] : COLORS.gray[400], fontWeight: "600" }}>
+    {passed ? "✓" : "○"}
   </Text>
 );
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fef3c7",
-  },
-  topSafeArea: {
-    backgroundColor: "#c2410c",
-  },
+  container: { flex: 1 },
+  topSafeArea: { flex: 0 },
   topNav: {
-    backgroundColor: "#c2410c",
     height: 56,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: SPACING[4],
+    position: "relative",
   },
   backButton: {
     position: "absolute",
-    left: 16,
-    width: 20,
-    height: 20,
+    left: SPACING[4],
+    width: 28,
+    height: 28,
     alignItems: "center",
     justifyContent: "center",
   },
-  topNavTitle: {
-    color: "#ffffff",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  scroll: {
-    flex: 1,
-  },
+  scroll: { flex: 1 },
   scrollContent: {
-    paddingBottom: 40,
-    gap: 15,
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingBottom: SPACING[5],
+    gap: SPACING[3],
+  },
+  titleContainer: {
+    paddingHorizontal: SPACING[4],
+    marginBottom: SPACING[2],
+    alignItems: "center",
   },
   card: {
-    backgroundColor: "#fef3c7",
     borderWidth: 1,
-    borderColor: "#e7e5e4",
-    borderRadius: 16,
-    marginHorizontal: 16,
-    marginTop: 16,
-    paddingHorizontal: 20,
-    paddingTop: 28,
-    paddingBottom: 24,
-    shadowColor: "#c2410c",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
-  },
-  label: {
-    color: "#1c1917",
-    fontSize: 13,
-    fontWeight: "600",
-    marginBottom: 7,
-    marginTop: 14,
-  },
-  input: {
-    backgroundColor: "#f9f9f9",
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    borderRadius: 10,
-    height: 48,
-    paddingHorizontal: 16,
-    fontSize: 14,
-    color: "#1c1917",
-  },
-  passwordContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#f9f9f9",
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    borderRadius: 10,
-    height: 48,
-  },
-  passwordInput: {
-    flex: 1,
-    paddingHorizontal: 16,
-    fontSize: 14,
-    color: "#1c1917",
-    height: "100%",
-  },
-  eyeButton: {
-    paddingHorizontal: 12,
-    height: "100%",
-    justifyContent: "center",
-  },
-  strengthBarBg: {
-    backgroundColor: "#fef3c7",
-    borderRadius: 3,
-    height: 5,
-    marginTop: 10,
-    overflow: "hidden",
-  },
-  strengthBarFill: {
-    height: 5,
-    borderRadius: 3,
-  },
-  strengthText: {
-    fontSize: 12,
-    fontWeight: "700",
-    marginTop: 4,
-  },
-  checksContainer: {
-    backgroundColor: "#fef3c7",
-    borderRadius: 6,
-    marginTop: 14,
-    alignItems: "center",
-  },
-  checksRow: {
-    fontSize: 11,
-    fontWeight: "500",
-    lineHeight: 19,
-    color: "#78716c",
-  },
-  checksRowCenter: {
-    fontSize: 11,
-    fontWeight: "500",
-    lineHeight: 19,
-    color: "#78716c",
-    textAlign: "center",
-  },
-  inputError: {
-    borderColor: "#c2410c",
-  },
-  fieldError: {
-    color: "#c2410c",
-    fontSize: 11,
-    marginTop: 4,
+    borderRadius: BORDER_RADIUS.xl,
+    marginHorizontal: SPACING[4],
+    marginTop: SPACING[4],
+    paddingHorizontal: SPACING[4],
+    paddingTop: SPACING[5],
+    paddingBottom: SPACING[5],
   },
   errorBanner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    backgroundColor: "#fee2e2",
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 10,
+    gap: SPACING[2],
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING[3],
+    marginBottom: SPACING[3],
   },
   errorBannerText: {
-    color: "#b91c1c",
     fontSize: 13,
     fontWeight: "500",
     flex: 1,
   },
-  submitButton: {
-    backgroundColor: "#c2410c",
-    borderRadius: 12,
-    height: 50,
+  passwordContainer: {
+    flexDirection: "row",
     alignItems: "center",
+    borderWidth: 1,
+    borderColor: COLORS.gray[200],
+    borderRadius: BORDER_RADIUS.md,
+    height: 48,
+    paddingRight: SPACING[2],
+  },
+  eyeButton: {
+    paddingHorizontal: SPACING[3],
+    height: "100%",
     justifyContent: "center",
-    marginTop: 20,
-    shadowColor: "#c2410c",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
   },
-  submitButtonDisabled: {
-    opacity: 0.5,
-  },
-  submitButtonText: {
-    color: "#ffffff",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  terms: {
-    color: "#78716c",
-    fontSize: 11,
-    lineHeight: 16.5,
-    textAlign: "center",
-    marginHorizontal: 58,
+  checksRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING[2],
   },
 });

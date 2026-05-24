@@ -20,7 +20,11 @@ import { useAuth } from "@context/AuthContext";
 import { getCategories, createProduct } from "@services/products";
 import type { CategoryApi } from "@/types";
 import { useAppAlert } from "@context/AppAlertContext";
+import { getErrorMessage } from "@utils/index";
 import DraggableFlatList, { ShadowDecorator, RenderItemParams } from "react-native-draggable-flatlist";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import { COLORS, BORDER_RADIUS, SHADOWS } from "@constants/colors";
+import { SPACING } from "@constants/spacing";
 
 const MAX_DESCRIPTION = 500;
 const MAX_IMAGES = 6;
@@ -73,13 +77,11 @@ export const NewListingScreen = () => {
     }
   };
 
-  const getCategoryName = (categoryId: string) => {
-    return categories.find((c) => String(c.id) === categoryId)?.title || "";
-  };
+  const getCategoryName = (categoryId: string) =>
+    categories.find((c) => String(c.id) === categoryId)?.title || "";
 
-  const updateField = (field: keyof ListingForm, value: string) => {
+  const updateField = (field: keyof ListingForm, value: string) =>
     setForm({ ...form, [field]: value });
-  };
 
   const priceNum = parseFloat(form.price) || 0;
   const stockNum = parseInt(form.stock, 10) || 0;
@@ -108,10 +110,8 @@ export const NewListingScreen = () => {
       showAlert({ type: "warning", title: "Campos incompletos", message: "Por favor completá todos los campos antes de publicar" });
       return;
     }
-
     setIsLoading(true);
     setError(null);
-
     try {
       await createProduct({
         sellerId: parseInt(String(user.id), 10),
@@ -122,20 +122,20 @@ export const NewListingScreen = () => {
         categoryId: parseInt(form.categoryId, 10),
         pictures: form.images,
       });
-
       showAlert({ type: "success", title: "¡Publicación creada!", message: "Tu producto ya está visible para los compradores" });
       router.back();
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : "Error al crear la publicación";
-      const isUploadSize = errorMsg.toLowerCase().includes("upload size") || errorMsg.toLowerCase().includes("payload too large");
-      setError(errorMsg);
-      showAlert({
-        type: "error",
-        title: isUploadSize ? "Imágenes muy pesadas" : "Error al publicar",
-        message: isUploadSize
-          ? "Las imágenes superan el tamaño máximo permitido. Intentá con fotos más livianas o menos imágenes."
-          : errorMsg,
-      });
+      const rawMsg = err instanceof Error ? err.message : "";
+      const isUploadSize = rawMsg.toLowerCase().includes("upload size") || rawMsg.toLowerCase().includes("payload too large");
+      if (isUploadSize) {
+        const msg = "Las imágenes superan el tamaño máximo permitido. Intentá con fotos más livianas o menos imágenes.";
+        setError(msg);
+        showAlert({ type: "error", title: "Imágenes muy pesadas", message: msg });
+      } else {
+        const msg = getErrorMessage(err, "Error al crear la publicación. Intentá de nuevo.");
+        setError(msg);
+        showAlert({ type: "error", title: "Error al publicar", message: msg });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -143,13 +143,11 @@ export const NewListingScreen = () => {
 
   const handleAddImage = async () => {
     if (form.images.length >= MAX_IMAGES) return;
-
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
       showAlert({ type: "warning", title: "Permisos requeridos", message: "Necesitamos acceso a la galería para subir fotos" });
       return;
     }
-
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsMultipleSelection: true,
@@ -158,22 +156,15 @@ export const NewListingScreen = () => {
       allowsEditing: false,
       quality: 0.5,
     });
-
     if (!result.canceled && result.assets.length > 0) {
-      const remainingSlots = MAX_IMAGES - form.images.length;
-      const selectedAssets = result.assets.slice(0, remainingSlots);
-      const mappedImages = selectedAssets.map((asset, index) => ({
+      const remaining = MAX_IMAGES - form.images.length;
+      const mapped = result.assets.slice(0, remaining).map((asset, i) => ({
         uri: asset.uri,
-        name: asset.fileName || `image-${form.images.length + index}.jpg`,
+        name: asset.fileName || `image-${form.images.length + i}.jpg`,
         type: asset.mimeType || "image/jpeg",
       }));
-
-      setForm((prev) => ({
-        ...prev,
-        images: [...prev.images, ...mappedImages],
-      }));
-
-      if (result.assets.length > remainingSlots) {
+      setForm((prev) => ({ ...prev, images: [...prev.images, ...mapped] }));
+      if (result.assets.length > remaining) {
         showAlert({ type: "info", title: "Límite alcanzado", message: `Solo podés subir hasta ${MAX_IMAGES} imágenes` });
       }
     }
@@ -184,32 +175,31 @@ export const NewListingScreen = () => {
   }, []);
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
-      <StatusBar style="light" backgroundColor="#c2410c" />
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-            disabled={isLoading}
-          >
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
+          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()} disabled={isLoading}>
+            <Ionicons name="arrow-back" size={22} color={COLORS.white} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Nueva publicación</Text>
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerTitle}>Nueva publicación</Text>
+            <Text style={styles.headerSubtitle}>Completá todos los campos</Text>
+          </View>
           <TouchableOpacity
-            style={[styles.publishChip, isLoading && styles.publishChipDisabled]}
+            style={[styles.publishBtn, isLoading && styles.publishBtnDisabled]}
             onPress={handlePublish}
             disabled={isLoading}
           >
             {isLoading ? (
-              <ActivityIndicator size="small" color="#ffffff" />
+              <ActivityIndicator size="small" color={COLORS.white} />
             ) : (
-              <Text style={styles.publishChipText}>Publicar</Text>
+              <>
+                <Ionicons name="checkmark" size={16} color={COLORS.white} />
+                <Text style={styles.publishBtnText}>Publicar</Text>
+              </>
             )}
           </TouchableOpacity>
         </View>
@@ -223,19 +213,36 @@ export const NewListingScreen = () => {
         showsVerticalScrollIndicator={false}
         scrollEnabled={!isDragging}
       >
-        {/* Fotos del producto */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Fotos del producto (Mantené presionado para ordenar)</Text>
+        {/* Error banner */}
+        {error && (
+          <Animated.View entering={FadeInDown.duration(300)} style={styles.errorBanner}>
+            <Ionicons name="alert-circle" size={18} color={COLORS.errorDark} />
+            <Text style={styles.errorBannerText}>{error}</Text>
+          </Animated.View>
+        )}
+
+        {/* ── Fotos ── */}
+        <Animated.View entering={FadeInUp.delay(50).duration(400)} style={styles.card}>
+          <View style={styles.cardHeader}>
+            <View style={styles.cardHeaderIcon}>
+              <Ionicons name="images" size={18} color={COLORS.primary} />
+            </View>
+            <View>
+              <Text style={styles.cardTitle}>Fotos del producto</Text>
+              <Text style={styles.cardSubtitle}>Mantené presionado para reordenar</Text>
+            </View>
+            <View style={styles.imageCounter}>
+              <Text style={styles.imageCounterText}>{form.images.length}/{MAX_IMAGES}</Text>
+            </View>
+          </View>
+
           <View style={styles.imagesRowContainer}>
             <DraggableFlatList
               horizontal
               style={styles.draggableList}
               data={form.images}
               onDragBegin={() => setIsDragging(true)}
-              onDragEnd={({ data }) => {
-                setIsDragging(false);
-                setForm((prev) => ({ ...prev, images: data }));
-              }}
+              onDragEnd={({ data }) => { setIsDragging(false); setForm((prev) => ({ ...prev, images: data })); }}
               onRelease={() => setIsDragging(false)}
               keyExtractor={(item, index) => item.uri + index}
               contentContainerStyle={styles.dragglistContent}
@@ -253,19 +260,12 @@ export const NewListingScreen = () => {
                       style={[styles.imagePreview, isActive && styles.imagePreviewActive]}
                     >
                       <Image source={{ uri: item.uri }} style={styles.previewImage} resizeMode="cover" />
-                      
                       <View style={styles.orderBadge}>
                         <Text style={styles.orderBadgeText}>{index + 1}</Text>
                       </View>
-
-                      <TouchableOpacity
-                        style={styles.removeImageButton}
-                        onPress={() => handleRemoveImage(index)}
-                        disabled={isLoading}
-                      >
-                        <Ionicons name="close-circle" size={20} color="#b91c1c" />
+                      <TouchableOpacity style={styles.removeImageButton} onPress={() => handleRemoveImage(index)} disabled={isLoading}>
+                        <Ionicons name="close-circle" size={22} color={COLORS.error} />
                       </TouchableOpacity>
-                      
                       {index === 0 && (
                         <View style={styles.coverBadge}>
                           <Text style={styles.coverBadgeText}>Portada</Text>
@@ -277,12 +277,10 @@ export const NewListingScreen = () => {
               }}
               ListHeaderComponent={() =>
                 form.images.length < MAX_IMAGES ? (
-                  <TouchableOpacity
-                    style={[styles.addImageBox, { marginRight: 12 }]}
-                    onPress={handleAddImage}
-                  >
-                    <Ionicons name="images-outline" size={24} color="#000000" />
+                  <TouchableOpacity style={[styles.addImageBox, { marginRight: 12 }]} onPress={handleAddImage}>
+                    <Ionicons name="camera-outline" size={28} color={COLORS.primary} />
                     <Text style={styles.addImageText}>Agregar</Text>
+                    <Text style={styles.addImageHint}>foto</Text>
                   </TouchableOpacity>
                 ) : null
               }
@@ -290,52 +288,49 @@ export const NewListingScreen = () => {
             />
           </View>
           {errors.images && (
-            <Text style={styles.helperError}>Agregá una imagen para continuar</Text>
+            <View style={styles.fieldError}>
+              <Ionicons name="alert-circle-outline" size={14} color={COLORS.error} />
+              <Text style={styles.fieldErrorText}>Agregá al menos una imagen</Text>
+            </View>
           )}
-        </View>
+        </Animated.View>
 
-        {error && (
-          <View style={styles.errorBanner}>
-            <Text style={styles.errorText}>{error}</Text>
+        {/* ── Información básica ── */}
+        <Animated.View entering={FadeInUp.delay(120).duration(400)} style={styles.card}>
+          <View style={styles.cardHeader}>
+            <View style={styles.cardHeaderIcon}>
+              <Ionicons name="create" size={18} color={COLORS.primary} />
+            </View>
+            <Text style={styles.cardTitle}>Información del producto</Text>
           </View>
-        )}
 
-        {/* Form fields */}
-        <View style={styles.section}>
-          <Text style={styles.fieldLabel}>Nombre del producto</Text>
-          <View style={[styles.inputContainer, errors.name && styles.inputError]}>
+          {/* Nombre */}
+          <Text style={styles.fieldLabel}>Nombre del producto *</Text>
+          <View style={[styles.inputWrapper, errors.name && styles.inputWrapperError]}>
+            <Ionicons name="pricetag-outline" size={18} color={errors.name ? COLORS.error : COLORS.gray[400]} style={styles.inputLeadIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Ej: Taza de porcelana"
-              placeholderTextColor="#78716c"
+              placeholder="Ej: Taza de porcelana artesanal"
+              placeholderTextColor={COLORS.gray[400]}
               value={form.name}
               onChangeText={(t) => updateField("name", t)}
               editable={!isLoading}
             />
-            {errors.name && (
-              <Ionicons name="alert-circle" size={20} color="#c2410c" style={styles.inputIcon} />
-            )}
           </View>
+          {errors.name && <FieldError msg="Ingresá el nombre del producto" />}
 
-          <Text style={styles.fieldLabel}>Categoría</Text>
+          {/* Categoría */}
+          <Text style={styles.fieldLabel}>Categoría *</Text>
           <TouchableOpacity
-            style={[styles.selectContainer, errors.category && styles.inputError]}
+            style={[styles.selectWrapper, errors.category && styles.inputWrapperError]}
             onPress={() => setShowCategories(!showCategories)}
             disabled={isLoading}
           >
-            <Text
-              style={[
-                styles.selectText,
-                !form.categoryId && styles.selectPlaceholder,
-              ]}
-            >
+            <Ionicons name="grid-outline" size={18} color={errors.category ? COLORS.error : COLORS.gray[400]} style={styles.inputLeadIcon} />
+            <Text style={[styles.selectText, !form.categoryId && styles.selectPlaceholder]}>
               {form.categoryId ? getCategoryName(form.categoryId) : "Seleccioná una categoría"}
             </Text>
-            <Ionicons
-              name={showCategories ? "chevron-up" : "chevron-down"}
-              size={14}
-              color="#78716c"
-            />
+            <Ionicons name={showCategories ? "chevron-up" : "chevron-down"} size={16} color={COLORS.gray[400]} />
           </TouchableOpacity>
           {showCategories && (
             <View style={styles.dropdown}>
@@ -343,21 +338,11 @@ export const NewListingScreen = () => {
                 {categories.map((cat) => (
                   <TouchableOpacity
                     key={String(cat.id)}
-                    style={[
-                      styles.dropdownItem,
-                      form.categoryId === String(cat.id) && styles.dropdownItemActive,
-                    ]}
-                    onPress={() => {
-                      setForm({ ...form, categoryId: String(cat.id) });
-                      setShowCategories(false);
-                    }}
+                    style={[styles.dropdownItem, form.categoryId === String(cat.id) && styles.dropdownItemActive]}
+                    onPress={() => { setForm({ ...form, categoryId: String(cat.id) }); setShowCategories(false); }}
                   >
-                    <Text
-                      style={[
-                        styles.dropdownItemText,
-                        form.categoryId === String(cat.id) && styles.dropdownItemTextActive,
-                      ]}
-                    >
+                    {form.categoryId === String(cat.id) && <Ionicons name="checkmark" size={16} color={COLORS.primary} style={{ marginRight: 8 }} />}
+                    <Text style={[styles.dropdownItemText, form.categoryId === String(cat.id) && styles.dropdownItemTextActive]}>
                       {cat.title}
                     </Text>
                   </TouchableOpacity>
@@ -365,347 +350,261 @@ export const NewListingScreen = () => {
               </ScrollView>
             </View>
           )}
+          {errors.category && <FieldError msg="Seleccioná una categoría" />}
 
-          {/* Precio + Stock row */}
+          {/* Precio + Stock */}
           <View style={styles.row}>
             <View style={styles.halfField}>
-              <Text style={styles.fieldLabel}>Precio ($)</Text>
-              <View style={[styles.inputContainer, errors.price && styles.inputError]}>
+              <Text style={styles.fieldLabel}>Precio ($) *</Text>
+              <View style={[styles.inputWrapper, errors.price && styles.inputWrapperError]}>
+                <Text style={[styles.currencyPrefix, { color: errors.price ? COLORS.error : COLORS.gray[500] }]}>$</Text>
                 <TextInput
                   style={styles.input}
                   placeholder="0.00"
-                  placeholderTextColor="#78716c"
+                  placeholderTextColor={COLORS.gray[400]}
                   value={form.price}
                   onChangeText={(t) => updateField("price", t.replace(/[^0-9.]/g, ""))}
                   keyboardType="decimal-pad"
+                  editable={!isLoading}
                 />
-                {errors.price && (
-                  <Ionicons name="alert-circle" size={20} color="#c2410c" style={styles.inputIcon} />
-                )}
               </View>
+              {errors.price && <FieldError msg="Ingresá un precio" />}
             </View>
             <View style={styles.halfField}>
-              <Text style={styles.fieldLabel}>Stock</Text>
-              <View style={[styles.inputContainer, errors.stock && styles.inputError]}>
+              <Text style={styles.fieldLabel}>Stock *</Text>
+              <View style={[styles.inputWrapper, errors.stock && styles.inputWrapperError]}>
+                <Ionicons name="layers-outline" size={18} color={errors.stock ? COLORS.error : COLORS.gray[400]} style={styles.inputLeadIcon} />
                 <TextInput
                   style={styles.input}
                   placeholder="0"
-                  placeholderTextColor="#78716c"
+                  placeholderTextColor={COLORS.gray[400]}
                   value={form.stock}
                   onChangeText={(t) => updateField("stock", t.replace(/\D/g, ""))}
                   keyboardType="number-pad"
+                  editable={!isLoading}
                 />
-                {errors.stock && (
-                  <Ionicons name="alert-circle" size={20} color="#c2410c" style={styles.inputIcon} />
-                )}
               </View>
+              {errors.stock && <FieldError msg="Ingresá el stock" />}
             </View>
           </View>
 
-          <Text style={styles.fieldLabel}>Descripción</Text>
-          <View style={[styles.textAreaContainer, errors.description && styles.inputError]}>
+          {/* Descripción */}
+          <Text style={styles.fieldLabel}>Descripción *</Text>
+          <View style={[styles.textAreaWrapper, errors.description && styles.inputWrapperError]}>
             <TextInput
               style={styles.textArea}
-              placeholder="Describí tu producto..."
-              placeholderTextColor="#78716c"
+              placeholder="Describí tu producto en detalle: materiales, dimensiones, estado, etc."
+              placeholderTextColor={COLORS.gray[400]}
               value={form.description}
-              onChangeText={(t) =>
-                updateField("description", t.slice(0, MAX_DESCRIPTION))
-              }
+              onChangeText={(t) => updateField("description", t.slice(0, MAX_DESCRIPTION))}
               multiline
               textAlignVertical="top"
+              editable={!isLoading}
             />
             <View style={styles.textAreaFooter}>
-              {errors.description && (
-                <Ionicons name="alert-circle" size={20} color="#c2410c" />
-              )}
-              <Text style={styles.charCount}>
+              {errors.description && <Ionicons name="alert-circle" size={14} color={COLORS.error} />}
+              <Text style={[styles.charCount, form.description.length > MAX_DESCRIPTION * 0.9 && styles.charCountWarn]}>
                 {form.description.length} / {MAX_DESCRIPTION}
               </Text>
             </View>
           </View>
-        </View>
+          {errors.description && <FieldError msg="Escribí una descripción" />}
+        </Animated.View>
+
+        {/* Publish button at bottom */}
+        <Animated.View entering={FadeInUp.delay(200).duration(400)} style={styles.publishFooter}>
+          <TouchableOpacity
+            style={[styles.publishFooterBtn, isLoading && styles.publishBtnDisabled]}
+            onPress={handlePublish}
+            activeOpacity={0.85}
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <ActivityIndicator size="small" color={COLORS.white} />
+            ) : (
+              <>
+                <Ionicons name="rocket-outline" size={20} color={COLORS.white} />
+                <Text style={styles.publishFooterText}>Publicar producto</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </Animated.View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 };
 
+const FieldError = ({ msg }: { msg: string }) => (
+  <View style={styles.fieldError}>
+    <Ionicons name="alert-circle-outline" size={13} color={COLORS.error} />
+    <Text style={styles.fieldErrorText}>{msg}</Text>
+  </View>
+);
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fef3c7",
-  },
-  topSafeArea: {
-    backgroundColor: "#c2410c",
-  },
+  container: { flex: 1, backgroundColor: COLORS.primaryContainer },
+  topSafeArea: { backgroundColor: COLORS.primary },
   header: {
-    backgroundColor: "#c2410c",
-    height: 44,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: SPACING[4],
+    paddingTop: SPACING[3],
+    paddingBottom: SPACING[4],
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
+    gap: SPACING[3],
   },
-  backButton: {
-    width: 22,
-    height: 22,
-    alignItems: "center",
-    justifyContent: "center",
+  navBtn: {
+    width: 38, height: 38, borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    alignItems: "center", justifyContent: "center",
   },
-  headerTitle: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "700",
+  headerCenter: { flex: 1 },
+  headerTitle: { color: COLORS.white, fontSize: 17, fontWeight: "800", letterSpacing: -0.3 },
+  headerSubtitle: { color: "rgba(255,255,255,0.65)", fontSize: 11, fontWeight: "500", marginTop: 1 },
+  publishBtn: {
+    flexDirection: "row", alignItems: "center", gap: 5,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8,
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.3)",
   },
-  publishChip: {
-    backgroundColor: "rgba(254, 243, 199, 0.31)",
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+  publishBtnDisabled: { opacity: 0.55 },
+  publishBtnText: { color: COLORS.white, fontSize: 14, fontWeight: "700" },
+
+  scroll: { flex: 1 },
+  scrollContent: { padding: SPACING[4], paddingBottom: SPACING[10], gap: SPACING[4] },
+
+  errorBanner: {
+    flexDirection: "row", alignItems: "center", gap: SPACING[2],
+    backgroundColor: COLORS.errorLighter,
+    borderLeftWidth: 3, borderLeftColor: COLORS.error,
+    borderRadius: BORDER_RADIUS.md, padding: SPACING[3],
   },
-  publishChipDisabled: {
-    opacity: 0.6,
+  errorBannerText: { color: COLORS.errorDark, fontSize: 13, fontWeight: "500", flex: 1 },
+
+  card: {
+    backgroundColor: COLORS.white,
+    borderRadius: BORDER_RADIUS.xl,
+    padding: SPACING[5],
+    ...SHADOWS.md,
   },
-  publishChipText: {
-    color: "#ffffff",
-    fontSize: 14,
-    fontWeight: "400",
+  cardHeader: { flexDirection: "row", alignItems: "center", gap: SPACING[3], marginBottom: SPACING[4] },
+  cardHeaderIcon: {
+    width: 36, height: 36, borderRadius: 10,
+    backgroundColor: COLORS.primaryContainer,
+    alignItems: "center", justifyContent: "center",
   },
-  scroll: {
-    flex: 1,
+  cardTitle: { fontSize: 15, fontWeight: "800", color: COLORS.gray[900], letterSpacing: -0.3 },
+  cardSubtitle: { fontSize: 11, color: COLORS.gray[500], marginTop: 1 },
+  imageCounter: {
+    marginLeft: "auto",
+    backgroundColor: COLORS.primaryContainer,
+    borderRadius: BORDER_RADIUS.full,
+    paddingHorizontal: SPACING[3], paddingVertical: 3,
   },
-  scrollContent: {
-    paddingBottom: 40,
-  },
-  section: {
-    backgroundColor: "#fef3c7",
-    paddingHorizontal: 14,
-    paddingTop: 18,
-    paddingBottom: 10,
-  },
-  sectionLabel: {
-    color: "#1c1917",
-    fontSize: 11,
-    fontWeight: "600",
-    marginBottom: 12,
-  },
-  imagesRowContainer: {
-    height: 110,
-  },
-  draggableList: {
-    height: 110,
-  },
-  dragglistContent: {
-    gap: 12,
-    paddingRight: 16,
-  },
+  imageCounterText: { fontSize: 12, fontWeight: "700", color: COLORS.primary },
+
+  imagesRowContainer: { height: 120 },
+  draggableList: { height: 120 },
+  dragglistContent: { gap: 10, paddingRight: SPACING[2] },
   addImageBox: {
-    width: 110,
-    height: 110,
-    borderWidth: 1,
-    borderColor: "#000000",
-    borderStyle: "dashed",
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    backgroundColor: "#fef3c7",
+    width: 120, height: 120,
+    borderWidth: 2, borderColor: COLORS.primary, borderStyle: "dashed",
+    borderRadius: BORDER_RADIUS.lg,
+    alignItems: "center", justifyContent: "center", gap: 2,
+    backgroundColor: COLORS.primaryContainer,
   },
-  addImageText: {
-    color: "#000000",
-    fontSize: 12,
-    fontWeight: "600",
-  },
+  addImageText: { color: COLORS.primary, fontSize: 12, fontWeight: "700" },
+  addImageHint: { color: COLORS.primary, fontSize: 10, fontWeight: "500", opacity: 0.7 },
   imagePreview: {
-    width: 110,
-    height: 110,
-    borderRadius: 8,
-    backgroundColor: "#f5f5f4",
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-    overflow: "hidden",
+    width: 120, height: 120,
+    borderRadius: BORDER_RADIUS.lg,
+    backgroundColor: COLORS.gray[100],
+    borderWidth: 1, borderColor: COLORS.gray[200],
+    overflow: "hidden", position: "relative",
   },
   imagePreviewActive: {
-    borderColor: "#c2410c",
-    borderWidth: 2,
-    shadowColor: "#c2410c",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    elevation: 10,
+    borderColor: COLORS.primary, borderWidth: 2,
+    ...SHADOWS.lg,
   },
-  previewImage: {
-    width: "100%",
-    height: "100%",
-  },
+  previewImage: { width: "100%", height: "100%" },
   removeImageButton: {
-    position: "absolute",
-    top: 4,
-    right: 4,
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
-    borderRadius: 999,
+    position: "absolute", top: 4, right: 4,
+    backgroundColor: "rgba(255,255,255,0.92)", borderRadius: 999,
   },
   orderBadge: {
-    position: "absolute",
-    top: 4,
-    left: 4,
-    backgroundColor: "rgba(0, 0, 0, 0.7)",
-    borderRadius: 12,
-    width: 24,
-    height: 24,
-    alignItems: "center",
-    justifyContent: "center",
+    position: "absolute", top: 4, left: 4,
+    backgroundColor: "rgba(0,0,0,0.65)",
+    borderRadius: 10, width: 22, height: 22,
+    alignItems: "center", justifyContent: "center",
   },
-  orderBadgeText: {
-    color: "#ffffff",
-    fontSize: 12,
-    fontWeight: "700",
-  },
+  orderBadgeText: { color: COLORS.white, fontSize: 11, fontWeight: "700" },
   coverBadge: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "#c2410c",
-    borderBottomLeftRadius: 7,
-    borderBottomRightRadius: 7,
-    alignItems: "center",
-    paddingVertical: 4,
+    position: "absolute", bottom: 0, left: 0, right: 0,
+    backgroundColor: COLORS.primary,
+    alignItems: "center", paddingVertical: 4,
   },
-  coverBadgeText: {
-    color: "#ffffff",
-    fontSize: 10,
-    fontWeight: "500",
+  coverBadgeText: { color: COLORS.white, fontSize: 10, fontWeight: "600" },
+
+  fieldLabel: { fontSize: 13, fontWeight: "700", color: COLORS.gray[700], marginBottom: SPACING[2], marginTop: SPACING[4] },
+  inputWrapper: {
+    flexDirection: "row", alignItems: "center",
+    backgroundColor: COLORS.gray[50],
+    borderWidth: 1.5, borderColor: COLORS.gray[200],
+    borderRadius: BORDER_RADIUS.lg, height: 50,
+    paddingHorizontal: SPACING[3],
   },
-  helperError: {
-    color: "#c2410c",
-    fontSize: 11,
-    marginTop: 8,
+  inputWrapperError: { borderColor: COLORS.error, backgroundColor: COLORS.errorLighter },
+  inputLeadIcon: { marginRight: SPACING[2] },
+  currencyPrefix: { fontSize: 16, fontWeight: "700", marginRight: SPACING[2] },
+  input: { flex: 1, fontSize: 15, color: COLORS.gray[900], height: "100%" },
+  selectWrapper: {
+    flexDirection: "row", alignItems: "center",
+    backgroundColor: COLORS.gray[50],
+    borderWidth: 1.5, borderColor: COLORS.gray[200],
+    borderRadius: BORDER_RADIUS.lg, height: 50,
+    paddingHorizontal: SPACING[3],
   },
-  errorBanner: {
-    backgroundColor: "#fee2e2",
-    borderLeftWidth: 4,
-    borderLeftColor: "#c2410c",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginHorizontal: 14,
-    marginTop: 12,
-    borderRadius: 4,
-  },
-  errorText: {
-    color: "#991b1b",
-    fontSize: 12,
-    fontWeight: "500",
-  },
-  fieldLabel: {
-    color: "#1c1917",
-    fontSize: 11,
-    fontWeight: "600",
-    marginTop: 18,
-    marginBottom: 10,
-  },
-  inputContainer: {
-    backgroundColor: "#f9f9f9",
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    borderRadius: 6,
-    height: 45,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-  },
-  inputError: {
-    borderColor: "#c2410c",
-  },
-  input: {
-    flex: 1,
-    fontSize: 11,
-    color: "#1c1917",
-    height: "100%",
-  },
-  inputIcon: {
-    marginLeft: 8,
-  },
-  selectContainer: {
-    backgroundColor: "#f9f9f9",
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    borderRadius: 6,
-    height: 45,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  selectText: {
-    fontSize: 11,
-    color: "#1c1917",
-  },
-  selectPlaceholder: {
-    color: "#78716c",
-  },
+  selectText: { flex: 1, fontSize: 15, color: COLORS.gray[900] },
+  selectPlaceholder: { color: COLORS.gray[400] },
   dropdown: {
-    backgroundColor: "#ffffff",
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    borderRadius: 6,
-    marginTop: 4,
-    overflow: "hidden",
+    backgroundColor: COLORS.white,
+    borderWidth: 1.5, borderColor: COLORS.gray[200],
+    borderRadius: BORDER_RADIUS.lg, marginTop: SPACING[1],
+    overflow: "hidden", ...SHADOWS.sm,
   },
-  dropdownScroll: {
-    maxHeight: 180,
-  },
+  dropdownScroll: { maxHeight: 200 },
   dropdownItem: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
+    paddingHorizontal: SPACING[4], paddingVertical: SPACING[3],
+    borderBottomWidth: 1, borderBottomColor: COLORS.gray[100],
+    flexDirection: "row", alignItems: "center",
   },
-  dropdownItemActive: {
-    backgroundColor: "#fef3c7",
-  },
-  dropdownItemText: {
-    fontSize: 14,
-    color: "#1c1917",
-  },
-  dropdownItemTextActive: {
-    color: "#c2410c",
-    fontWeight: "600",
-  },
-  row: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  halfField: {
-    flex: 1,
-  },
-  textAreaContainer: {
-    backgroundColor: "#f9f9f9",
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    borderRadius: 6,
+  dropdownItemActive: { backgroundColor: COLORS.primaryContainer },
+  dropdownItemText: { fontSize: 14, color: COLORS.gray[800] },
+  dropdownItemTextActive: { color: COLORS.primary, fontWeight: "700" },
+  row: { flexDirection: "row", gap: SPACING[3] },
+  halfField: { flex: 1 },
+  textAreaWrapper: {
+    backgroundColor: COLORS.gray[50],
+    borderWidth: 1.5, borderColor: COLORS.gray[200],
+    borderRadius: BORDER_RADIUS.lg,
     minHeight: 140,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
+    paddingHorizontal: SPACING[4],
+    paddingTop: SPACING[3], paddingBottom: SPACING[2],
   },
-  textArea: {
-    flex: 1,
-    fontSize: 11,
-    color: "#1c1917",
-    minHeight: 100,
+  textArea: { flex: 1, fontSize: 15, color: COLORS.gray[900], minHeight: 100 },
+  textAreaFooter: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: SPACING[1] },
+  charCount: { fontSize: 11, color: COLORS.gray[400] },
+  charCountWarn: { color: COLORS.warning },
+  fieldError: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 5 },
+  fieldErrorText: { color: COLORS.error, fontSize: 12, fontWeight: "500" },
+
+  publishFooter: { marginTop: SPACING[2] },
+  publishFooterBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: SPACING[2],
+    backgroundColor: COLORS.primary,
+    borderRadius: BORDER_RADIUS.xl, height: 56,
+    ...SHADOWS.lg,
+    shadowColor: COLORS.primary,
   },
-  textAreaFooter: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    gap: 6,
-  },
-  charCount: {
-    color: "#78716c",
-    fontSize: 11,
-  },
+  publishFooterText: { color: COLORS.white, fontSize: 16, fontWeight: "800" },
 });

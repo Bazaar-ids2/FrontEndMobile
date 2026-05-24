@@ -2,13 +2,13 @@ import { useState, useEffect } from "react";
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  TextInput,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -19,7 +19,12 @@ import { useAuth } from "@context/AuthContext";
 import { useCart } from "@context/CartContext";
 import { createOrder, applyVoucherToOrder } from "@services/orders";
 import { getVoucherByCode } from "@services/vouchers";
+import { getErrorMessage } from "@utils/index";
 import type { OrderCreateDTO, VoucherNormalized } from "@/types";
+import { Button } from "@components/Button";
+import { COLORS } from "@constants/colors";
+import { SPACING } from "@constants/spacing";
+import { FONT_SIZES, FONT_WEIGHTS } from "@constants/typography";
 
 type Step = 1 | 2; // Step 2 is now the review/payment step
 type CheckoutState = "form" | "error" | "payment_rejected";
@@ -107,6 +112,9 @@ export const CheckoutScreen = () => {
     address.provincia.length > 0 &&
     address.localidad.length > 0;
 
+  const cartSellerIds = Array.from(new Set(items.map((item) => item.sellerId)));
+  const cartSellerId = cartSellerIds.length === 1 ? cartSellerIds[0] : null;
+
   const applyVoucher = async () => {
     if (!voucherCode.trim()) {
       setVoucherError("Ingresá un código de cupón");
@@ -134,11 +142,23 @@ export const CheckoutScreen = () => {
         return;
       }
 
+      if (cartSellerId === null) {
+        setVoucherError("El cupón solo aplica a compras de un solo vendedor");
+        setIsValidatingVoucher(false);
+        return;
+      }
+
+      if (cartSellerId !== voucher.sellerId) {
+        setVoucherError("Este cupón solo aplica a publicaciones del mismo vendedor");
+        setIsValidatingVoucher(false);
+        return;
+      }
+
       setAppliedVoucher(voucher);
       setVoucherError(null);
     } catch (error) {
       setVoucherError(
-        error instanceof Error ? error.message : "Cupón inválido o expirado"
+        getErrorMessage(error, "Cupón inválido o expirado. Verificá el código e intentá de nuevo.")
       );
     } finally {
       setIsValidatingVoucher(false);
@@ -163,6 +183,18 @@ export const CheckoutScreen = () => {
 
   const handleConfirm = async () => {
     if (!user || items.length === 0) return;
+
+    if (appliedVoucher) {
+      if (cartSellerId === null) {
+        setVoucherError("El cupón solo aplica a compras de un solo vendedor");
+        return;
+      }
+
+      if (cartSellerId !== appliedVoucher.sellerId) {
+        setVoucherError("El cupón aplicado no corresponde a los productos del carrito");
+        return;
+      }
+    }
 
     const fullAddress = [
       address.direccion,
@@ -239,7 +271,7 @@ export const CheckoutScreen = () => {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
@@ -256,7 +288,7 @@ export const CheckoutScreen = () => {
               }
             }}
           >
-            <Ionicons name="chevron-back" size={20} color="#ffffff" />
+            <Ionicons name="chevron-back" size={20} color={COLORS.white} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>
             {step === 1 ? "Dirección de entrega" : "Confirmar compra"}
@@ -276,7 +308,7 @@ export const CheckoutScreen = () => {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="always"
         showsVerticalScrollIndicator={false}
       >
         {step === 1 && (
@@ -285,7 +317,7 @@ export const CheckoutScreen = () => {
             <TextInput
               style={styles.input}
               placeholder="Av. Corrientes 1234"
-              placeholderTextColor="#78716c"
+              placeholderTextColor={COLORS.textSecondary}
               value={address.direccion}
               onChangeText={(t) => setAddress({ ...address, direccion: t })}
             />
@@ -294,7 +326,7 @@ export const CheckoutScreen = () => {
             <TextInput
               style={styles.input}
               placeholder="1043"
-              placeholderTextColor="#78716c"
+              placeholderTextColor={COLORS.textSecondary}
               value={address.codigoPostal}
               onChangeText={(t) => setAddress({ ...address, codigoPostal: t })}
               keyboardType="number-pad"
@@ -320,7 +352,7 @@ export const CheckoutScreen = () => {
               <Ionicons
                 name={showProvincias ? "chevron-up" : "chevron-down"}
                 size={16}
-                color="#78716c"
+                color={COLORS.textSecondary}
               />
             </TouchableOpacity>
             {showProvincias && (
@@ -376,7 +408,7 @@ export const CheckoutScreen = () => {
               <Ionicons
                 name={showLocalidades ? "chevron-up" : "chevron-down"}
                 size={16}
-                color="#78716c"
+                color={COLORS.textSecondary}
               />
             </TouchableOpacity>
             {showLocalidades && address.provincia && (
@@ -414,7 +446,7 @@ export const CheckoutScreen = () => {
             <TextInput
               style={styles.input}
               placeholder="Ej: 4°B"
-              placeholderTextColor="#78716c"
+              placeholderTextColor={COLORS.textSecondary}
               value={address.pisoDepto}
               onChangeText={(t) => setAddress({ ...address, pisoDepto: t })}
             />
@@ -423,7 +455,7 @@ export const CheckoutScreen = () => {
             <TextInput
               style={[styles.input, styles.textArea]}
               placeholder="Timbre, referencias, etc."
-              placeholderTextColor="#78716c"
+              placeholderTextColor={COLORS.textSecondary}
               value={address.indicaciones}
               onChangeText={(t) => setAddress({ ...address, indicaciones: t })}
               multiline
@@ -461,7 +493,7 @@ export const CheckoutScreen = () => {
             <View style={styles.confirmCard}>
               <View style={styles.confirmCardContent}>
                 <View style={styles.confirmIconRow}>
-                  <Ionicons name="location-outline" size={24} color="#c2410c" />
+                  <Ionicons name="location-outline" size={24} color={COLORS.primary} />
                   <View style={styles.confirmCardTextGroup}>
                     <Text style={styles.confirmDetail}>{address.direccion}</Text>
                     <Text style={styles.confirmDetailSmall}>
@@ -481,7 +513,7 @@ export const CheckoutScreen = () => {
             <View style={styles.confirmCard}>
               <View style={styles.confirmCardContent}>
                 <View style={styles.confirmIconRow}>
-                  <Ionicons name="wallet-outline" size={24} color="#c2410c" />
+                  <Ionicons name="wallet-outline" size={24} color={COLORS.primary} />
                   <View style={styles.confirmCardTextGroup}>
                     <Text style={styles.confirmDetail}>Mercado Pago</Text>
                     <Text style={styles.confirmDetailSmall}>
@@ -498,7 +530,7 @@ export const CheckoutScreen = () => {
               <View style={styles.confirmCard}>
                 <View style={styles.confirmCardContent}>
                   <View style={styles.confirmIconRow}>
-                    <Ionicons name="ticket-outline" size={24} color="#2e7820" />
+                    <Ionicons name="ticket-outline" size={24} color={COLORS.success} />
                     <View style={styles.confirmCardTextGroup}>
                       <Text style={styles.confirmDetail}>{appliedVoucher.code}</Text>
                       <Text style={styles.confirmDetailSmall}>
@@ -515,29 +547,32 @@ export const CheckoutScreen = () => {
             ) : (
               <View style={styles.voucherInputContainer}>
                 <View style={styles.voucherInputRow}>
-                  <TextInput
+                      <TextInput
                     style={styles.voucherInput}
                     placeholder="Ingresá código de cupón"
-                    placeholderTextColor="#78716c"
+                    placeholderTextColor={COLORS.textSecondary}
                     value={voucherCode}
-                    onChangeText={setVoucherCode}
+                    onChangeText={(text) => {
+                      setVoucherCode(text);
+                      if (voucherError) {
+                        setVoucherError(null);
+                      }
+                    }}
                     editable={!isValidatingVoucher}
                     autoCapitalize="characters"
+                    onSubmitEditing={applyVoucher}
+                    blurOnSubmit={false}
                   />
-                  <TouchableOpacity
-                    style={[
-                      styles.voucherButton,
-                      (!voucherCode.trim() || isValidatingVoucher) && styles.voucherButtonDisabled,
-                    ]}
+                  <Button
+                    text="Aplicar"
                     onPress={applyVoucher}
                     disabled={!voucherCode.trim() || isValidatingVoucher}
-                  >
-                    {isValidatingVoucher ? (
-                      <ActivityIndicator size="small" color="#ffffff" />
-                    ) : (
-                      <Ionicons name="checkmark" size={18} color="#ffffff" />
-                    )}
-                  </TouchableOpacity>
+                    loading={isValidatingVoucher}
+                    size="sm"
+                    variant="solid"
+                    color="primary"
+                    style={styles.voucherButton}
+                  />
                 </View>
                 {voucherError && (
                   <Text style={styles.voucherError}>{voucherError}</Text>
@@ -582,7 +617,7 @@ export const CheckoutScreen = () => {
               disabled={isSubmitting}
             >
               {isSubmitting ? (
-                <ActivityIndicator size="small" color="#ffffff" />
+                <ActivityIndicator size="small" color={COLORS.white} />
               ) : (
                 <Text style={styles.confirmButtonText}>Confirmar compra</Text>
               )}
@@ -593,7 +628,7 @@ export const CheckoutScreen = () => {
         {/* Payment rejected state */}
         {checkoutState === "payment_rejected" && (
           <View style={styles.errorContainer}>
-            <Ionicons name="card-outline" size={120} color="#b91c1c" />
+            <Ionicons name="card-outline" size={120} color={COLORS.errorDark} />
             <Text style={styles.errorText}>Pago rechazado</Text>
             <Text style={styles.errorSubtext}>
               Tu pago no pudo ser procesado. Verificá los datos de tu tarjeta o intentá con otro medio de pago.
@@ -621,7 +656,7 @@ export const CheckoutScreen = () => {
         {/* Generic error state */}
         {checkoutState === "error" && (
           <View style={styles.errorContainer}>
-            <Ionicons name="close-circle-outline" size={162} color="#c2410c" />
+            <Ionicons name="close-circle-outline" size={162} color={COLORS.primary} />
             <Text style={styles.errorText}>Hubo un problema al procesar tu compra.</Text>
             <Text style={styles.errorText}>Por favor, reintentá en unos momentos.</Text>
             <TouchableOpacity
@@ -669,7 +704,7 @@ const StepDot = ({
         ]}
       >
         {isCompleted ? (
-          <Ionicons name="checkmark" size={12} color="#ffffff" />
+          <Ionicons name="checkmark" size={12} color={COLORS.white} />
         ) : (
           <Text
             style={[
@@ -697,13 +732,13 @@ const StepDot = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.primaryContainer,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     height: 56,
     flexDirection: "row",
     alignItems: "center",
@@ -719,7 +754,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   headerTitle: {
-    color: "#ffffff",
+    color: COLORS.white,
     fontSize: 15,
     fontWeight: "700",
   },
@@ -730,7 +765,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 20,
     paddingHorizontal: 24,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.primaryContainer,
   },
   stepDotContainer: {
     alignItems: "center",
@@ -740,46 +775,46 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#f0f0f0",
+    backgroundColor: COLORS.gray[100],
     alignItems: "center",
     justifyContent: "center",
   },
   stepDotActive: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   stepDotCompleted: {
-    backgroundColor: "#2e7820",
+    backgroundColor: COLORS.success,
   },
   stepDotText: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "700",
   },
   stepDotTextActive: {
-    color: "#ffffff",
+    color: COLORS.white,
   },
   stepLabel: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 10,
     fontWeight: "500",
   },
   stepLabelActive: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontWeight: "700",
   },
   stepLabelCompleted: {
-    color: "#2e7820",
+    color: COLORS.success,
     fontWeight: "600",
   },
   stepLine: {
     flex: 1,
     height: 2,
-    backgroundColor: "#e7e5e4",
+    backgroundColor: COLORS.outline,
     marginHorizontal: 8,
     marginBottom: 18,
   },
   stepLineCompleted: {
-    backgroundColor: "#2e7820",
+    backgroundColor: COLORS.success,
   },
   // Form
   scroll: {
@@ -789,45 +824,45 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   formCard: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.primaryContainer,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 10,
     marginHorizontal: 16,
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 24,
-    shadowColor: "#c2410c",
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 3,
   },
   label: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "600",
     marginBottom: 7,
     marginTop: 14,
   },
   input: {
-    backgroundColor: "#f9f9f9",
+    backgroundColor: COLORS.surfaceVariant,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 6,
     height: 45,
     paddingHorizontal: 16,
     fontSize: 14,
-    color: "#1c1917",
+    color: COLORS.textPrimary,
   },
   textArea: {
     height: 80,
     paddingTop: 12,
   },
   selectInput: {
-    backgroundColor: "#f9f9f9",
+    backgroundColor: COLORS.surfaceVariant,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 6,
     height: 45,
     paddingHorizontal: 16,
@@ -840,15 +875,15 @@ const styles = StyleSheet.create({
   },
   selectText: {
     fontSize: 14,
-    color: "#1c1917",
+    color: COLORS.textPrimary,
   },
   selectPlaceholder: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
   },
   dropdown: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 6,
     marginTop: 4,
     overflow: "hidden",
@@ -860,17 +895,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
+    borderBottomColor: COLORS.gray[100],
   },
   dropdownItemActive: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.primaryContainer,
   },
   dropdownItemText: {
     fontSize: 14,
-    color: "#1c1917",
+    color: COLORS.textPrimary,
   },
   dropdownItemTextActive: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontWeight: "600",
   },
   row: {
@@ -881,7 +916,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   continueButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 6,
     height: 48,
     alignItems: "center",
@@ -892,7 +927,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   continueButtonText: {
-    color: "#ffffff",
+    color: COLORS.white,
     fontSize: 15,
     fontWeight: "700",
   },
@@ -902,7 +937,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   confirmTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 20,
     fontWeight: "600",
     marginTop: 8,
@@ -913,23 +948,23 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   confirmLabel: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 13,
   },
   confirmValue: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
   },
   confirmSectionLabel: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 11,
     fontWeight: "600",
     marginTop: 10,
   },
   confirmCard: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 10,
     overflow: "hidden",
   },
@@ -947,28 +982,28 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   confirmDetail: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     lineHeight: 20,
   },
   confirmDetailSmall: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 12,
     lineHeight: 17,
   },
   confirmDivider: {
     height: 1,
-    backgroundColor: "#d9d9d9",
+    backgroundColor: COLORS.gray[200],
   },
   confirmDividerWarning: {
-    backgroundColor: "#F59E0B",
+    backgroundColor: COLORS.warning,
   },
   confirmDividerFull: {
     height: 1,
-    backgroundColor: "#e7e5e4",
+    backgroundColor: COLORS.outline,
   },
   modifyLink: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 10,
   },
   confirmTotalRow: {
@@ -978,24 +1013,24 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   confirmTotalLabel: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
   confirmTotalValue: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 18,
     fontWeight: "700",
   },
   confirmButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 6,
     height: 48,
     alignItems: "center",
     justifyContent: "center",
   },
   confirmButtonText: {
-    color: "#ffffff",
+    color: COLORS.white,
     fontSize: 15,
     fontWeight: "700",
   },
@@ -1009,14 +1044,14 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   errorText: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 20,
     fontWeight: "600",
     textAlign: "center",
     lineHeight: 26,
   },
   errorSubtext: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
     textAlign: "center",
     lineHeight: 20,
@@ -1025,7 +1060,7 @@ const styles = StyleSheet.create({
   },
   errorSecondaryButton: {
     borderWidth: 1,
-    borderColor: "#c2410c",
+    borderColor: COLORS.primary,
     borderRadius: 6,
     height: 48,
     alignItems: "center",
@@ -1035,12 +1070,12 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
   },
   errorSecondaryButtonText: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 15,
     fontWeight: "600",
   },
   errorButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 6,
     height: 48,
     alignItems: "center",
@@ -1050,15 +1085,15 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
   },
   errorButtonText: {
-    color: "#ffffff",
+    color: COLORS.white,
     fontSize: 15,
     fontWeight: "700",
   },
   // Voucher styles
   voucherInputContainer: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 10,
     overflow: "hidden",
   },
@@ -1072,14 +1107,13 @@ const styles = StyleSheet.create({
   voucherInput: {
     flex: 1,
     fontSize: 14,
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     paddingVertical: 8,
   },
   voucherButton: {
-    backgroundColor: "#c2410c",
-    width: 36,
+    minWidth: 80,
     height: 36,
-    borderRadius: 6,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1087,7 +1121,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   voucherError: {
-    color: "#b91c1c",
+    color: COLORS.errorDark,
     fontSize: 12,
     paddingHorizontal: 14,
     paddingBottom: 10,
@@ -1097,10 +1131,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   discountLabel: {
-    color: "#2e7820",
+    color: COLORS.success,
   },
   discountValue: {
-    color: "#2e7820",
+    color: COLORS.success,
   },
 });
 

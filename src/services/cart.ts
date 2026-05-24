@@ -1,7 +1,8 @@
 import { API_ENDPOINTS } from "@constants/index";
 import { apiClient } from "@services/api";
 import { buildProductImageUrl } from "@services/products";
-import type { CartApiResponse, CartItem, ProductApi } from "@/types";
+import { getPublicProfile } from "@services/users";
+import type { CartApiResponse, CartItem, ProductApi, PublicUserResponse } from "@/types";
 
 /**
  * Fetches the cart for a given user from the gateway.
@@ -30,6 +31,22 @@ export const getCart = async (userId: number): Promise<CartItem[]> => {
 
 	const items: CartItem[] = [];
 
+	// Resolve seller names for products in cart to display friendly seller info
+	const uniqueSellerIds = Array.from(new Set(products.filter(Boolean).map((p) => p!.sellerId)));
+	const sellerCache: Record<number, PublicUserResponse | null> = {};
+	if (uniqueSellerIds.length > 0) {
+		await Promise.all(
+			uniqueSellerIds.map(async (sid) => {
+				try {
+					const profile = await getPublicProfile(sid);
+					sellerCache[sid] = profile;
+				} catch (err) {
+					sellerCache[sid] = null;
+				}
+			})
+		);
+	}
+
 	for (let i = 0; i < productEntries.length; i++) {
 		const [productIdStr, quantity] = productEntries[i];
 		const product = products[i];
@@ -44,6 +61,7 @@ export const getCart = async (userId: number): Promise<CartItem[]> => {
 			stock: product.stock,
 			sellerId: product.sellerId,
 			image: buildProductImageUrl(product.pictures?.[0] ?? null),
+			sellerName: sellerCache[product.sellerId]?.name ?? `Vendedor #${product.sellerId}`,
 		});
 	}
 
