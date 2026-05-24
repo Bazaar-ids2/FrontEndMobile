@@ -10,6 +10,7 @@ import {
   ScrollView,
   useWindowDimensions,
   Share,
+  TextInput,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -19,10 +20,11 @@ import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getInitials } from "@utils/index";
 import { useCart } from "@context/CartContext";
-import { getProductById, deleteProduct, toggleProductState } from "@services/products";
+import { getProductById, deleteProduct, toggleProductState, changeStock } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
 import type { ProductDetailItem } from "@/types";
 import { API_BASE_URL } from "@constants/index";
+import { NotificationBell } from "@components/index";
 
 export const ProductDetailScreen = () => {
   const router = useRouter();
@@ -41,8 +43,36 @@ export const ProductDetailScreen = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isTogglingState, setIsTogglingState] = useState(false);
   const [productState, setProductState] = useState<string>("ENABLE");
+  const [isEditingStock, setIsEditingStock] = useState(false);
+  const [editedStock, setEditedStock] = useState("");
+  const [isSavingStock, setIsSavingStock] = useState(false);
 
   const isOwner = user && product && Number(user.id) === product.sellerId;
+
+  const handleSaveStock = async () => {
+    if (!product) return;
+    const newStock = parseInt(editedStock, 10);
+    if (isNaN(newStock) || newStock < 0) {
+      showAlert({ type: "warning", title: "Stock inválido", message: "Por favor ingresá un número válido" });
+      return;
+    }
+
+    setIsSavingStock(true);
+    try {
+      await changeStock(product.id, newStock);
+      setProduct({ ...product, stock: newStock });
+      setIsEditingStock(false);
+      showAlert({ type: "success", title: "Stock actualizado", message: "El stock se actualizó correctamente" });
+    } catch (err) {
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "No se pudo actualizar el stock",
+      });
+    } finally {
+      setIsSavingStock(false);
+    }
+  };
 
   const handleShare = async () => {
     if (!product) return;
@@ -352,9 +382,54 @@ export const ProductDetailScreen = () => {
 
         <View style={styles.section}>
           <Text style={styles.productPrice}>$ {product.price.toLocaleString("es-AR")}</Text>
-          <Text style={[styles.stockText, isOutOfStock ? styles.stockTextOut : undefined]}>
-            {isOutOfStock ? "Sin stock" : `Stock disponible: ${product.stock}`}
-          </Text>
+          {isOwner ? (
+            <View style={styles.ownerStockRow}>
+              <Text style={styles.stockLabelLarge}>Stock disponible:</Text>
+              {isEditingStock ? (
+                <View style={styles.stockEditContainer}>
+                  <TextInput
+                    style={styles.stockInputLarge}
+                    value={editedStock}
+                    onChangeText={setEditedStock}
+                    keyboardType="number-pad"
+                    autoFocus
+                  />
+                  <TouchableOpacity
+                    onPress={handleSaveStock}
+                    disabled={isSavingStock}
+                    style={styles.stockActionButton}
+                  >
+                    {isSavingStock ? (
+                      <ActivityIndicator size="small" color="#16a34a" />
+                    ) : (
+                      <Ionicons name="checkmark-circle" size={28} color="#16a34a" />
+                    )}
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => setIsEditingStock(false)}
+                    style={styles.stockActionButton}
+                  >
+                    <Ionicons name="close-circle" size={28} color="#dc2626" />
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  style={styles.stockValueContainer}
+                  onPress={() => {
+                    setEditedStock(String(product.stock));
+                    setIsEditingStock(true);
+                  }}
+                >
+                  <Text style={styles.stockValueLarge}>{product.stock}</Text>
+                  <Ionicons name="create-outline" size={20} color="#c2410c" style={{ marginLeft: 8 }} />
+                </TouchableOpacity>
+              )}
+            </View>
+          ) : (
+            <Text style={[styles.stockText, isOutOfStock ? styles.stockTextOut : undefined]}>
+              {isOutOfStock ? "Sin stock" : `Stock disponible: ${product.stock}`}
+            </Text>
+          )}
         </View>
 
         <View style={styles.divider} />
@@ -427,9 +502,7 @@ export const ProductDetailScreen = () => {
             </TouchableOpacity>
 
             {isAuthenticated ? (
-              <TouchableOpacity onPress={() => router.push("/notifications")}>
-                <Ionicons name="notifications-outline" size={22} color="#ffffff" />
-              </TouchableOpacity>
+              <NotificationBell />
             ) : (
               <TouchableOpacity style={styles.loginChip} onPress={() => router.push("/login")}>
                 <Text style={styles.loginChipText}>Ingresa</Text>
@@ -737,6 +810,53 @@ const styles = StyleSheet.create({
   stockTextOut: {
     color: "#b91c1c",
     fontWeight: "600",
+  },
+  ownerStockRow: {
+    marginTop: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  stockLabelLarge: {
+    fontSize: 16,
+    color: "#1c1917",
+    fontWeight: "500",
+  },
+  stockValueContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff7ed",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#ffedd5",
+  },
+  stockValueLarge: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#c2410c",
+  },
+  stockEditContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  stockInputLarge: {
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#c2410c",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#1c1917",
+    minWidth: 60,
+    textAlign: "center",
+  },
+  stockActionButton: {
+    padding: 4,
   },
   divider: {
     height: 1,
