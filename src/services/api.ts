@@ -34,6 +34,11 @@ apiClient.interceptors.request.use(async (config) => {
 			const userId = getUserIdFromToken(token);
 			if (userId) {
 				config.headers["X-User-Id"] = String(userId);
+				if (__DEV__) {
+					console.log(`[API DEBUG] Request: ${config.method?.toUpperCase()} ${config.url} with X-User-Id: ${userId}`);
+				}
+			} else if (__DEV__) {
+				console.warn(`[API DEBUG] Request: ${config.method?.toUpperCase()} ${config.url} - No User ID found in token`);
 			}
 		}
 	} catch (err) {
