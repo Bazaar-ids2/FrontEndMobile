@@ -60,11 +60,12 @@ export const EditListingScreen = () => {
     name: "",
     categoryId: "",
     price: "",
-    stock: "",
     description: "",
     images: [],
   });
   const [showCategories, setShowCategories] = useState(false);
+
+  const [productData, setProductData] = useState<any>(null);
 
   const loadData = useCallback(async () => {
     if (!id) return;
@@ -75,6 +76,7 @@ export const EditListingScreen = () => {
         getProductById(id)
       ]);
       setCategories(cats);
+      setProductData(product);
       
       const foundCategory = cats.find(c => c.title === product.category);
       
@@ -82,7 +84,6 @@ export const EditListingScreen = () => {
         name: product.name,
         categoryId: foundCategory ? String(foundCategory.id) : "",
         price: String(product.price),
-        stock: String(product.stock),
         description: product.description,
         images: product.images.map(uri => ({ uri, isExisting: true })),
       });
@@ -106,31 +107,34 @@ export const EditListingScreen = () => {
   };
 
   const priceNum = parseFloat(form.price) || 0;
-  const stockNum = parseInt(form.stock, 10) || 0;
 
   const isFormValid =
     form.name.trim().length > 0 &&
     form.categoryId.length > 0 &&
     priceNum > 0 &&
-    form.stock.trim().length > 0 &&
-    stockNum >= 0 &&
     form.description.trim().length > 0 &&
     form.images.length > 0;
 
   const handleSave = async () => {
-    if (!isFormValid || !id) {
+    if (!isFormValid || !id || !productData) {
       showAlert({ type: "warning", title: "Campos incompletos", message: "Por favor completá todos los campos antes de guardar" });
       return;
     }
 
     setIsSaving(true);
     try {
+      // Extract filenames from URIs (assuming they are URLs or local paths)
+      const pictures = form.images.map(img => img.uri.split("/").pop() || "");
+
       await updateProduct(id, {
         title: form.name,
         description: form.description,
         price: priceNum,
-        stock: stockNum,
+        stock: productData.stock, // Use original stock
         categoryId: parseInt(form.categoryId, 10),
+        sellerId: productData.sellerId,
+        state: productData.rawState, // Keep the same state as requested
+        pictures: pictures,
       });
 
       showAlert({ type: "success", title: "Cambios guardados", message: "La publicación se actualizó correctamente" });
@@ -356,18 +360,6 @@ export const EditListingScreen = () => {
                   value={form.price}
                   onChangeText={(t) => updateField("price", t.replace(/[^0-9.]/g, ""))}
                   keyboardType="decimal-pad"
-                  editable={!isSaving}
-                />
-              </View>
-            </View>
-            <View style={styles.halfField}>
-              <Text style={styles.fieldLabel}>Stock</Text>
-              <View style={styles.inputContainer}>
-                <TextInput
-                  style={styles.input}
-                  value={form.stock}
-                  onChangeText={(t) => updateField("stock", t.replace(/\D/g, ""))}
-                  keyboardType="number-pad"
                   editable={!isSaving}
                 />
               </View>
