@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getInitials } from "@utils/index";
 import Animated, { FadeInDown, FadeIn } from "react-native-reanimated";
-import { AnimatedPressable } from "@components/AnimatedPressable";
+import { AnimatedPressable, NotificationBell } from "@components/index";
 
 export const ProfileScreen = () => {
   const router = useRouter();
@@ -50,16 +50,7 @@ export const ProfileScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Mi perfil</Text>
-          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
-            <Ionicons
-              name="notifications-outline"
-              size={22}
-              color="#fef3c7"
-            />
-            <View style={styles.bellBadge}>
-              <Text style={styles.bellBadgeText}>3</Text>
-            </View>
-          </TouchableOpacity>
+          <NotificationBell color="#fef3c7" />
         </View>
 
         <Animated.View
