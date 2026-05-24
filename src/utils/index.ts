@@ -60,5 +60,6 @@ export const getUserIdFromToken = (token: string): string | null => {
   if (!payload) return null;
   
   // Try common ID fields in JWT
-  return payload.sub || payload.id || payload.userId || null;
+  const id = payload.sub ?? payload.id ?? payload.userId ?? payload.user_id ?? payload.uid;
+  return id ? String(id) : null;
 };
