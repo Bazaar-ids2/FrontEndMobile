@@ -474,7 +474,7 @@ export const addProductImage = async (
     type: image.type || "image/jpeg",
     name: image.name || "image.jpg",
   };
-  formData.append("pictures", file as unknown as Blob);
+  formData.append("file", file as unknown as Blob);
 
   const authHeaders = await getAuthHeaders();
 
