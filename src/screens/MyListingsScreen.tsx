@@ -14,7 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getSellerListings, deleteProduct, toggleProductState } from "@services/products";
+import { getSellerListings, toggleProductState } from "@services/products";
 import { getErrorMessage } from "@utils/index";
 import { ScreenLoader } from "@components/ScreenLoader";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -49,7 +49,6 @@ export const MyListingsScreen = () => {
   const [listings, setListings] = useState<Listing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [isToggling, setIsToggling] = useState<string | null>(null);
 
   const loadListings = useCallback(async () => {
@@ -79,33 +78,6 @@ export const MyListingsScreen = () => {
     if (stock === 0 || status === "WHITOUT_STOCK") return "no_stock";
     if (status === "DISABLE") return "disabled";
     return "active";
-  };
-
-  const handleDeleteListing = (item: Listing) => {
-    showAlert({
-      type: "warning",
-      title: "Eliminar publicación",
-      message: `¿Estás seguro de que querés eliminar "${item.name}"? Esta acción no se puede deshacer.`,
-      buttons: [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Eliminar",
-          style: "destructive",
-          onPress: async () => {
-            setIsDeleting(item.id);
-            try {
-              await deleteProduct(item.id);
-              setListings(prev => prev.filter(l => l.id !== item.id));
-              showAlert({ type: "success", title: "Publicación eliminada", message: "La publicación se eliminó correctamente." });
-            } catch {
-              showAlert({ type: "error", title: "Error", message: "No se pudo eliminar la publicación" });
-            } finally {
-              setIsDeleting(null);
-            }
-          },
-        },
-      ],
-    });
   };
 
   const handleToggleState = (item: Listing) => {
@@ -252,7 +224,7 @@ export const MyListingsScreen = () => {
           const isLowStock = item.stock > 0 && item.stock <= LOW_STOCK_THRESHOLD;
           const isNoStock = item.stock === 0;
           const isDisabled = status === "disabled";
-          const isActionLoading = isDeleting === item.id || isToggling === item.id;
+          const isActionLoading = isToggling === item.id;
 
           return (
             <Animated.View entering={FadeInDown.delay(index * 40).duration(300)}>
@@ -325,18 +297,6 @@ export const MyListingsScreen = () => {
                       )}
                     </TouchableOpacity>
                   )}
-
-                  <TouchableOpacity
-                    style={[styles.actionBtn, styles.actionBtnDanger]}
-                    onPress={() => handleDeleteListing(item)}
-                    disabled={isActionLoading}
-                  >
-                    {isDeleting === item.id ? (
-                      <ActivityIndicator size="small" color={COLORS.error} />
-                    ) : (
-                      <Ionicons name="trash-outline" size={16} color={COLORS.error} />
-                    )}
-                  </TouchableOpacity>
 
                   <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
                 </View>

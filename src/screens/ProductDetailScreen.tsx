@@ -20,7 +20,7 @@ import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getInitials, getErrorMessage } from "@utils/index";
 import { useCart } from "@context/CartContext";
-import { getProductById, deleteProduct, toggleProductState, changeStock } from "@services/products";
+import { getProductById, toggleProductState, changeStock } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
 import { ScreenLoader } from "@components/ScreenLoader";
 import { COLORS } from "@constants/colors";
@@ -42,7 +42,6 @@ export const ProductDetailScreen = () => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [isTogglingState, setIsTogglingState] = useState(false);
   const [productState, setProductState] = useState<string>("ENABLE");
   const [isEditingStock, setIsEditingStock] = useState(false);
@@ -180,43 +179,6 @@ export const ProductDetailScreen = () => {
     } finally {
       setIsAddingToCart(false);
     }
-  };
-
-  const handleDeleteProduct = async () => {
-    if (!product) return;
-
-    showAlert({
-      type: "warning",
-      title: "Eliminar publicación",
-      message: "¿Estás seguro de que querés eliminar esta publicación? Esta acción no se puede deshacer.",
-      buttons: [
-        { text: "Cancelar", style: "cancel" },
-        { 
-          text: "Eliminar", 
-          style: "destructive", 
-          onPress: async () => {
-            setIsDeleting(true);
-            try {
-              await deleteProduct(product.id);
-              router.replace("/(tabs)/my-listings");
-              showAlert({
-                type: "success",
-                title: "Publicación eliminada",
-                message: "La publicación se eliminó correctamente.",
-              });
-            } catch (err) {
-              showAlert({
-                type: "error",
-                title: "Error",
-                message: getErrorMessage(err, "No se pudo eliminar la publicación. Intentá de nuevo."),
-              });
-            } finally {
-              setIsDeleting(false);
-            }
-          } 
-        },
-      ],
-    });
   };
 
   const handleEditProduct = () => {
@@ -542,23 +504,10 @@ export const ProductDetailScreen = () => {
               <View style={styles.ownerActionsContainer}>
                 <View style={styles.ownerSecondaryActions}>
                   <TouchableOpacity
-                    style={[styles.ownerSecondaryButton, styles.deleteButton, isDeleting && styles.actionDisabled]}
-                    activeOpacity={0.7}
-                    onPress={handleDeleteProduct}
-                    disabled={isDeleting || isTogglingState}
-                  >
-                    {isDeleting ? (
-                      <ActivityIndicator size="small" color={COLORS.error} />
-                    ) : (
-                      <Ionicons name="trash-outline" size={20} color={COLORS.error} />
-                    )}
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
                     style={[styles.ownerSecondaryButton, styles.toggleStateButton, isTogglingState && styles.actionDisabled]}
                     activeOpacity={0.7}
                     onPress={handleToggleProductState}
-                    disabled={isDeleting || isTogglingState}
+                    disabled={isTogglingState}
                   >
                     {isTogglingState ? (
                       <ActivityIndicator size="small" color={COLORS.primary} />
@@ -576,7 +525,7 @@ export const ProductDetailScreen = () => {
                   style={styles.ownerMainButton}
                   activeOpacity={0.8}
                   onPress={handleEditProduct}
-                  disabled={isDeleting || isTogglingState}
+                  disabled={isTogglingState}
                 >
                   <Ionicons name="create-outline" size={20} color={COLORS.white} style={{ marginRight: 8 }} />
                   <Text style={styles.ownerMainButtonText}>Editar publicación</Text>
