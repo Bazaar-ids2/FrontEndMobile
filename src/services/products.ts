@@ -495,5 +495,15 @@ export const addProductImage = async (
     throw new ApiRequestError(textBody || "No se pudo subir la imagen", response.status);
   }
 
-  return (await response.json()) as string[]; // returns list of picture filenames
+  const text = await response.text();
+  if (!text) {
+    return [];
+  }
+
+  try {
+    return JSON.parse(text) as string[];
+  } catch (err) {
+    console.warn("[ProductsService] addProductImage: Failed to parse response as JSON:", text);
+    return [];
+  }
 };
