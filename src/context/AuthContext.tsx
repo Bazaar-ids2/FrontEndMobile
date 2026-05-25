@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { AUTH_TOKEN_KEY } from '@constants/index';
+import { AUTH_TOKEN_KEY, REFRESH_TOKEN_KEY } from '@constants/index';
 import { apiClient } from '@services/api';
-import { AuthUser } from '@/types';
+import { AuthUser, LoginResponse } from '@/types';
 import { getCurrentUser } from '@services/users';
 import { decodeJwt } from '@utils/index';
 import { API_ENDPOINTS } from '@constants/index';
@@ -13,7 +13,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   user: AuthUser | null;
   login: (email: string, password: string) => Promise<void>;
-  loginWithToken: (token: string, emailFallback?: string) => Promise<void>;
+  loginWithToken: (access_token: string, refresh_token?: string, emailFallback?: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   updateUser: (data: Partial<AuthUser>) => Promise<void>;
@@ -82,8 +82,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    * Saves a token and fetches/stores user data.
    * Shared between email/password login and federated (Google) login.
    */
-  const loginWithToken = async (access_token: string, emailFallback?: string) => {
+  const loginWithToken = async (access_token: string, refresh_token?: string, emailFallback?: string) => {
     await SecureStore.setItemAsync(AUTH_TOKEN_KEY, access_token);
+    if (refresh_token) {
+      await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refresh_token);
+    }
 
     let userData: AuthUser;
     try {
@@ -120,14 +123,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     try {
-      const response = await apiClient.post(API_ENDPOINTS.login, { email, password });
-      const { access_token } = response.data;
+      const response = await apiClient.post<LoginResponse>(API_ENDPOINTS.login, { email, password });
+      const { access_token, refresh_token } = response.data;
 
       if (!access_token || typeof access_token !== 'string') {
         throw new Error('No se recibió un token válido del servidor');
       }
 
-      await loginWithToken(access_token, email);
+      await loginWithToken(access_token, refresh_token, email);
     } catch (error) {
       if (__DEV__) {
         console.debug('[AuthContext] Login failed:', error);
@@ -138,6 +141,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
+    await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
     await SecureStore.deleteItemAsync('user_data');
     setIsAuthenticated(false);
     setUser(null);
