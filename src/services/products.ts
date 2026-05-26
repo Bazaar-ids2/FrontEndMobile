@@ -48,6 +48,17 @@ const sellerProfileCache: Record<number, PublicUserResponse> = {};
 // Simple cache for product details to avoid redundant API calls, especially for deleted products (404s)
 const productDetailCache: Record<number | string, ProductDetailItem | null> = {};
 
+/**
+ * Invalidates the detail cache for a specific product.
+ * Should be called whenever a product is modified, deleted, or its stock changes.
+ */
+export const invalidateProductCache = (productId: string | number) => {
+  if (productDetailCache[productId] !== undefined) {
+    console.log(`[ProductsService] Invalidating cache for product ${productId}`);
+    delete productDetailCache[productId];
+  }
+};
+
 // Track in-flight requests to avoid redundant concurrent calls for the same product
 const inFlightProductRequests: Record<number | string, Promise<ProductDetailItem>> = {};
 
@@ -458,10 +469,12 @@ export const createProduct = async (input: CreateProductInput) => {
 };
 
 export const deleteProduct = async (productId: string | number) => {
+  invalidateProductCache(productId);
   await apiClient.delete(API_ENDPOINTS.productById(productId));
 };
 
 export const toggleProductState = async (productId: string | number) => {
+  invalidateProductCache(productId);
   const response = await apiClient.patch<ProductApi>(
     API_ENDPOINTS.productState(productId)
   );
@@ -473,6 +486,7 @@ export const changeStock = async (productId: string | number, quantity: number) 
   console.log(`[changeStock] Product ID: ${productId}, Quantity to add: ${quantity}`);
   
   try {
+    invalidateProductCache(productId);
     const response = await apiClient.patch<ProductApi>(
       API_ENDPOINTS.productStock(productId, quantity)
     );
@@ -501,6 +515,7 @@ export const updateProduct = async (
   const isAdmin = false; 
 
   try {
+    invalidateProductCache(productId);
     const response = await apiClient.put<ProductApi>(
       API_ENDPOINTS.productById(productId),
       input,
@@ -526,6 +541,8 @@ export const deleteProductImage = async (filename: string) => {
   console.log('--- [EDIT LISTING DEBUG] deleteProductImage START ---');
   console.log(`[deleteProductImage] Filename: ${filename}`);
   try {
+    // We don't have productId here easily, so we can't invalidate specific product cache.
+    // However, usually addProductImage or updateProduct will follow or precede.
     const response = await apiClient.delete(API_ENDPOINTS.deleteProductImage(filename));
     console.log('[deleteProductImage] Response Status:', response.status);
     console.log('--- [EDIT LISTING DEBUG] deleteProductImage END ---');
@@ -579,6 +596,7 @@ export const addProductImage = async (
   const authHeaders = await getAuthHeaders();
 
   try {
+    invalidateProductCache(productId);
     const url = `${API_BASE_URL}${API_ENDPOINTS.addProductImage(productId)}`;
     console.log(`[addProductImage] POST ${url}`);
     
