@@ -56,8 +56,11 @@ export const NotificationBell = ({ color = "#ffffff", size = 22 }: NotificationB
 
   useEffect(() => {
     const unsubscribe = notificationEventEmitter.on('received', () => {
-      setUnreadCount(prev => prev + 1);
-      wiggle();
+      // Delay feedback by 10 seconds so it's visible after native notification banner disappears
+      setTimeout(() => {
+        setUnreadCount(prev => prev + 1);
+        wiggle();
+      }, 10000);
     });
     return unsubscribe;
   }, [wiggle]);

@@ -8,7 +8,6 @@ import {
 } from '@services/notifications';
 import { NotificationCategory, NotificationMetadata } from '@/types';
 import { useAppAlert } from '@context/AppAlertContext';
-import { useToast } from '@context/ToastContext';
 import { notificationEventEmitter } from '@services/notificationEvents';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -16,11 +15,11 @@ import { Platform } from 'react-native';
 // Configure how notifications are handled when the app is in the foreground
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: false, 
-    shouldPlaySound: false, // Silencing sound too for complete silence
-    shouldSetBadge: false,
-    shouldShowBanner: false,
-    shouldShowList: false,
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
   }),
 });
 
@@ -28,7 +27,6 @@ export const useNotifications = () => {
   const { user, isAuthenticated } = useAuth();
   const router = useRouter();
   const { showAlert } = useAppAlert();
-  const { showToast } = useToast();
 
   /**
    * Set up Android Notification Channels
@@ -37,7 +35,7 @@ export const useNotifications = () => {
     if (Platform.OS === 'android') {
       Notifications.setNotificationChannelAsync('default_channel', {
         name: 'Default',
-        importance: Notifications.AndroidImportance.MIN, // Minimum importance to avoid tray and status bar
+        importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#FF231F7C',
       });
@@ -138,29 +136,21 @@ export const useNotifications = () => {
     const unsubscribeOnMessage = messaging().onMessage(async (remoteMessage) => {
       console.log('[Notifications] Foreground message received:', remoteMessage.messageId);
       
-      // Explicitly dismiss any notification that might have been shown by the system
-      if (Platform.OS === 'android') {
-        Notifications.dismissAllNotificationsAsync().catch(() => {});
-      }
-
-      // Emit event to update unread count and animate bell
+      // Emit event to update unread count and animate bell (will be delayed in the bell component)
       notificationEventEmitter.emit('received', remoteMessage);
 
-      // Using the app's primary theme through the 'info' type in ToastContext
-      showToast({
-        type: 'info',
-        title: remoteMessage.notification?.title || 'Nueva notificación',
-        message: remoteMessage.notification?.body || '',
-        onPress: () => {
-          const { category, metadata } = remoteMessage.data || {};
-          if (category && metadata) {
-            const notificationId = remoteMessage.data?._id || remoteMessage.data?.notificationId;
-            handleNotificationNavigation(category as NotificationCategory, metadata as string, notificationId as string);
-          } else {
-            router.push('/notifications');
-          }
-        }
-      });
+      // Trigger a local notification to ensure it appears in the tray even in foreground
+      // Note: setNotificationHandler handles the display if shouldShowAlert is true
+      if (remoteMessage.notification) {
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: remoteMessage.notification.title,
+            body: remoteMessage.notification.body,
+            data: remoteMessage.data,
+          },
+          trigger: null, // show immediately
+        });
+      }
     });
 
     // 5. Notification opened listener (from background state)
@@ -173,20 +163,14 @@ export const useNotifications = () => {
       }
     });
 
-    // 6. Explicitly dismiss any notification received via expo-notifications in foreground
-    const unsubscribeNotificationReceived = Notifications.addNotificationReceivedListener((notification) => {
-      Notifications.dismissNotificationAsync(notification.request.identifier).catch(() => {});
-    });
-
     handleInitialNotification();
 
     return () => {
       unsubscribeTokenRefresh();
       unsubscribeOnMessage();
       unsubscribeOnNotificationOpened();
-      unsubscribeNotificationReceived.remove();
     };
-  }, [isAuthenticated, user, handleNotificationNavigation, handleInitialNotification, showAlert, showToast, router]);
+  }, [isAuthenticated, user, handleNotificationNavigation, handleInitialNotification, showAlert, router]);
 
   return null;
 };
