@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  RefreshControl,
   useWindowDimensions,
   Share,
   TextInput,
@@ -36,6 +37,7 @@ export const ProductDetailScreen = () => {
   const { width: screenWidth } = useWindowDimensions();
   const [product, setProduct] = useState<ProductDetailItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -102,14 +104,18 @@ export const ProductDetailScreen = () => {
     }
   };
 
-  const loadProduct = useCallback(async () => {
+  const loadProduct = useCallback(async (silent = false) => {
     if (!id) {
       setError("Producto invalido");
       setIsLoading(false);
       return;
     }
 
-    setIsLoading(true);
+    if (silent) {
+      setIsRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
     setError(null);
 
     try {
@@ -134,8 +140,13 @@ export const ProductDetailScreen = () => {
       setProduct(null);
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
   }, [id, isAuthenticated]);
+
+  const handleRefresh = useCallback(() => {
+    loadProduct(true);
+  }, [loadProduct]);
 
   useEffect(() => {
     loadProduct();
@@ -493,6 +504,14 @@ export const ProductDetailScreen = () => {
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
+              colors={[COLORS.primary]} // Android
+              tintColor={COLORS.primary} // iOS
+            />
+          }
         >
           {renderContent()}
         </ScrollView>
