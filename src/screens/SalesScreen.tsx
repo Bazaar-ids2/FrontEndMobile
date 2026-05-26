@@ -19,7 +19,7 @@ import { getErrorMessage } from "@utils/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { COLORS } from "@constants/colors";
 import { ScreenLoader } from "@components/ScreenLoader";
-import type { OrderApi, OrderApiStatus, ProductCardItem } from "@/types";
+import type { OrderApi, OrderApiStatus, ProductCardItem, ProductDetailItem } from "@/types";
 import { NotificationBell } from "@components/index";
 
 // ── Status config ─────────────────────────────────────────────────────────
@@ -78,7 +78,7 @@ export const SalesScreen = () => {
       });
 
       // Fetch all unique product details in parallel
-      const productResults = new Map<number, any>();
+      const productResults = new Map<number, ProductDetailItem | null>();
       await Promise.all(
         Array.from(productIdsToFetch).map(async (id) => {
           try {
@@ -168,7 +168,7 @@ export const SalesScreen = () => {
             </View>
             <Text style={styles.feedbackTitle}>No pudimos cargar</Text>
             <Text style={styles.feedbackText}>{error}</Text>
-            <TouchableOpacity style={styles.retryBtn} onPress={loadData}>
+            <TouchableOpacity style={styles.retryBtn} onPress={() => loadData()}>
               <Text style={styles.retryBtnText}>Reintentar</Text>
             </TouchableOpacity>
           </View>

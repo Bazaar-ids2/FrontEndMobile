@@ -60,7 +60,7 @@ export const invalidateProductCache = (productId: string | number) => {
 };
 
 // Track in-flight requests to avoid redundant concurrent calls for the same product
-const inFlightProductRequests: Record<number | string, Promise<ProductDetailItem>> = {};
+const inFlightProductRequests: Record<number | string, Promise<ProductDetailItem> | undefined> = {};
 
 const resolveSellerNames = async (products: ProductApi[]): Promise<void> => {
   const uniqueSellerIds = Array.from(new Set(products.map(p => p.sellerId)))
@@ -586,12 +586,12 @@ export const addProductImage = async (
   });
 
   const formData = new FormData();
-  const file: any = {
+  const file: FormDataFilePart = {
     uri: image.uri,
     type: mimeType,
     name: finalName,
   };
-  formData.append("file", file);
+  formData.append("file", file as unknown as Blob);
 
   const authHeaders = await getAuthHeaders();
 

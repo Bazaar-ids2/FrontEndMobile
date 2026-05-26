@@ -1,5 +1,5 @@
 type NotificationEvent = 'received';
-type NotificationEventListener = (notification: any) => void;
+type NotificationEventListener = (notification?: unknown) => void;
 
 class NotificationEventEmitter {
   private listeners: Record<NotificationEvent, NotificationEventListener[]> = {
@@ -15,7 +15,7 @@ class NotificationEventEmitter {
     this.listeners[event] = this.listeners[event].filter((l) => l !== listener);
   }
 
-  emit(event: NotificationEvent, notification: any) {
+  emit(event: NotificationEvent, notification?: unknown) {
     this.listeners[event].forEach((listener) => listener(notification));
   }
 }

@@ -280,7 +280,7 @@ export const ProductDetailScreen = () => {
         <View style={styles.feedbackState}>
           <Ionicons name="alert-circle-outline" size={48} color={COLORS.gray[300]} />
           <Text style={styles.feedbackText}>{error ?? "Producto no encontrado"}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={loadProduct}>
+          <TouchableOpacity style={styles.retryButton} onPress={() => loadProduct()}>
             <Text style={styles.retryButtonText}>Reintentar</Text>
           </TouchableOpacity>
         </View>

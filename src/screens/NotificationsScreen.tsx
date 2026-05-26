@@ -81,12 +81,13 @@ export const NotificationsScreen = () => {
           router.push(`/product/${metadata.productId}`);
         }
         break;
-      case "low_stock_in_wishlist":
+      case "low_stock_in_wishlist": {
         const pid = metadata.productId || (metadata.productid as string);
         if (pid) {
           router.push(`/product/${pid}`);
         }
         break;
+      }
       default:
         // Already on notifications list
         break;
