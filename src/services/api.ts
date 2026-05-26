@@ -41,6 +41,10 @@ const processQueue = (error: unknown, token: string | null = null) => {
 };
 
 apiClient.interceptors.request.use(async (config) => {
+	// Log request in development
+	if (__DEV__) {
+		console.log(`[API REQUEST] ${config.method?.toUpperCase()} ${config.url}`, config.data ? { data: config.data } : "");
+	}
 	try {
 		const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
 		if (token) {
@@ -77,7 +81,15 @@ export const getAuthHeaders = async (): Promise<Record<string, string>> => {
 };
 
 apiClient.interceptors.response.use(
-	(response) => response,
+	(response) => {
+		if (__DEV__) {
+			console.log(`[API RESPONSE] ${response.config.method?.toUpperCase()} ${response.config.url}`, {
+				status: response.status,
+				data: response.data,
+			});
+		}
+		return response;
+	},
 	async (error: AxiosError<{ message?: string; detail?: string; title?: string; details?: string; error_description?: string; error?: string }>) => {
 		const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 		const status = error.response?.status;

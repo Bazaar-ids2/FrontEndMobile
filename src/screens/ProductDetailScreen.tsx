@@ -52,19 +52,28 @@ export const ProductDetailScreen = () => {
 
   const handleSaveStock = async () => {
     if (!product) return;
-    const addedStock = parseInt(editedStock, 10);
-    if (isNaN(addedStock) || addedStock <= 0) {
-      showAlert({ type: "warning", title: "Cantidad inválida", message: "Por favor ingresá un número mayor a 0 para sumar" });
+    const newStock = parseInt(editedStock, 10);
+    
+    // Validate that the final stock is not negative
+    if (isNaN(newStock) || newStock < 0) {
+      showAlert({ type: "warning", title: "Cantidad inválida", message: "El stock no puede ser negativo" });
+      return;
+    }
+
+    const delta = newStock - product.stock;
+    if (delta === 0) {
+      setIsEditingStock(false);
       return;
     }
 
     setIsSavingStock(true);
     try {
-      await changeStock(product.id, addedStock);
-      // The backend adds to existing stock, so we update local state accordingly
-      setProduct({ ...product, stock: product.stock + addedStock });
+      await changeStock(product.id, delta);
+      // The backend adds to existing stock, so we sent the delta.
+      // We update local state with the final desired amount.
+      setProduct({ ...product, stock: newStock });
       setIsEditingStock(false);
-      showAlert({ type: "success", title: "Stock actualizado", message: `Se sumaron ${addedStock} unidades al stock` });
+      showAlert({ type: "success", title: "Stock actualizado", message: "El stock se actualizó correctamente" });
     } catch (err) {
       showAlert({
         type: "error",
@@ -355,17 +364,14 @@ export const ProductDetailScreen = () => {
             <View style={styles.ownerStockRow}>
               {isEditingStock ? (
                 <View style={styles.stockEditContainer}>
-                  <Text style={styles.stockLabelLarge}>Sumar al stock:</Text>
-                  <View style={styles.inputPrefixContainer}>
-                    <Text style={styles.prefixText}>+</Text>
-                    <TextInput
-                      style={styles.stockInputLarge}
-                      value={editedStock}
-                      onChangeText={setEditedStock}
-                      keyboardType="number-pad"
-                      autoFocus
-                    />
-                  </View>
+                  <Text style={styles.stockLabelLarge}>Actualizar stock:</Text>
+                  <TextInput
+                    style={styles.stockInputLarge}
+                    value={editedStock}
+                    onChangeText={setEditedStock}
+                    keyboardType="number-pad"
+                    autoFocus
+                  />
                   <TouchableOpacity
                     onPress={handleSaveStock}
                     disabled={isSavingStock}
@@ -390,12 +396,12 @@ export const ProductDetailScreen = () => {
                   <TouchableOpacity
                     style={styles.stockValueContainer}
                     onPress={() => {
-                      setEditedStock("");
+                      setEditedStock(String(product.stock));
                       setIsEditingStock(true);
                     }}
                   >
                     <Text style={styles.stockValueLarge}>{product.stock}</Text>
-                    <Ionicons name="add-circle-outline" size={20} color="#c2410c" style={{ marginLeft: 8 }} />
+                    <Ionicons name="create-outline" size={20} color="#c2410c" style={{ marginLeft: 8 }} />
                   </TouchableOpacity>
                 </>
               )}
@@ -877,16 +883,6 @@ const styles = StyleSheet.create({
     color: "#1c1917",
     minWidth: 60,
     textAlign: "center",
-  },
-  inputPrefixContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  prefixText: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#c2410c",
   },
   stockActionButton: {
     padding: 4,

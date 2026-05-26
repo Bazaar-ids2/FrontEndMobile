@@ -469,10 +469,22 @@ export const toggleProductState = async (productId: string | number) => {
 };
 
 export const changeStock = async (productId: string | number, quantity: number) => {
-  const response = await apiClient.patch<ProductApi>(
-    API_ENDPOINTS.productStock(productId, quantity)
-  );
-  return response.data;
+  console.log('--- [STOCK UPDATE DEBUG] changeStock START ---');
+  console.log(`[changeStock] Product ID: ${productId}, Quantity to add: ${quantity}`);
+  
+  try {
+    const response = await apiClient.patch<ProductApi>(
+      API_ENDPOINTS.productStock(productId, quantity)
+    );
+    console.log('[changeStock] Response Status:', response.status);
+    console.log('[changeStock] Response Body:', JSON.stringify(response.data, null, 2));
+    console.log('--- [STOCK UPDATE DEBUG] changeStock END ---');
+    return response.data;
+  } catch (error) {
+    console.log('[changeStock] ERROR:', error);
+    console.log('--- [STOCK UPDATE DEBUG] changeStock END (FAILED) ---');
+    throw error;
+  }
 };
 
 export const updateProduct = async (
