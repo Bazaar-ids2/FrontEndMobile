@@ -45,6 +45,12 @@ export const buildProductImageUrl = (filename?: string | null) => {
 // Simple cache for seller profiles to avoid redundant API calls
 const sellerProfileCache: Record<number, PublicUserResponse> = {};
 
+// Simple cache for product details to avoid redundant API calls, especially for deleted products (404s)
+const productDetailCache: Record<number | string, ProductDetailItem | null> = {};
+
+// Track in-flight requests to avoid redundant concurrent calls for the same product
+const inFlightProductRequests: Record<number | string, Promise<ProductDetailItem>> = {};
+
 const resolveSellerNames = async (products: ProductApi[]): Promise<void> => {
   const uniqueSellerIds = Array.from(new Set(products.map(p => p.sellerId)))
     .filter(id => !sellerProfileCache[id]);
@@ -279,19 +285,50 @@ export const getSellerListings = async (sellerId: number, page = 0, size = 50): 
 export const getProductsBySeller = getSellerListings;
 
 export const getProductById = async (productId: string | number) => {
-  const productResponse = await apiClient.get<ProductApi>(API_ENDPOINTS.productById(productId));
-  const productData = productResponse.data;
+  if (productDetailCache[productId] !== undefined) {
+    if (productDetailCache[productId] === null) {
+      throw new ApiRequestError("No existe el producto", 404);
+    }
+    return productDetailCache[productId] as ProductDetailItem;
+  }
 
-  const [categories, sellerProfile] = await Promise.all([
-    getCategories(),
-    getPublicProfile(productData.sellerId).catch(() => undefined),
-  ]);
+  // If there's already a request in flight for this product, return that promise
+  if (inFlightProductRequests[productId]) {
+    return inFlightProductRequests[productId];
+  }
 
-  console.log(`[ProductsService] Response: received details for product ${productId}`);
+  const fetchProduct = async () => {
+    try {
+      const productResponse = await apiClient.get<ProductApi>(API_ENDPOINTS.productById(productId));
+      const productData = productResponse.data;
 
-  const categoriesById = new Map(categories.map((category) => [category.id, category]));
+      const [categories, sellerProfile] = await Promise.all([
+        getCategories(),
+        getPublicProfile(productData.sellerId).catch(() => undefined),
+      ]);
 
-  return mapProductToDetailItem(productData, categoriesById, sellerProfile);
+      console.log(`[ProductsService] Response: received details for product ${productId}`);
+
+      const categoriesById = new Map(categories.map((category) => [category.id, category]));
+      const detailItem = mapProductToDetailItem(productData, categoriesById, sellerProfile);
+      
+      productDetailCache[productId] = detailItem;
+      return detailItem;
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 404) {
+        productDetailCache[productId] = null;
+      }
+      throw error;
+    } finally {
+      // Clear from in-flight requests once settled
+      delete inFlightProductRequests[productId];
+    }
+  };
+
+  const requestPromise = fetchProduct();
+  inFlightProductRequests[productId] = requestPromise;
+  
+  return requestPromise;
 };
 
 export interface CreateProductInput {
