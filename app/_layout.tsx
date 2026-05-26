@@ -13,6 +13,7 @@ function NotificationWrapper() {
 }
 
 export default function RootLayout() {
+  // ... existing handleDeepLink logic ...
   useEffect(() => {
     const handleDeepLink = (event: { url: string }) => {
       console.log("[DeepLink] Received URL:", event.url);

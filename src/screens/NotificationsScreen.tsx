@@ -24,6 +24,7 @@ const NOTIFICATION_ICON: Record<
 > = {
   order_status_changed: { name: "bag-outline", color: "#c2410c", bg: "#fff7ed" },
   low_stock: { name: "warning-outline", color: "#d97706", bg: "#fef3c7" },
+  low_stock_in_wishlist: { name: "heart-outline", color: "#e11d48", bg: "#fff1f2" },
   general: { name: "information-circle-outline", color: "#2563eb", bg: "#dbeafe" },
 };
 
@@ -80,6 +81,13 @@ export const NotificationsScreen = () => {
           router.push(`/product/${metadata.productId}`);
         }
         break;
+      case "low_stock_in_wishlist": {
+        const pid = metadata.productId || (metadata.productid as string);
+        if (pid) {
+          router.push(`/product/${pid}`);
+        }
+        break;
+      }
       default:
         // Already on notifications list
         break;

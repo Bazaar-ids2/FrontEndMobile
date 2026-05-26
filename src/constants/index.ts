@@ -10,6 +10,7 @@ export const API_ROOT_URL = "https://gateway-yuvr.onrender.com";
 export const API_TIMEOUT_MS = 30000;
 
 export const AUTH_TOKEN_KEY = "auth_token";
+export const REFRESH_TOKEN_KEY = "refresh_token";
 
 export const API_ENDPOINTS = {
 	products: "/products",
@@ -47,6 +48,7 @@ export const API_ENDPOINTS = {
 	voucherById: (id: number) => `/vouchers/${id}`,
 	voucherByCode: (code: string) => `/vouchers/${code}`,
 	vouchersBySeller: (sellerId: number) => `/vouchers/seller/${sellerId}`,
+	refresh: "/auth/refresh",
 	fcmTokens: `${API_ROOT_URL}/fcm-tokens`,
 	notifications: `${API_ROOT_URL}/notifications`,
 	notificationById: (id: string) => `${API_ROOT_URL}/notifications/${id}`,

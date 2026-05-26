@@ -19,7 +19,7 @@ import { getErrorMessage } from "@utils/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { COLORS } from "@constants/colors";
 import { ScreenLoader } from "@components/ScreenLoader";
-import type { OrderApi, OrderApiStatus, ProductCardItem } from "@/types";
+import type { OrderApi, OrderApiStatus, ProductCardItem, ProductDetailItem } from "@/types";
 import { NotificationBell } from "@components/index";
 
 // ── Status config ─────────────────────────────────────────────────────────
@@ -57,9 +57,9 @@ export const SalesScreen = () => {
 
   const sellerId = user ? Number(user.id) : null;
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (showLoader = true) => {
     if (!sellerId) return;
-    setIsLoading(true);
+    if (showLoader) setIsLoading(true);
     setError(null);
     try {
       const [ordersData, listingsData] = await Promise.all([
@@ -67,26 +67,38 @@ export const SalesScreen = () => {
         getSellerListings(sellerId, 0, 10),
       ]);
 
-      const ordersWithImages = await Promise.all(
-        ordersData.map(async (order) => {
-          const enrichedItems = await Promise.all(
-            order.items.map(async (item) => {
-              if (item.image) {
-                return item;
-              }
+      // Enumerate unique product IDs that need images
+      const productIdsToFetch = new Set<number>();
+      ordersData.forEach(order => {
+        order.items.forEach(item => {
+          if (!item.image) {
+            productIdsToFetch.add(item.productId);
+          }
+        });
+      });
 
-              try {
-                const product = await getProductById(item.productId);
-                return { ...item, image: product.images[0] ?? null };
-              } catch {
-                return item;
-              }
-            })
-          );
-
-          return { ...order, items: enrichedItems };
+      // Fetch all unique product details in parallel
+      const productResults = new Map<number, ProductDetailItem | null>();
+      await Promise.all(
+        Array.from(productIdsToFetch).map(async (id) => {
+          try {
+            const product = await getProductById(id);
+            productResults.set(id, product);
+          } catch {
+            productResults.set(id, null);
+          }
         })
       );
+
+      // Map back to orders
+      const ordersWithImages = ordersData.map(order => ({
+        ...order,
+        items: order.items.map(item => {
+          if (item.image) return item;
+          const product = productResults.get(item.productId);
+          return { ...item, image: product?.images?.[0] ?? null };
+        })
+      }));
 
       const sortedWithImages = [...ordersWithImages].sort((a, b) => {
         const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
@@ -103,7 +115,11 @@ export const SalesScreen = () => {
     }
   }, [sellerId]);
 
-  useFocusEffect(useCallback(() => { loadData(); }, [loadData]));
+  useFocusEffect(
+    useCallback(() => {
+      loadData(orders.length === 0);
+    }, [loadData, orders.length])
+  );
 
   const recentOrders = orders.slice(0, 5);
 
@@ -152,7 +168,7 @@ export const SalesScreen = () => {
             </View>
             <Text style={styles.feedbackTitle}>No pudimos cargar</Text>
             <Text style={styles.feedbackText}>{error}</Text>
-            <TouchableOpacity style={styles.retryBtn} onPress={loadData}>
+            <TouchableOpacity style={styles.retryBtn} onPress={() => loadData()}>
               <Text style={styles.retryBtnText}>Reintentar</Text>
             </TouchableOpacity>
           </View>

@@ -45,6 +45,23 @@ export const buildProductImageUrl = (filename?: string | null) => {
 // Simple cache for seller profiles to avoid redundant API calls
 const sellerProfileCache: Record<number, PublicUserResponse> = {};
 
+// Simple cache for product details to avoid redundant API calls, especially for deleted products (404s)
+const productDetailCache: Record<number | string, ProductDetailItem | null> = {};
+
+/**
+ * Invalidates the detail cache for a specific product.
+ * Should be called whenever a product is modified, deleted, or its stock changes.
+ */
+export const invalidateProductCache = (productId: string | number) => {
+  if (productDetailCache[productId] !== undefined) {
+    console.log(`[ProductsService] Invalidating cache for product ${productId}`);
+    delete productDetailCache[productId];
+  }
+};
+
+// Track in-flight requests to avoid redundant concurrent calls for the same product
+const inFlightProductRequests: Record<number | string, Promise<ProductDetailItem> | undefined> = {};
+
 const resolveSellerNames = async (products: ProductApi[]): Promise<void> => {
   const uniqueSellerIds = Array.from(new Set(products.map(p => p.sellerId)))
     .filter(id => !sellerProfileCache[id]);
@@ -279,19 +296,50 @@ export const getSellerListings = async (sellerId: number, page = 0, size = 50): 
 export const getProductsBySeller = getSellerListings;
 
 export const getProductById = async (productId: string | number) => {
-  const productResponse = await apiClient.get<ProductApi>(API_ENDPOINTS.productById(productId));
-  const productData = productResponse.data;
+  if (productDetailCache[productId] !== undefined) {
+    if (productDetailCache[productId] === null) {
+      throw new ApiRequestError("No existe el producto", 404);
+    }
+    return productDetailCache[productId] as ProductDetailItem;
+  }
 
-  const [categories, sellerProfile] = await Promise.all([
-    getCategories(),
-    getPublicProfile(productData.sellerId).catch(() => undefined),
-  ]);
+  // If there's already a request in flight for this product, return that promise
+  if (inFlightProductRequests[productId]) {
+    return inFlightProductRequests[productId];
+  }
 
-  console.log(`[ProductsService] Response: received details for product ${productId}`);
+  const fetchProduct = async () => {
+    try {
+      const productResponse = await apiClient.get<ProductApi>(API_ENDPOINTS.productById(productId));
+      const productData = productResponse.data;
 
-  const categoriesById = new Map(categories.map((category) => [category.id, category]));
+      const [categories, sellerProfile] = await Promise.all([
+        getCategories(),
+        getPublicProfile(productData.sellerId).catch(() => undefined),
+      ]);
 
-  return mapProductToDetailItem(productData, categoriesById, sellerProfile);
+      console.log(`[ProductsService] Response: received details for product ${productId}`);
+
+      const categoriesById = new Map(categories.map((category) => [category.id, category]));
+      const detailItem = mapProductToDetailItem(productData, categoriesById, sellerProfile);
+      
+      productDetailCache[productId] = detailItem;
+      return detailItem;
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 404) {
+        productDetailCache[productId] = null;
+      }
+      throw error;
+    } finally {
+      // Clear from in-flight requests once settled
+      delete inFlightProductRequests[productId];
+    }
+  };
+
+  const requestPromise = fetchProduct();
+  inFlightProductRequests[productId] = requestPromise;
+  
+  return requestPromise;
 };
 
 export interface CreateProductInput {
@@ -421,10 +469,12 @@ export const createProduct = async (input: CreateProductInput) => {
 };
 
 export const deleteProduct = async (productId: string | number) => {
+  invalidateProductCache(productId);
   await apiClient.delete(API_ENDPOINTS.productById(productId));
 };
 
 export const toggleProductState = async (productId: string | number) => {
+  invalidateProductCache(productId);
   const response = await apiClient.patch<ProductApi>(
     API_ENDPOINTS.productState(productId)
   );
@@ -432,68 +482,155 @@ export const toggleProductState = async (productId: string | number) => {
 };
 
 export const changeStock = async (productId: string | number, quantity: number) => {
-  const response = await apiClient.patch<ProductApi>(
-    API_ENDPOINTS.productStock(productId, quantity)
-  );
-  return response.data;
+  console.log('--- [STOCK UPDATE DEBUG] changeStock START ---');
+  console.log(`[changeStock] Product ID: ${productId}, Quantity to add: ${quantity}`);
+  
+  try {
+    invalidateProductCache(productId);
+    const response = await apiClient.patch<ProductApi>(
+      API_ENDPOINTS.productStock(productId, quantity)
+    );
+    console.log('[changeStock] Response Status:', response.status);
+    console.log('[changeStock] Response Body:', JSON.stringify(response.data, null, 2));
+    console.log('--- [STOCK UPDATE DEBUG] changeStock END ---');
+    return response.data;
+  } catch (error) {
+    console.log('[changeStock] ERROR:', error);
+    console.log('--- [STOCK UPDATE DEBUG] changeStock END (FAILED) ---');
+    throw error;
+  }
 };
 
 export const updateProduct = async (
   productId: string | number,
   input: ProductUpdateDTO
 ) => {
+  console.log('--- [EDIT LISTING DEBUG] updateProduct START ---');
+  console.log(`[updateProduct] Request ID: ${productId}`);
+  console.log('[updateProduct] Request Payload:', JSON.stringify(input, null, 2));
+  
   const authHeaders = await getAuthHeaders();
   // We assume the user is not an admin for regular listing edits. 
   // If the app supports admin edits, this should come from the auth context.
   const isAdmin = false; 
 
-  const response = await apiClient.put<ProductApi>(
-    API_ENDPOINTS.productById(productId),
-    input,
-    {
-      headers: {
-        ...authHeaders,
-        "X-User-Admin": String(isAdmin),
-      },
-    }
-  );
-  return response.data;
+  try {
+    invalidateProductCache(productId);
+    const response = await apiClient.put<ProductApi>(
+      API_ENDPOINTS.productById(productId),
+      input,
+      {
+        headers: {
+          ...authHeaders,
+          "X-User-Admin": String(isAdmin),
+        },
+      }
+    );
+    console.log('[updateProduct] Response Status:', response.status);
+    console.log('[updateProduct] Response Body:', JSON.stringify(response.data, null, 2));
+    console.log('--- [EDIT LISTING DEBUG] updateProduct END ---');
+    return response.data;
+  } catch (error) {
+    console.log('[updateProduct] ERROR:', error);
+    console.log('--- [EDIT LISTING DEBUG] updateProduct END (FAILED) ---');
+    throw error;
+  }
 };
 
 export const deleteProductImage = async (filename: string) => {
-  await apiClient.delete(API_ENDPOINTS.deleteProductImage(filename));
+  console.log('--- [EDIT LISTING DEBUG] deleteProductImage START ---');
+  console.log(`[deleteProductImage] Filename: ${filename}`);
+  try {
+    // We don't have productId here easily, so we can't invalidate specific product cache.
+    // However, usually addProductImage or updateProduct will follow or precede.
+    const response = await apiClient.delete(API_ENDPOINTS.deleteProductImage(filename));
+    console.log('[deleteProductImage] Response Status:', response.status);
+    console.log('--- [EDIT LISTING DEBUG] deleteProductImage END ---');
+  } catch (error) {
+    console.log('[deleteProductImage] ERROR:', error);
+    console.log('--- [EDIT LISTING DEBUG] deleteProductImage END (FAILED) ---');
+    throw error;
+  }
 };
 
 export const addProductImage = async (
   productId: string | number,
   image: { uri: string; name: string; type: string }
 ) => {
+  console.log('--- [EDIT LISTING DEBUG] addProductImage START ---');
+  console.log(`[addProductImage] Product ID: ${productId}`);
+  
+  // Normalize type and filename
+  let mimeType = image.type;
+  let finalName = image.name;
+
+  const ext = image.name.split('.').pop()?.toLowerCase();
+  if (ext === 'jpg' || ext === 'jpeg') {
+    mimeType = 'image/jpeg';
+    // If it's .jpg, try renaming to .jpeg to see if backend is extension-sensitive
+    if (ext === 'jpg') {
+      finalName = image.name.replace(/\.jpg$/i, '.jpeg');
+    }
+  } else if (ext === 'png') {
+    mimeType = 'image/png';
+  } else if (ext === 'webp') {
+    mimeType = 'image/webp';
+  }
+
+  console.log('[addProductImage] Processed File Info:', { 
+    uri: image.uri, 
+    originalName: image.name,
+    finalName: finalName,
+    originalType: image.type,
+    finalType: mimeType 
+  });
+
   const formData = new FormData();
   const file: FormDataFilePart = {
     uri: image.uri,
-    type: image.type || "image/jpeg",
-    name: image.name || "image.jpg",
+    type: mimeType,
+    name: finalName,
   };
-  formData.append("pictures", file as unknown as Blob);
+  formData.append("file", file as unknown as Blob);
 
   const authHeaders = await getAuthHeaders();
 
-  const response = await fetch(
-    `${API_BASE_URL}${API_ENDPOINTS.addProductImage(productId)}`,
-    {
+  try {
+    invalidateProductCache(productId);
+    const url = `${API_BASE_URL}${API_ENDPOINTS.addProductImage(productId)}`;
+    console.log(`[addProductImage] POST ${url}`);
+    
+    const response = await fetch(url, {
       method: "POST",
       headers: {
-        Accept: "*/*",
         ...authHeaders,
       },
       body: formData,
-    }
-  );
+    });
 
-  if (!response.ok) {
+    console.log('[addProductImage] Response Status:', response.status);
+    
     const textBody = await response.text();
-    throw new ApiRequestError(textBody || "No se pudo subir la imagen", response.status);
-  }
+    console.log('[addProductImage] Raw Response Body:', textBody);
 
-  return (await response.json()) as string[]; // returns list of picture filenames
+    if (!response.ok) {
+      console.log('--- [EDIT LISTING DEBUG] addProductImage END (FAILED) ---');
+      throw new ApiRequestError(textBody || "No se pudo subir la imagen", response.status);
+    }
+
+    try {
+      const responseData = JSON.parse(textBody) as string[];
+      console.log('[addProductImage] Parsed Response:', responseData);
+      console.log('--- [EDIT LISTING DEBUG] addProductImage END ---');
+      return responseData;
+    } catch (e) {
+      console.log('[addProductImage] Response is not JSON, returning raw text as array');
+      console.log('--- [EDIT LISTING DEBUG] addProductImage END ---');
+      return [textBody];
+    }
+  } catch (error) {
+    console.log('[addProductImage] ERROR:', error);
+    console.log('--- [EDIT LISTING DEBUG] addProductImage END (FAILED/EXCEPTION) ---');
+    throw error;
+  }
 };

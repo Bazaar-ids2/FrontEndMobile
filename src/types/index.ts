@@ -221,6 +221,7 @@ export interface UserUpdateDTO {
 
 export interface LoginResponse {
 	access_token: string;
+	refresh_token?: string;
 	token_type: string;
 	user?: AuthUser;
 }
@@ -240,11 +241,12 @@ export interface WishlistCheckResponse {
 	inWishlist: boolean;
 }
 
-export type NotificationCategory = "low_stock" | "order_status_changed";
+export type NotificationCategory = "low_stock" | "order_status_changed" | "low_stock_in_wishlist";
 
 export interface NotificationMetadata {
 	orderId?: string;
 	productId?: string;
+	productid?: string;
 	[key: string]: unknown;
 }
 

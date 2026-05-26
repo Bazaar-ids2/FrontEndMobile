@@ -8,6 +8,7 @@ import {
 } from '@services/notifications';
 import { NotificationCategory, NotificationMetadata } from '@/types';
 import { useAppAlert } from '@context/AppAlertContext';
+import { notificationEventEmitter } from '@services/notificationEvents';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
@@ -66,6 +67,13 @@ export const useNotifications = () => {
             router.push(`/product/${metadata.productId}`);
           }
           break;
+        case 'low_stock_in_wishlist': {
+          const pid = metadata.productId || metadata.productid;
+          if (pid) {
+            router.push(`/product/${pid}`);
+          }
+          break;
+        }
         default:
           router.push('/notifications');
           break;
@@ -133,9 +141,13 @@ export const useNotifications = () => {
 
     // 4. Foreground Message Listener
     const unsubscribeOnMessage = messaging().onMessage(async (remoteMessage) => {
-      console.log('[Notifications] Foreground message received:', remoteMessage);
+      console.log('[Notifications] Foreground message received:', remoteMessage.messageId);
       
+      // Emit event to update unread count and animate bell (will be delayed in the bell component)
+      notificationEventEmitter.emit('received', remoteMessage);
+
       // Trigger a local notification to ensure it appears in the tray even in foreground
+      // Note: setNotificationHandler handles the display if shouldShowAlert is true
       if (remoteMessage.notification) {
         await Notifications.scheduleNotificationAsync({
           content: {
@@ -146,26 +158,6 @@ export const useNotifications = () => {
           trigger: null, // show immediately
         });
       }
-
-      showAlert({
-        type: 'info',
-        title: remoteMessage.notification?.title || 'Nueva notificación',
-        message: remoteMessage.notification?.body || '',
-        buttons: [
-          {
-            text: 'Ver',
-            onPress: () => {
-              const { category, metadata } = remoteMessage.data || {};
-              if (category && metadata) {
-                const notificationId = remoteMessage.data?._id || remoteMessage.data?.notificationId;
-                handleNotificationNavigation(category as NotificationCategory, metadata as string, notificationId as string);
-              } else {
-                router.push('/notifications');
-              }
-            }
-          }
-        ]
-      });
     });
 
     // 5. Notification opened listener (from background state)

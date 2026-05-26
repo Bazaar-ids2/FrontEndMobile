@@ -116,7 +116,16 @@ export const EditListingScreen = () => {
     setIsSaving(true);
     try {
       // Extract filenames from URIs (assuming they are URLs or local paths)
-      const pictures = form.images.map(img => img.uri.split("/").pop() || "");
+      const pictures = form.images.map(img => {
+        const lastPart = img.uri.split("/").pop() || "";
+        // If it's an existing image (URL), it might be encoded. 
+        // We decode it to get the raw filename the backend expects.
+        const filename = decodeURIComponent(lastPart);
+        console.log('[EditListing] Parsing URI:', { uri: img.uri, extracted: filename });
+        return filename;
+      });
+
+      console.log('[EditListing] Final pictures array:', pictures);
 
       await updateProduct(id, {
         title: form.name,
@@ -151,11 +160,14 @@ export const EditListingScreen = () => {
     });
     if (!result.canceled && result.assets[0]) {
       const asset = result.assets[0];
+      const imageName = asset.fileName || `image-${Date.now()}.jpg`;
+      console.log('[EditListing] Prepared image for upload:', { name: imageName, uri: asset.uri });
+      
       setIsSaving(true);
       try {
         await addProductImage(id, {
           uri: asset.uri,
-          name: asset.fileName || `image-${Date.now()}.jpg`,
+          name: imageName,
           type: asset.mimeType || "image/jpeg",
         });
         await loadData();

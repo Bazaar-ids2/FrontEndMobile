@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  RefreshControl,
   useWindowDimensions,
   Share,
   TextInput,
@@ -20,7 +21,7 @@ import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getInitials, getErrorMessage } from "@utils/index";
 import { useCart } from "@context/CartContext";
-import { getProductById, deleteProduct, toggleProductState, changeStock } from "@services/products";
+import { getProductById, toggleProductState, changeStock } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
 import { ScreenLoader } from "@components/ScreenLoader";
 import { COLORS } from "@constants/colors";
@@ -36,13 +37,13 @@ export const ProductDetailScreen = () => {
   const { width: screenWidth } = useWindowDimensions();
   const [product, setProduct] = useState<ProductDetailItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [isTogglingState, setIsTogglingState] = useState(false);
   const [productState, setProductState] = useState<string>("ENABLE");
   const [isEditingStock, setIsEditingStock] = useState(false);
@@ -53,19 +54,28 @@ export const ProductDetailScreen = () => {
 
   const handleSaveStock = async () => {
     if (!product) return;
-    const addedStock = parseInt(editedStock, 10);
-    if (isNaN(addedStock) || addedStock <= 0) {
-      showAlert({ type: "warning", title: "Cantidad inválida", message: "Por favor ingresá un número mayor a 0 para sumar" });
+    const newStock = parseInt(editedStock, 10);
+    
+    // Validate that the final stock is not negative
+    if (isNaN(newStock) || newStock < 0) {
+      showAlert({ type: "warning", title: "Cantidad inválida", message: "El stock no puede ser negativo" });
+      return;
+    }
+
+    const delta = newStock - product.stock;
+    if (delta === 0) {
+      setIsEditingStock(false);
       return;
     }
 
     setIsSavingStock(true);
     try {
-      await changeStock(product.id, addedStock);
-      // The backend adds to existing stock, so we update local state accordingly
-      setProduct({ ...product, stock: product.stock + addedStock });
+      await changeStock(product.id, delta);
+      // The backend adds to existing stock, so we sent the delta.
+      // We update local state with the final desired amount.
+      setProduct({ ...product, stock: newStock });
       setIsEditingStock(false);
-      showAlert({ type: "success", title: "Stock actualizado", message: `Se sumaron ${addedStock} unidades al stock` });
+      showAlert({ type: "success", title: "Stock actualizado", message: "El stock se actualizó correctamente" });
     } catch (err) {
       showAlert({
         type: "error",
@@ -94,14 +104,18 @@ export const ProductDetailScreen = () => {
     }
   };
 
-  const loadProduct = useCallback(async () => {
+  const loadProduct = useCallback(async (silent = false) => {
     if (!id) {
       setError("Producto invalido");
       setIsLoading(false);
       return;
     }
 
-    setIsLoading(true);
+    if (silent) {
+      setIsRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
     setError(null);
 
     try {
@@ -126,8 +140,13 @@ export const ProductDetailScreen = () => {
       setProduct(null);
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
   }, [id, isAuthenticated]);
+
+  const handleRefresh = useCallback(() => {
+    loadProduct(true);
+  }, [loadProduct]);
 
   useEffect(() => {
     loadProduct();
@@ -180,43 +199,6 @@ export const ProductDetailScreen = () => {
     } finally {
       setIsAddingToCart(false);
     }
-  };
-
-  const handleDeleteProduct = async () => {
-    if (!product) return;
-
-    showAlert({
-      type: "warning",
-      title: "Eliminar publicación",
-      message: "¿Estás seguro de que querés eliminar esta publicación? Esta acción no se puede deshacer.",
-      buttons: [
-        { text: "Cancelar", style: "cancel" },
-        { 
-          text: "Eliminar", 
-          style: "destructive", 
-          onPress: async () => {
-            setIsDeleting(true);
-            try {
-              await deleteProduct(product.id);
-              router.replace("/(tabs)/my-listings");
-              showAlert({
-                type: "success",
-                title: "Publicación eliminada",
-                message: "La publicación se eliminó correctamente.",
-              });
-            } catch (err) {
-              showAlert({
-                type: "error",
-                title: "Error",
-                message: getErrorMessage(err, "No se pudo eliminar la publicación. Intentá de nuevo."),
-              });
-            } finally {
-              setIsDeleting(false);
-            }
-          } 
-        },
-      ],
-    });
   };
 
   const handleEditProduct = () => {
@@ -298,7 +280,7 @@ export const ProductDetailScreen = () => {
         <View style={styles.feedbackState}>
           <Ionicons name="alert-circle-outline" size={48} color={COLORS.gray[300]} />
           <Text style={styles.feedbackText}>{error ?? "Producto no encontrado"}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={loadProduct}>
+          <TouchableOpacity style={styles.retryButton} onPress={() => loadProduct()}>
             <Text style={styles.retryButtonText}>Reintentar</Text>
           </TouchableOpacity>
         </View>
@@ -393,17 +375,14 @@ export const ProductDetailScreen = () => {
             <View style={styles.ownerStockRow}>
               {isEditingStock ? (
                 <View style={styles.stockEditContainer}>
-                  <Text style={styles.stockLabelLarge}>Sumar al stock:</Text>
-                  <View style={styles.inputPrefixContainer}>
-                    <Text style={styles.prefixText}>+</Text>
-                    <TextInput
-                      style={styles.stockInputLarge}
-                      value={editedStock}
-                      onChangeText={setEditedStock}
-                      keyboardType="number-pad"
-                      autoFocus
-                    />
-                  </View>
+                  <Text style={styles.stockLabelLarge}>Actualizar stock:</Text>
+                  <TextInput
+                    style={styles.stockInputLarge}
+                    value={editedStock}
+                    onChangeText={setEditedStock}
+                    keyboardType="number-pad"
+                    autoFocus
+                  />
                   <TouchableOpacity
                     onPress={handleSaveStock}
                     disabled={isSavingStock}
@@ -428,12 +407,12 @@ export const ProductDetailScreen = () => {
                   <TouchableOpacity
                     style={styles.stockValueContainer}
                     onPress={() => {
-                      setEditedStock("");
+                      setEditedStock(String(product.stock));
                       setIsEditingStock(true);
                     }}
                   >
                     <Text style={styles.stockValueLarge}>{product.stock}</Text>
-                    <Ionicons name="add-circle-outline" size={20} color="#c2410c" style={{ marginLeft: 8 }} />
+                    <Ionicons name="create-outline" size={20} color="#c2410c" style={{ marginLeft: 8 }} />
                   </TouchableOpacity>
                 </>
               )}
@@ -525,6 +504,14 @@ export const ProductDetailScreen = () => {
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
+              colors={[COLORS.primary]} // Android
+              tintColor={COLORS.primary} // iOS
+            />
+          }
         >
           {renderContent()}
         </ScrollView>
@@ -542,23 +529,10 @@ export const ProductDetailScreen = () => {
               <View style={styles.ownerActionsContainer}>
                 <View style={styles.ownerSecondaryActions}>
                   <TouchableOpacity
-                    style={[styles.ownerSecondaryButton, styles.deleteButton, isDeleting && styles.actionDisabled]}
-                    activeOpacity={0.7}
-                    onPress={handleDeleteProduct}
-                    disabled={isDeleting || isTogglingState}
-                  >
-                    {isDeleting ? (
-                      <ActivityIndicator size="small" color={COLORS.error} />
-                    ) : (
-                      <Ionicons name="trash-outline" size={20} color={COLORS.error} />
-                    )}
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
                     style={[styles.ownerSecondaryButton, styles.toggleStateButton, isTogglingState && styles.actionDisabled]}
                     activeOpacity={0.7}
                     onPress={handleToggleProductState}
-                    disabled={isDeleting || isTogglingState}
+                    disabled={isTogglingState}
                   >
                     {isTogglingState ? (
                       <ActivityIndicator size="small" color={COLORS.primary} />
@@ -576,7 +550,7 @@ export const ProductDetailScreen = () => {
                   style={styles.ownerMainButton}
                   activeOpacity={0.8}
                   onPress={handleEditProduct}
-                  disabled={isDeleting || isTogglingState}
+                  disabled={isTogglingState}
                 >
                   <Ionicons name="create-outline" size={20} color={COLORS.white} style={{ marginRight: 8 }} />
                   <Text style={styles.ownerMainButtonText}>Editar publicación</Text>
@@ -928,16 +902,6 @@ const styles = StyleSheet.create({
     color: "#1c1917",
     minWidth: 60,
     textAlign: "center",
-  },
-  inputPrefixContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  prefixText: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#c2410c",
   },
   stockActionButton: {
     padding: 4,
