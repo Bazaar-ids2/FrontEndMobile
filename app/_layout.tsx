@@ -4,6 +4,7 @@ import { Stack } from "expo-router";
 import { AuthProvider } from "@context/AuthContext";
 import { CartProvider } from "@context/CartContext";
 import { AppAlertProvider } from "@context/AppAlertContext";
+import { ToastProvider } from "@context/ToastContext";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useNotifications } from "@hooks/useNotifications";
 
@@ -13,6 +14,7 @@ function NotificationWrapper() {
 }
 
 export default function RootLayout() {
+  // ... existing handleDeepLink logic ...
   useEffect(() => {
     const handleDeepLink = (event: { url: string }) => {
       console.log("[DeepLink] Received URL:", event.url);
@@ -38,19 +40,21 @@ export default function RootLayout() {
 	return (
 		<GestureHandlerRootView style={{ flex: 1 }}>
 			<AppAlertProvider>
-				<AuthProvider>
-					<NotificationWrapper />
-					<CartProvider>
-						<Stack
-							screenOptions={{
-								headerShown: false,
-								animation: "slide_from_right",
-								animationDuration: 250,
-								contentStyle: { backgroundColor: "#fef3c7" },
-							}}
-						/>
-					</CartProvider>
-				</AuthProvider>
+				<ToastProvider>
+					<AuthProvider>
+						<NotificationWrapper />
+						<CartProvider>
+							<Stack
+								screenOptions={{
+									headerShown: false,
+									animation: "slide_from_right",
+									animationDuration: 250,
+									contentStyle: { backgroundColor: "#fef3c7" },
+								}}
+							/>
+						</CartProvider>
+					</AuthProvider>
+				</ToastProvider>
 			</AppAlertProvider>
 		</GestureHandlerRootView>
 	);
