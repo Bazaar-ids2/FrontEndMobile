@@ -67,6 +67,12 @@ export const useNotifications = () => {
             router.push(`/product/${metadata.productId}`);
           }
           break;
+        case 'low_stock_in_wishlist':
+          const pid = metadata.productId || metadata.productid;
+          if (pid) {
+            router.push(`/product/${pid}`);
+          }
+          break;
         default:
           router.push('/notifications');
           break;

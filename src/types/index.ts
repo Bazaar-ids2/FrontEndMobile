@@ -241,11 +241,12 @@ export interface WishlistCheckResponse {
 	inWishlist: boolean;
 }
 
-export type NotificationCategory = "low_stock" | "order_status_changed";
+export type NotificationCategory = "low_stock" | "order_status_changed" | "low_stock_in_wishlist";
 
 export interface NotificationMetadata {
 	orderId?: string;
 	productId?: string;
+	productid?: string;
 	[key: string]: unknown;
 }
 
