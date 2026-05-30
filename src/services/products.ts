@@ -177,6 +177,7 @@ type ProductFilterParams = {
   low?: number;
   high?: number;
   page?: number;
+  size?: number;
   type?: "price" | "createdAt";
   desc?: boolean;
 };
@@ -185,6 +186,7 @@ const buildProductsFilterUrl = ({
   low,
   high,
   page = 0,
+  size,
   type,
   desc,
 }: ProductFilterParams) => {
@@ -218,6 +220,10 @@ const buildProductsFilterUrl = ({
 
   params.append("page", String(page));
 
+  if (size !== undefined) {
+    params.append("size", String(size));
+  }
+
   return `${API_ENDPOINTS.productsFilter}?${params.toString()}`;
 };
 export const getFilteredProducts = async ({
@@ -225,10 +231,11 @@ export const getFilteredProducts = async ({
   low,
   high,
   page = 0,
+  size,
   type,
   desc,
 }: ProductFilterParams = {}) => {
-  const url = buildProductsFilterUrl({ categoryIds, low, high, page, type, desc });
+  const url = buildProductsFilterUrl({ categoryIds, low, high, page, size, type, desc });
   console.log(`[ProductsService] GET ${url}`);
 
 
@@ -241,25 +248,26 @@ export const getFilteredProducts = async ({
 
 export const getProductsByCategory = async (
   categoryIds: Array<string | number> | string | number,
-  page = 0
+  page = 0,
+  size?: number
 ) => {
-  return getFilteredProducts({ categoryIds, page });
+  return getFilteredProducts({ categoryIds, page, size });
 };
 
-export const searchProducts = async (query: string, page = 0) => {
+export const searchProducts = async (query: string, page = 0, size = 10) => {
   const titleUrl = API_ENDPOINTS.productsSearchByTitle(query);
   const descUrl = API_ENDPOINTS.productsSearchByDescription(query);
-  const params = { page };
+  const params = { page, size };
 
   console.log(`[ProductsService] GET ${titleUrl}`, { params });
   console.log(`[ProductsService] GET ${descUrl}`, { params });
 
   const [titleResponse, descriptionResponse] = await Promise.all([
     apiClient.get<ProductsResponse>(titleUrl, {
-      params: { page },
+      params,
     }),
     apiClient.get<ProductsResponse>(descUrl, {
-      params: { page },
+      params,
     }),
   ]);
 

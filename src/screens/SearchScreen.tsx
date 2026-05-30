@@ -34,7 +34,7 @@ import { COLORS } from "@constants/colors";
 export const SearchScreen = () => {
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
-  const PRODUCTS_PAGE_SIZE = 50;
+  const PRODUCTS_PAGE_SIZE = 20;
   const [query, setQuery] = useState("");
   const [lastSubmittedQuery, setLastSubmittedQuery] = useState("");
   const [lowPrice, setLowPrice] = useState("");
@@ -120,13 +120,14 @@ export const SearchScreen = () => {
       let productsResponse: ProductCardItem[];
 
       if (hasSearchQuery) {
-        productsResponse = await searchProducts(searchQuery, page);
+        productsResponse = await searchProducts(searchQuery, page, PRODUCTS_PAGE_SIZE);
       } else {
         productsResponse = await getFilteredProducts({
           categoryIds: hasCategoryFilter ? categoryFilter : undefined,
           low: minPrice,
           high: maxPrice,
           page,
+          size: PRODUCTS_PAGE_SIZE,
           type: sortType,
           desc: sortDesc,
         });
@@ -134,11 +135,16 @@ export const SearchScreen = () => {
 
       console.log(`[SearchScreen] Response: received ${productsResponse.length} items`);
 
-      const hasMoreItems = productsResponse.length === PRODUCTS_PAGE_SIZE;
+      const hasMoreItems = productsResponse.length >= PRODUCTS_PAGE_SIZE;
       setHasMore(hasMoreItems);
 
       if (append) {
-        setProducts((prev) => [...prev, ...productsResponse]);
+        setProducts((prev) => {
+          const combined = [...prev, ...productsResponse];
+          const uniqueMap = new Map();
+          combined.forEach(item => uniqueMap.set(item.id, item));
+          return Array.from(uniqueMap.values());
+        });
       } else {
         setProducts(productsResponse);
       }
