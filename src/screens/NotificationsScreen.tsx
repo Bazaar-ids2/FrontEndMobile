@@ -33,27 +33,80 @@ export const NotificationsScreen = () => {
   const [notifications, setNotifications] = useState<NotificationData[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const fetchNotifications = useCallback(async () => {
+  const fetchInitialNotifications = useCallback(async (isRefresh = false) => {
     try {
-      const response = await getUserNotifications(1, 20);
-      setNotifications(response.data);
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+
+      const limit = 20;
+      // 1. Fetch metadata (use page 1)
+      const initialRes = await getUserNotifications(1, limit);
+      const { totalPages } = initialRes;
+
+      if (totalPages <= 0) {
+        setNotifications([]);
+        setHasMore(false);
+        setPage(1);
+        return;
+      }
+
+      // 2. If only one page, we already have the data (but reverse it to show newest first)
+      if (totalPages === 1) {
+        setNotifications([...initialRes.data].reverse());
+        setPage(1);
+        setHasMore(false);
+      } else {
+        // 3. If multiple pages, fetch the LAST page specifically
+        const lastPageRes = await getUserNotifications(totalPages, limit);
+        setNotifications([...lastPageRes.data].reverse());
+        setPage(totalPages);
+        setHasMore(totalPages > 1);
+      }
     } catch (error) {
-      console.error("[Notifications] Error fetching:", error);
+      console.error("[Notifications] Error fetching initial:", error);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
+  const handleLoadMore = async () => {
+    if (loadingMore || !hasMore || loading) return;
+
+    setLoadingMore(true);
+    try {
+      const prevPage = page - 1;
+      if (prevPage < 1) {
+        setHasMore(false);
+        return;
+      }
+
+      const limit = 20;
+      const response = await getUserNotifications(prevPage, limit);
+      // Reverse current batch so newer items within the page stay on top
+      const reversedData = [...response.data].reverse();
+      
+      setNotifications((prev) => [...prev, ...reversedData]);
+      setPage(prevPage);
+      setHasMore(prevPage > 1);
+    } catch (error) {
+      console.error("[Notifications] Error loading more:", error);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
+    fetchInitialNotifications();
+  }, [fetchInitialNotifications]);
 
   const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    fetchNotifications();
-  }, [fetchNotifications]);
+    fetchInitialNotifications(true);
+  }, [fetchInitialNotifications]);
 
   const handlePress = async (item: NotificationData) => {
     // Mark as read in background
@@ -178,6 +231,15 @@ export const NotificationsScreen = () => {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#c2410c"]} />
           }
           ItemSeparatorComponent={() => <View style={styles.separator} />}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            loadingMore ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color="#c2410c" />
+              </View>
+            ) : null
+          }
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Ionicons
@@ -300,6 +362,10 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#78716c",
     fontSize: 14,
+  },
+  footerLoader: {
+    paddingVertical: 16,
+    alignItems: "center",
   },
   centered: {
     flex: 1,
