@@ -51,6 +51,7 @@ export const API_ENDPOINTS = {
 	refresh: "/auth/refresh",
 	fcmTokens: `${API_ROOT_URL}/fcm-tokens`,
 	notifications: `${API_ROOT_URL}/notifications`,
+	notificationsReadAll: `${API_ROOT_URL}/notifications/read-all`,
 	notificationById: (id: string) => `${API_ROOT_URL}/notifications/${id}`,
 	notificationStatus: (id: string) => `${API_ROOT_URL}/notifications/${id}/status`,
 	notificationsUnreadCount: `${API_ROOT_URL}/notifications/sent-count`,

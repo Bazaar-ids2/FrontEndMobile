@@ -14,9 +14,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useEffect, useState, useCallback } from "react";
 import { 
   getUserNotifications, 
-  updateNotificationStatus 
+  updateNotificationStatus,
+  markAllNotificationsAsRead
 } from "@services/notifications";
 import { NotificationData } from "@/types";
+import { Alert } from "react-native";
 
 const NOTIFICATION_ICON: Record<
   string,
@@ -107,6 +109,18 @@ export const NotificationsScreen = () => {
   const onRefresh = useCallback(() => {
     fetchInitialNotifications(true);
   }, [fetchInitialNotifications]);
+
+  const handleMarkAllAsRead = async () => {
+    if (unreadCount === 0) return;
+
+    try {
+      await markAllNotificationsAsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, status: "read" })));
+    } catch (error) {
+      console.error("[Notifications] Error marking all as read:", error);
+      Alert.alert("Error", "No se pudieron marcar todas como leídas.");
+    }
+  };
 
   const handlePress = async (item: NotificationData) => {
     // Mark as read in background
@@ -202,7 +216,13 @@ export const NotificationsScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Notificaciones</Text>
-          <View style={{ width: 22 }} />
+          {unreadCount > 0 ? (
+            <TouchableOpacity onPress={handleMarkAllAsRead} style={styles.headerAction}>
+              <Ionicons name="checkmark-done-outline" size={22} color="#ffffff" />
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: 22 }} />
+          )}
         </View>
       </SafeAreaView>
 
@@ -281,10 +301,17 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  headerAction: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
   },
   unreadBanner: {
+
     backgroundColor: "#fff7ed",
     paddingHorizontal: 14,
     paddingVertical: 8,

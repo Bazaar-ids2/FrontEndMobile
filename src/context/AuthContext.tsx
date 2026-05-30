@@ -123,7 +123,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     try {
+      console.log('[AuthContext] Attempting login for:', email);
       const response = await apiClient.post<LoginResponse>(API_ENDPOINTS.login, { email, password });
+      
+      console.log('[AuthContext] Login response received:', {
+        status: response.status,
+        data: response.data,
+      });
+
       const { access_token, refresh_token } = response.data;
 
       if (!access_token || typeof access_token !== 'string') {
@@ -131,9 +138,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       await loginWithToken(access_token, refresh_token, email);
-    } catch (error) {
+    } catch (error: unknown) {
       if (__DEV__) {
-        console.debug('[AuthContext] Login failed:', error);
+        type LoggableError = {
+          message?: string;
+          status?: number;
+          response?: {
+            data?: unknown;
+            status?: number;
+          };
+        };
+        const err = error as LoggableError;
+        console.error('[AuthContext] Login failed:', {
+          message: err.message,
+          serverStatus: err.status ?? err.response?.status,
+          serverResponse: err.response?.data ?? (err.status ? 'Check [API ERROR DEBUG] above' : undefined),
+        });
       }
       throw error;
     }
