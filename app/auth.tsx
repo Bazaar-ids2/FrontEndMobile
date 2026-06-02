@@ -5,13 +5,13 @@ import { useAuth } from "@context/AuthContext";
 
 /**
  * This route handles the Google OAuth deep link callback.
- * The backend redirects to: bazaar://auth?token=<jwt>
- * Expo Router renders this screen, which extracts the token,
+ * The backend redirects to: bazaar://auth?token=<jwt>&refresh_token=<jwt>
+ * Expo Router renders this screen, which extracts the tokens,
  * logs the user in, and navigates to the main app.
  */
 export default function AuthCallbackScreen() {
   const router = useRouter();
-  const { token } = useLocalSearchParams<{ token?: string }>();
+  const { token, refresh_token } = useLocalSearchParams<{ token?: string; refresh_token?: string }>();
   const { loginWithToken } = useAuth();
 
   useEffect(() => {
@@ -23,7 +23,7 @@ export default function AuthCallbackScreen() {
       }
 
       try {
-        await loginWithToken(token);
+        await loginWithToken(token, refresh_token);
         router.replace("/(tabs)");
       } catch {
         router.replace("/login");
@@ -31,7 +31,7 @@ export default function AuthCallbackScreen() {
     };
 
     handleToken();
-  }, [token, loginWithToken, router]);
+  }, [token, refresh_token, loginWithToken, router]);
 
   return (
     <View style={styles.container}>

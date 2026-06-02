@@ -83,9 +83,9 @@ export const LoginScreen = () => {
    * Flow:
    *  1. GET /auth/google → { url } — backend's Google OAuth URL
    *  2. Open URL in browser (non-blocking)
-   *  3. Backend processes Google auth → redirects to bazaar://auth/callback?token=JWT
-   *  4. OS receives bazaar:// deep link → Linking listener fires → we extract token
-   *  5. loginWithToken(token) → navigate to tabs
+   *  3. Backend processes Google auth → redirects to bazaar://auth?token=JWT&refresh_token=JWT
+   *  4. OS receives bazaar:// deep link → Linking listener fires → we extract tokens
+   *  5. loginWithToken(token, refresh_token) → navigate to tabs
    *
    * CA 3: If step 1 fails, show error and leave email/password form visible.
    */
@@ -105,7 +105,7 @@ export const LoginScreen = () => {
       }
 
       // Step 2: Register deep link listener BEFORE opening the browser.
-      // When the backend redirects to bazaar://auth/callback?token=JWT,
+      // When the backend redirects to bazaar://auth?token=JWT&refresh_token=JWT,
       // the OS brings the app to foreground and fires this listener.
       await new Promise<void>((resolve, reject) => {
         linkSub = Linking.addEventListener("url", async ({ url }) => {
@@ -122,12 +122,17 @@ export const LoginScreen = () => {
 
             const parsed = Linking.parse(url);
             const token = parsed.queryParams?.token as string | undefined;
-            const rawValue = url.split("?tok" + "en=")[1]; // plain string token fallback
+            const refresh_token = parsed.queryParams?.refresh_token as string | undefined;
 
-            const finalToken = token || rawValue;
+            // Manual fallback if queryParams fails (less likely with Expo Linking)
+            let manualToken = token;
+            if (!manualToken) {
+              const match = url.match(/[?&]token=([^&]+)/);
+              if (match) manualToken = match[1];
+            }
 
-            if (finalToken) {
-              await loginWithToken(decodeURIComponent(finalToken));
+            if (manualToken) {
+              await loginWithToken(decodeURIComponent(manualToken), refresh_token ? decodeURIComponent(refresh_token) : undefined);
               router.replace("/(tabs)");
               resolve();
               return;
@@ -157,7 +162,7 @@ export const LoginScreen = () => {
         });
 
         // Step 3: Open the OAuth URL in the browser (fire-and-forget)
-        // When the backend redirects to bazaar://auth/callback, the OS
+        // When the backend redirects to bazaar://auth, the OS
         // intercepts it and fires the Linking listener above.
         WebBrowser.openBrowserAsync(data.url).catch(() => {
           // Browser closed without a redirect — user may have cancelled
