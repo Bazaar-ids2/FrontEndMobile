@@ -36,11 +36,20 @@ WebBrowser.maybeCompleteAuthSession();
 export const LoginScreen = () => {
   const router = useRouter();
   const { fromProtected } = useLocalSearchParams<{ fromProtected?: string | string[] }>();
-  const { login, loginWithToken } = useAuth();
+  const { login, loginWithToken, loginWithPin, hasPin } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [pin, setPin] = useState("");
+  const [usePin, setUsePin] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+
+  // Automatically switch to PIN login if available
+  useEffect(() => {
+    if (hasPin) {
+      setUsePin(true);
+    }
+  }, [hasPin]);
 
   const isProtectedRedirect = useMemo(() => {
     if (Array.isArray(fromProtected)) return fromProtected.includes("1");
@@ -69,6 +78,27 @@ export const LoginScreen = () => {
       const status = (error as { status?: number })?.status;
       if (status === 401 || status === 403) {
         setLoginError("Correo o contraseña incorrectos. Verificá tus datos.");
+      } else {
+        setLoginError(
+          getErrorMessage(error, "No se pudo conectar. Revisá tu conexión e intentá de nuevo.")
+        );
+      }
+    }
+  };
+
+  const handlePinLogin = async () => {
+    setLoginError(null);
+    if (pin.length < 6) {
+      setLoginError("El PIN debe tener al menos 6 dígitos.");
+      return;
+    }
+    try {
+      await loginWithPin(pin);
+      router.replace("/(tabs)");
+    } catch (error: unknown) {
+      const status = (error as { status?: number })?.status;
+      if (status === 401 || status === 403) {
+        setLoginError("PIN incorrecto. Verificá tus datos.");
       } else {
         setLoginError(
           getErrorMessage(error, "No se pudo conectar. Revisá tu conexión e intentá de nuevo.")
@@ -268,38 +298,67 @@ export const LoginScreen = () => {
             <View style={[styles.dividerLine, { backgroundColor: COLORS.gray[200] }]} />
           </View>
 
-          {/* Email input */}
-          <TextInput
-            label="Correo electrónico"
-            placeholder="tu@email.com"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-          />
+          {/* PIN Toggle or option */}
+          {hasPin && (
+            <TouchableOpacity 
+              style={{ marginBottom: SPACING[4], alignSelf: 'center' }} 
+              onPress={() => setUsePin(!usePin)}
+            >
+              <Text style={[TEXT_STYLES.bodySmall, { color: COLORS.primary, fontWeight: '600' }]}>
+                {usePin ? "Ingresar con contraseña" : "Ingresar con PIN de dispositivo"}
+              </Text>
+            </TouchableOpacity>
+          )}
 
-          {/* Password input */}
-          <TextInput
-            label="Contraseña"
-            placeholder="••••••••"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="password"
-          />
+          {usePin ? (
+            <TextInput
+              label="PIN de dispositivo"
+              placeholder="••••••"
+              value={pin}
+              onChangeText={setPin}
+              keyboardType="number-pad"
+              maxLength={10}
+              secureTextEntry
+              icon="lock-closed-outline"
+            />
+          ) : (
+            <>
+              {/* Email input */}
+              <TextInput
+                label="Correo electrónico"
+                placeholder="tu@email.com"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+              />
 
-          <TouchableOpacity
-            style={{ marginBottom: SPACING[5] }}
-            onPress={() => router.push("/forgot-password")}
-          >
-            <Text style={[TEXT_STYLES.bodySmall, { color: COLORS.primary }]}>¿Olvidaste tu contraseña?</Text>
-          </TouchableOpacity>
+              {/* Password input */}
+              <TextInput
+                label="Contraseña"
+                placeholder="••••••••"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                autoComplete="password"
+              />
+            </>
+          )}
+
+          {!usePin && (
+            <TouchableOpacity
+              style={{ marginBottom: SPACING[5] }}
+              onPress={() => router.push("/forgot-password")}
+            >
+              <Text style={[TEXT_STYLES.bodySmall, { color: COLORS.primary }]}>¿Olvidaste tu contraseña?</Text>
+            </TouchableOpacity>
+          )}
 
           {/* Login button */}
           <Button
             text="Ingresar"
-            onPress={handleLogin}
+            onPress={usePin ? handlePinLogin : handleLogin}
             variant="solid"
             color="primary"
             size="lg"
