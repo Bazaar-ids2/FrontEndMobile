@@ -145,6 +145,16 @@ export const ProfileScreen = () => {
               <Text style={styles.menuItemText}>Ver perfil público</Text>
               <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
             </AnimatedPressable>
+
+            <View style={styles.menuDivider} />
+
+            <AnimatedPressable style={styles.menuItem} onPress={() => router.push("/security")}>
+              <View style={styles.menuItemIcon}>
+                <Ionicons name="lock-closed-outline" size={20} color={COLORS.primary} />
+              </View>
+              <Text style={styles.menuItemText}>Seguridad y PIN</Text>
+              <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
+            </AnimatedPressable>
           </View>
         </Animated.View>
 

@@ -11,6 +11,7 @@ export const API_TIMEOUT_MS = 30000;
 
 export const AUTH_TOKEN_KEY = "auth_token";
 export const REFRESH_TOKEN_KEY = "refresh_token";
+export const DEVICE_TOKEN_KEY = "device_token";
 
 export const API_ENDPOINTS = {
 	products: "/products",
@@ -29,6 +30,8 @@ export const API_ENDPOINTS = {
 	login: "/auth/login",
 	googleAuth: "/auth/google",
 	googleCallback: "/auth/google/callback",
+	pinSetup: "/auth/pin/setup",
+	pinLogin: "/auth/pin/login",
 	profile: "/users/me",
 	profilePicture: "/users/me/profile-picture",
 	publicProfile: (userId: number | string) => `/users/${userId}/profile`,
@@ -51,6 +54,7 @@ export const API_ENDPOINTS = {
 	refresh: "/auth/refresh",
 	fcmTokens: `${API_ROOT_URL}/fcm-tokens`,
 	notifications: `${API_ROOT_URL}/notifications`,
+	notificationsReadAll: `${API_ROOT_URL}/notifications/read-all`,
 	notificationById: (id: string) => `${API_ROOT_URL}/notifications/${id}`,
 	notificationStatus: (id: string) => `${API_ROOT_URL}/notifications/${id}/status`,
 	notificationsUnreadCount: `${API_ROOT_URL}/notifications/sent-count`,

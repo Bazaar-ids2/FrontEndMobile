@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from "@constants/index";
 import { apiClient } from "@services/api";
-import { AuthUser, OwnProfileResponse, PublicUserResponse, UserUpdateDTO } from "@/types";
+import { AuthUser, OwnProfileResponse, PublicUserResponse, UserUpdateDTO, PinSetupResponse, LoginResponse } from "@/types";
 
 export interface RegisterInput {
   name: string;
@@ -39,6 +39,16 @@ export const updateProfile = async (data: UserUpdateDTO): Promise<OwnProfileResp
 
 export const getPublicProfile = async (userId: number | string): Promise<PublicUserResponse> => {
   const response = await apiClient.get<PublicUserResponse>(API_ENDPOINTS.publicProfile(userId));
+  return response.data;
+};
+
+export const setupPin = async (pin: string): Promise<PinSetupResponse> => {
+  const response = await apiClient.post<PinSetupResponse>(API_ENDPOINTS.pinSetup, { pin });
+  return response.data;
+};
+
+export const loginWithPin = async (device_token: string, pin: string): Promise<LoginResponse> => {
+  const response = await apiClient.post<LoginResponse>(API_ENDPOINTS.pinLogin, { device_token, pin });
   return response.data;
 };
 

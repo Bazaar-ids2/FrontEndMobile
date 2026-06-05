@@ -79,7 +79,7 @@ export const NotificationBell = ({ color = "#ffffff", size = 22 }: NotificationB
       </Animated.View>
       {unreadCount > 0 && (
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>
+          <Text style={styles.badgeText} numberOfLines={1}>
             {unreadCount > 99 ? "99+" : unreadCount}
           </Text>
         </View>
@@ -95,21 +95,25 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: "absolute",
-    top: -4,
-    right: -4,
+    top: -6,
+    right: -6,
     backgroundColor: COLORS.error,
     borderRadius: 10,
-    minWidth: 18,
-    height: 18,
+    minWidth: 20,
+    height: 20,
+    flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
     borderWidth: 1.5,
-    borderColor: COLORS.primary, // Match header background or provide as prop if needed
+    borderColor: COLORS.primary,
+    zIndex: 10,
   },
   badgeText: {
     color: COLORS.white,
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "bold",
+    textAlign: "center",
+    includeFontPadding: false,
   },
 });

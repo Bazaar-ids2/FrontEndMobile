@@ -14,9 +14,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useEffect, useState, useCallback } from "react";
 import { 
   getUserNotifications, 
-  updateNotificationStatus 
+  updateNotificationStatus,
+  markAllNotificationsAsRead
 } from "@services/notifications";
 import { NotificationData } from "@/types";
+import { Alert } from "react-native";
 
 const NOTIFICATION_ICON: Record<
   string,
@@ -33,27 +35,92 @@ export const NotificationsScreen = () => {
   const [notifications, setNotifications] = useState<NotificationData[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const fetchNotifications = useCallback(async () => {
+  const fetchInitialNotifications = useCallback(async (isRefresh = false) => {
     try {
-      const response = await getUserNotifications(1, 20);
-      setNotifications(response.data);
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+
+      const limit = 20;
+      // 1. Fetch metadata (use page 1)
+      const initialRes = await getUserNotifications(1, limit);
+      const { totalPages } = initialRes;
+
+      if (totalPages <= 0) {
+        setNotifications([]);
+        setHasMore(false);
+        setPage(1);
+        return;
+      }
+
+      // 2. If only one page, we already have the data (but reverse it to show newest first)
+      if (totalPages === 1) {
+        setNotifications([...initialRes.data].reverse());
+        setPage(1);
+        setHasMore(false);
+      } else {
+        // 3. If multiple pages, fetch the LAST page specifically
+        const lastPageRes = await getUserNotifications(totalPages, limit);
+        setNotifications([...lastPageRes.data].reverse());
+        setPage(totalPages);
+        setHasMore(totalPages > 1);
+      }
     } catch (error) {
-      console.error("[Notifications] Error fetching:", error);
+      console.error("[Notifications] Error fetching initial:", error);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
+  const handleLoadMore = async () => {
+    if (loadingMore || !hasMore || loading) return;
+
+    setLoadingMore(true);
+    try {
+      const prevPage = page - 1;
+      if (prevPage < 1) {
+        setHasMore(false);
+        return;
+      }
+
+      const limit = 20;
+      const response = await getUserNotifications(prevPage, limit);
+      // Reverse current batch so newer items within the page stay on top
+      const reversedData = [...response.data].reverse();
+      
+      setNotifications((prev) => [...prev, ...reversedData]);
+      setPage(prevPage);
+      setHasMore(prevPage > 1);
+    } catch (error) {
+      console.error("[Notifications] Error loading more:", error);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
+    fetchInitialNotifications();
+  }, [fetchInitialNotifications]);
 
   const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    fetchNotifications();
-  }, [fetchNotifications]);
+    fetchInitialNotifications(true);
+  }, [fetchInitialNotifications]);
+
+  const handleMarkAllAsRead = async () => {
+    if (unreadCount === 0) return;
+
+    try {
+      await markAllNotificationsAsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, status: "read" })));
+    } catch (error) {
+      console.error("[Notifications] Error marking all as read:", error);
+      Alert.alert("Error", "No se pudieron marcar todas como leídas.");
+    }
+  };
 
   const handlePress = async (item: NotificationData) => {
     // Mark as read in background
@@ -149,7 +216,13 @@ export const NotificationsScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Notificaciones</Text>
-          <View style={{ width: 22 }} />
+          {unreadCount > 0 ? (
+            <TouchableOpacity onPress={handleMarkAllAsRead} style={styles.headerAction}>
+              <Ionicons name="checkmark-done-outline" size={22} color="#ffffff" />
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: 22 }} />
+          )}
         </View>
       </SafeAreaView>
 
@@ -178,6 +251,15 @@ export const NotificationsScreen = () => {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#c2410c"]} />
           }
           ItemSeparatorComponent={() => <View style={styles.separator} />}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            loadingMore ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color="#c2410c" />
+              </View>
+            ) : null
+          }
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Ionicons
@@ -219,10 +301,17 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  headerAction: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
   },
   unreadBanner: {
+
     backgroundColor: "#fff7ed",
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -300,6 +389,10 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#78716c",
     fontSize: 14,
+  },
+  footerLoader: {
+    paddingVertical: 16,
+    alignItems: "center",
   },
   centered: {
     flex: 1,

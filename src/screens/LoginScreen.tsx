@@ -36,11 +36,20 @@ WebBrowser.maybeCompleteAuthSession();
 export const LoginScreen = () => {
   const router = useRouter();
   const { fromProtected } = useLocalSearchParams<{ fromProtected?: string | string[] }>();
-  const { login, loginWithToken } = useAuth();
+  const { login, loginWithToken, loginWithPin, hasPin } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [pin, setPin] = useState("");
+  const [usePin, setUsePin] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+
+  // Automatically switch to PIN login if available
+  useEffect(() => {
+    if (hasPin) {
+      setUsePin(true);
+    }
+  }, [hasPin]);
 
   const isProtectedRedirect = useMemo(() => {
     if (Array.isArray(fromProtected)) return fromProtected.includes("1");
@@ -77,15 +86,36 @@ export const LoginScreen = () => {
     }
   };
 
+  const handlePinLogin = async () => {
+    setLoginError(null);
+    if (pin.length < 6) {
+      setLoginError("El PIN debe tener al menos 6 dígitos.");
+      return;
+    }
+    try {
+      await loginWithPin(pin);
+      router.replace("/(tabs)");
+    } catch (error: unknown) {
+      const status = (error as { status?: number })?.status;
+      if (status === 401 || status === 403) {
+        setLoginError("PIN incorrecto. Verificá tus datos.");
+      } else {
+        setLoginError(
+          getErrorMessage(error, "No se pudo conectar. Revisá tu conexión e intentá de nuevo.")
+        );
+      }
+    }
+  };
+
   /**
    * Federated login with Google.
    *
    * Flow:
    *  1. GET /auth/google → { url } — backend's Google OAuth URL
    *  2. Open URL in browser (non-blocking)
-   *  3. Backend processes Google auth → redirects to bazaar://auth/callback?token=JWT
-   *  4. OS receives bazaar:// deep link → Linking listener fires → we extract token
-   *  5. loginWithToken(token) → navigate to tabs
+   *  3. Backend processes Google auth → redirects to bazaar://auth?token=JWT&refresh_token=JWT
+   *  4. OS receives bazaar:// deep link → Linking listener fires → we extract tokens
+   *  5. loginWithToken(token, refresh_token) → navigate to tabs
    *
    * CA 3: If step 1 fails, show error and leave email/password form visible.
    */
@@ -105,7 +135,7 @@ export const LoginScreen = () => {
       }
 
       // Step 2: Register deep link listener BEFORE opening the browser.
-      // When the backend redirects to bazaar://auth/callback?token=JWT,
+      // When the backend redirects to bazaar://auth?token=JWT&refresh_token=JWT,
       // the OS brings the app to foreground and fires this listener.
       await new Promise<void>((resolve, reject) => {
         linkSub = Linking.addEventListener("url", async ({ url }) => {
@@ -122,12 +152,17 @@ export const LoginScreen = () => {
 
             const parsed = Linking.parse(url);
             const token = parsed.queryParams?.token as string | undefined;
-            const rawValue = url.split("?tok" + "en=")[1]; // plain string token fallback
+            const refresh_token = parsed.queryParams?.refresh_token as string | undefined;
 
-            const finalToken = token || rawValue;
+            // Manual fallback if queryParams fails (less likely with Expo Linking)
+            let manualToken = token;
+            if (!manualToken) {
+              const match = url.match(/[?&]token=([^&]+)/);
+              if (match) manualToken = match[1];
+            }
 
-            if (finalToken) {
-              await loginWithToken(decodeURIComponent(finalToken));
+            if (manualToken) {
+              await loginWithToken(decodeURIComponent(manualToken), refresh_token ? decodeURIComponent(refresh_token) : undefined);
               router.replace("/(tabs)");
               resolve();
               return;
@@ -157,7 +192,7 @@ export const LoginScreen = () => {
         });
 
         // Step 3: Open the OAuth URL in the browser (fire-and-forget)
-        // When the backend redirects to bazaar://auth/callback, the OS
+        // When the backend redirects to bazaar://auth, the OS
         // intercepts it and fires the Linking listener above.
         WebBrowser.openBrowserAsync(data.url).catch(() => {
           // Browser closed without a redirect — user may have cancelled
@@ -263,38 +298,67 @@ export const LoginScreen = () => {
             <View style={[styles.dividerLine, { backgroundColor: COLORS.gray[200] }]} />
           </View>
 
-          {/* Email input */}
-          <TextInput
-            label="Correo electrónico"
-            placeholder="tu@email.com"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-          />
+          {/* PIN Toggle or option */}
+          {hasPin && (
+            <TouchableOpacity 
+              style={{ marginBottom: SPACING[4], alignSelf: 'center' }} 
+              onPress={() => setUsePin(!usePin)}
+            >
+              <Text style={[TEXT_STYLES.bodySmall, { color: COLORS.primary, fontWeight: '600' }]}>
+                {usePin ? "Ingresar con contraseña" : "Ingresar con PIN de dispositivo"}
+              </Text>
+            </TouchableOpacity>
+          )}
 
-          {/* Password input */}
-          <TextInput
-            label="Contraseña"
-            placeholder="••••••••"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="password"
-          />
+          {usePin ? (
+            <TextInput
+              label="PIN de dispositivo"
+              placeholder="••••••"
+              value={pin}
+              onChangeText={setPin}
+              keyboardType="number-pad"
+              maxLength={10}
+              secureTextEntry
+              icon="lock-closed-outline"
+            />
+          ) : (
+            <>
+              {/* Email input */}
+              <TextInput
+                label="Correo electrónico"
+                placeholder="tu@email.com"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+              />
 
-          <TouchableOpacity
-            style={{ marginBottom: SPACING[5] }}
-            onPress={() => router.push("/forgot-password")}
-          >
-            <Text style={[TEXT_STYLES.bodySmall, { color: COLORS.primary }]}>¿Olvidaste tu contraseña?</Text>
-          </TouchableOpacity>
+              {/* Password input */}
+              <TextInput
+                label="Contraseña"
+                placeholder="••••••••"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                autoComplete="password"
+              />
+            </>
+          )}
+
+          {!usePin && (
+            <TouchableOpacity
+              style={{ marginBottom: SPACING[5] }}
+              onPress={() => router.push("/forgot-password")}
+            >
+              <Text style={[TEXT_STYLES.bodySmall, { color: COLORS.primary }]}>¿Olvidaste tu contraseña?</Text>
+            </TouchableOpacity>
+          )}
 
           {/* Login button */}
           <Button
             text="Ingresar"
-            onPress={handleLogin}
+            onPress={usePin ? handlePinLogin : handleLogin}
             variant="solid"
             color="primary"
             size="lg"

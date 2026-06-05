@@ -40,6 +40,13 @@ export const updateNotificationStatus = async (id: string, status: UpdateNotific
 };
 
 /**
+ * Mark all notifications as read for the current user.
+ */
+export const markAllNotificationsAsRead = async (): Promise<void> => {
+  await apiClient.post(API_ENDPOINTS.notificationsReadAll);
+};
+
+/**
  * Get the count of unread (sent) notifications.
  */
 export const getUnreadNotificationsCount = async (): Promise<number> => {

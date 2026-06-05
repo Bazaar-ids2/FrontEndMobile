@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { AUTH_TOKEN_KEY, REFRESH_TOKEN_KEY } from '@constants/index';
+import { AUTH_TOKEN_KEY, REFRESH_TOKEN_KEY, DEVICE_TOKEN_KEY } from '@constants/index';
 import { apiClient } from '@services/api';
 import { AuthUser, LoginResponse } from '@/types';
-import { getCurrentUser } from '@services/users';
+import { getCurrentUser, loginWithPin as loginWithPinService, setupPin as setupPinService } from '@services/users';
 import { decodeJwt } from '@utils/index';
 import { API_ENDPOINTS } from '@constants/index';
 import { authEventEmitter } from '@services/authEvents';
@@ -13,11 +13,14 @@ interface AuthContextType {
   isAuthenticated: boolean;
   user: AuthUser | null;
   login: (email: string, password: string) => Promise<void>;
+  loginWithPin: (pin: string) => Promise<void>;
   loginWithToken: (access_token: string, refresh_token?: string, emailFallback?: string) => Promise<void>;
+  setupDevicePin: (pin: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   updateUser: (data: Partial<AuthUser>) => Promise<void>;
   isLoading: boolean;
+  hasPin: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -26,6 +29,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasPin, setHasPin] = useState(false);
   const { showAlert } = useAppAlert();
 
   useEffect(() => {
@@ -48,6 +52,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
         const storedUser = await SecureStore.getItemAsync('user_data');
+        const deviceToken = await SecureStore.getItemAsync(DEVICE_TOKEN_KEY);
+
+        setHasPin(!!deviceToken);
 
         if (token && storedUser) {
           const parsed = JSON.parse(storedUser) as AuthUser;
@@ -123,7 +130,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     try {
+      console.log('[AuthContext] Attempting login for:', email);
       const response = await apiClient.post<LoginResponse>(API_ENDPOINTS.login, { email, password });
+      
+      console.log('[AuthContext] Login response received:', {
+        status: response.status,
+        data: response.data,
+      });
+
       const { access_token, refresh_token } = response.data;
 
       if (!access_token || typeof access_token !== 'string') {
@@ -131,9 +145,58 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       await loginWithToken(access_token, refresh_token, email);
-    } catch (error) {
+    } catch (error: unknown) {
       if (__DEV__) {
-        console.debug('[AuthContext] Login failed:', error);
+        type LoggableError = {
+          message?: string;
+          status?: number;
+          response?: {
+            data?: unknown;
+            status?: number;
+          };
+        };
+        const err = error as LoggableError;
+        console.error('[AuthContext] Login failed:', {
+          message: err.message,
+          serverStatus: err.status ?? err.response?.status,
+          serverResponse: err.response?.data ?? (err.status ? 'Check [API ERROR DEBUG] above' : undefined),
+        });
+      }
+      throw error;
+    }
+  };
+
+  const loginWithPin = async (pin: string) => {
+    try {
+      const deviceToken = await SecureStore.getItemAsync(DEVICE_TOKEN_KEY);
+      if (!deviceToken) {
+        throw new Error('No se encontró un token de dispositivo configurado');
+      }
+
+      console.log('[AuthContext] Attempting PIN login');
+      const response = await loginWithPinService(deviceToken, pin);
+      
+      const { access_token, refresh_token } = response;
+      await loginWithToken(access_token, refresh_token);
+    } catch (error: unknown) {
+      if (__DEV__) {
+        console.error('[AuthContext] PIN Login failed:', error);
+      }
+      throw error;
+    }
+  };
+
+  const setupDevicePin = async (pin: string) => {
+    try {
+      console.log('[AuthContext] Setting up device PIN');
+      const response = await setupPinService(pin);
+      
+      const { device_token } = response;
+      await SecureStore.setItemAsync(DEVICE_TOKEN_KEY, device_token);
+      setHasPin(true);
+    } catch (error: unknown) {
+      if (__DEV__) {
+        console.error('[AuthContext] PIN Setup failed:', error);
       }
       throw error;
     }
@@ -177,11 +240,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, login, loginWithToken, logout, refreshUser, updateUser, isLoading }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, login, loginWithPin, loginWithToken, setupDevicePin, logout, refreshUser, updateUser, isLoading, hasPin }}>
       {children}
     </AuthContext.Provider>
   );
 };
+
 
 export const useAuth = () => {
   const context = useContext(AuthContext);

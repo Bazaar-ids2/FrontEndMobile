@@ -18,5 +18,6 @@ export { ListingDetailScreen } from './ListingDetailScreen';
 export { EditListingScreen } from './EditListingScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { EditProfileScreen } from './EditProfileScreen';
+export { SecurityScreen } from './SecurityScreen';
 export { WishlistScreen } from './WishlistScreen';
 export { NotificationsScreen } from './NotificationsScreen';
