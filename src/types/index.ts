@@ -226,6 +226,20 @@ export interface LoginResponse {
 	user?: AuthUser;
 }
 
+export interface PinSetupRequest {
+	pin: string;
+}
+
+export interface PinSetupResponse {
+	device_token: string;
+	message: string;
+}
+
+export interface PinLoginRequest {
+	device_token: string;
+	pin: string;
+}
+
 export interface WishlistItemApi {
 	id: number;
 	productId: number;
