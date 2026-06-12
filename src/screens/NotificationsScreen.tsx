@@ -4,95 +4,174 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
+  ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-interface Notification {
-  id: string;
-  type: "order_status" | "low_stock" | "general";
-  title: string;
-  body: string;
-  date: string;
-  read: boolean;
-  route?: string;
-}
-
-// TODO: reemplazar con datos de la API / push notifications
-const MOCK_NOTIFICATIONS: Notification[] = [
-  {
-    id: "1",
-    type: "order_status",
-    title: "Orden enviada",
-    body: "Tu orden #SAK-3251 fue enviada. Código: AR1234567",
-    date: "Hace 2 horas",
-    read: false,
-    route: "/order-detail/1",
-  },
-  {
-    id: "2",
-    type: "order_status",
-    title: "Orden confirmada",
-    body: "Tu orden #HTQ-7216 fue confirmada por el vendedor",
-    date: "Ayer",
-    read: false,
-    route: "/order-detail/2",
-  },
-  {
-    id: "3",
-    type: "low_stock",
-    title: "Stock bajo",
-    body: "Anteojos De Lectura B+d Smart tiene solo 3 unidades",
-    date: "Ayer",
-    read: true,
-    route: "/listing-detail/2",
-  },
-  {
-    id: "4",
-    type: "order_status",
-    title: "Nueva venta",
-    body: "Recibiste una nueva orden #JOA-8219 por $59.847",
-    date: "30/03/2026",
-    read: true,
-    route: "/sale-detail/3",
-  },
-  {
-    id: "5",
-    type: "general",
-    title: "Bienvenido a Bazaar",
-    body: "Tu cuenta fue creada exitosamente. ¡Empezá a explorar!",
-    date: "29/03/2026",
-    read: true,
-  },
-];
+import { useEffect, useState, useCallback } from "react";
+import { 
+  getUserNotifications, 
+  updateNotificationStatus,
+  markAllNotificationsAsRead
+} from "@services/notifications";
+import { NotificationData } from "@/types";
+import { Alert } from "react-native";
 
 const NOTIFICATION_ICON: Record<
-  Notification["type"],
+  string,
   { name: keyof typeof Ionicons.glyphMap; color: string; bg: string }
 > = {
-  order_status: { name: "bag-outline", color: "#c2410c", bg: "#fff7ed" },
+  order_status_changed: { name: "bag-outline", color: "#c2410c", bg: "#fff7ed" },
   low_stock: { name: "warning-outline", color: "#d97706", bg: "#fef3c7" },
+  low_stock_in_wishlist: { name: "heart-outline", color: "#e11d48", bg: "#fff1f2" },
   general: { name: "information-circle-outline", color: "#2563eb", bg: "#dbeafe" },
 };
 
 export const NotificationsScreen = () => {
   const router = useRouter();
+  const [notifications, setNotifications] = useState<NotificationData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const unreadCount = MOCK_NOTIFICATIONS.filter((n) => !n.read).length;
+  const fetchInitialNotifications = useCallback(async (isRefresh = false) => {
+    try {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
 
-  const renderNotification = ({ item }: { item: Notification }) => {
-    const iconConf = NOTIFICATION_ICON[item.type];
+      const limit = 20;
+      // 1. Fetch metadata (use page 1)
+      const initialRes = await getUserNotifications(1, limit);
+      const { totalPages } = initialRes;
+
+      if (totalPages <= 0) {
+        setNotifications([]);
+        setHasMore(false);
+        setPage(1);
+        return;
+      }
+
+      // 2. If only one page, we already have the data (but reverse it to show newest first)
+      if (totalPages === 1) {
+        setNotifications([...initialRes.data].reverse());
+        setPage(1);
+        setHasMore(false);
+      } else {
+        // 3. If multiple pages, fetch the LAST page specifically
+        const lastPageRes = await getUserNotifications(totalPages, limit);
+        setNotifications([...lastPageRes.data].reverse());
+        setPage(totalPages);
+        setHasMore(totalPages > 1);
+      }
+    } catch (error) {
+      console.error("[Notifications] Error fetching initial:", error);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  const handleLoadMore = async () => {
+    if (loadingMore || !hasMore || loading) return;
+
+    setLoadingMore(true);
+    try {
+      const prevPage = page - 1;
+      if (prevPage < 1) {
+        setHasMore(false);
+        return;
+      }
+
+      const limit = 20;
+      const response = await getUserNotifications(prevPage, limit);
+      // Reverse current batch so newer items within the page stay on top
+      const reversedData = [...response.data].reverse();
+      
+      setNotifications((prev) => [...prev, ...reversedData]);
+      setPage(prevPage);
+      setHasMore(prevPage > 1);
+    } catch (error) {
+      console.error("[Notifications] Error loading more:", error);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchInitialNotifications();
+  }, [fetchInitialNotifications]);
+
+  const onRefresh = useCallback(() => {
+    fetchInitialNotifications(true);
+  }, [fetchInitialNotifications]);
+
+  const handleMarkAllAsRead = async () => {
+    if (unreadCount === 0) return;
+
+    try {
+      await markAllNotificationsAsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, status: "read" })));
+    } catch (error) {
+      console.error("[Notifications] Error marking all as read:", error);
+      Alert.alert("Error", "No se pudieron marcar todas como leídas.");
+    }
+  };
+
+  const handlePress = async (item: NotificationData) => {
+    // Mark as read in background
+    if (item.status !== "read") {
+      try {
+        await updateNotificationStatus(item._id, "read");
+        setNotifications((prev) =>
+          prev.map((n) => (n._id === item._id ? { ...n, status: "read" } : n))
+        );
+      } catch (err) {
+        console.warn("[Notifications] Error marking as read:", err);
+      }
+    }
+
+    // Navigate
+    const { category, metadata } = item;
+    switch (category) {
+      case "order_status_changed":
+        if (metadata.orderId) {
+          router.push(`/order-detail/${metadata.orderId}`);
+        }
+        break;
+      case "low_stock":
+        if (metadata.productId) {
+          router.push(`/product/${metadata.productId}`);
+        }
+        break;
+      case "low_stock_in_wishlist": {
+        const pid = metadata.productId || (metadata.productid as string);
+        if (pid) {
+          router.push(`/product/${pid}`);
+        }
+        break;
+      }
+      default:
+        // Already on notifications list
+        break;
+    }
+  };
+
+  const unreadCount = notifications.filter((n) => n.status !== "read").length;
+
+  const renderNotification = ({ item }: { item: NotificationData }) => {
+    const isRead = item.status === "read";
+    const iconConf = NOTIFICATION_ICON[item.category] || NOTIFICATION_ICON.general;
+    
     return (
       <TouchableOpacity
-        style={[styles.notifRow, !item.read && styles.notifRowUnread]}
+        style={[styles.notifRow, !isRead && styles.notifRowUnread]}
         activeOpacity={0.7}
-        onPress={() => {
-          if (item.route) {
-            router.push(item.route as never);
-          }
-        }}
+        onPress={() => handlePress(item)}
       >
         <View style={[styles.notifIcon, { backgroundColor: iconConf.bg }]}>
           <Ionicons name={iconConf.name} size={20} color={iconConf.color} />
@@ -102,18 +181,22 @@ export const NotificationsScreen = () => {
             <Text
               style={[
                 styles.notifTitle,
-                !item.read && styles.notifTitleUnread,
+                !isRead && styles.notifTitleUnread,
               ]}
               numberOfLines={1}
             >
               {item.title}
             </Text>
-            {!item.read && <View style={styles.unreadDot} />}
+            {!isRead && <View style={styles.unreadDot} />}
           </View>
           <Text style={styles.notifBody} numberOfLines={2}>
             {item.body}
           </Text>
-          <Text style={styles.notifDate}>{item.date}</Text>
+          {item.createdAt && (
+            <Text style={styles.notifDate}>
+              {new Date(item.createdAt).toLocaleDateString()}
+            </Text>
+          )}
         </View>
       </TouchableOpacity>
     );
@@ -133,7 +216,13 @@ export const NotificationsScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Notificaciones</Text>
-          <View style={{ width: 22 }} />
+          {unreadCount > 0 ? (
+            <TouchableOpacity onPress={handleMarkAllAsRead} style={styles.headerAction}>
+              <Ionicons name="checkmark-done-outline" size={22} color="#ffffff" />
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: 22 }} />
+          )}
         </View>
       </SafeAreaView>
 
@@ -147,24 +236,42 @@ export const NotificationsScreen = () => {
       )}
 
       {/* List */}
-      <FlatList
-        data={MOCK_NOTIFICATIONS}
-        renderItem={renderNotification}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Ionicons
-              name="notifications-off-outline"
-              size={48}
-              color="#d6d3d1"
-            />
-            <Text style={styles.emptyText}>No tenés notificaciones</Text>
-          </View>
-        }
-      />
+      {loading ? (
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color="#c2410c" />
+        </View>
+      ) : (
+        <FlatList
+          data={notifications}
+          renderItem={renderNotification}
+          keyExtractor={(item) => item._id}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#c2410c"]} />
+          }
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            loadingMore ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color="#c2410c" />
+              </View>
+            ) : null
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <Ionicons
+                name="notifications-off-outline"
+                size={48}
+                color="#d6d3d1"
+              />
+              <Text style={styles.emptyText}>No tenés notificaciones</Text>
+            </View>
+          }
+        />
+      )}
     </View>
   );
 };
@@ -194,10 +301,17 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  headerAction: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
   },
   unreadBanner: {
+
     backgroundColor: "#fff7ed",
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -275,5 +389,14 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#78716c",
     fontSize: 14,
+  },
+  footerLoader: {
+    paddingVertical: 16,
+    alignItems: "center",
+  },
+  centered: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

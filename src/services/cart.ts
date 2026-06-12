@@ -1,7 +1,8 @@
 import { API_ENDPOINTS } from "@constants/index";
 import { apiClient } from "@services/api";
 import { buildProductImageUrl } from "@services/products";
-import type { CartApiResponse, CartItem, ProductApi } from "@/types";
+import { getPublicProfile } from "@services/users";
+import type { CartApiResponse, CartItem, ProductApi, PublicUserResponse } from "@/types";
 
 /**
  * Fetches the cart for a given user from the gateway.
@@ -9,7 +10,8 @@ import type { CartApiResponse, CartItem, ProductApi } from "@/types";
  */
 export const getCart = async (userId: number): Promise<CartItem[]> => {
 	const cartResponse = await apiClient.get<CartApiResponse>(
-		API_ENDPOINTS.cart(userId)
+		API_ENDPOINTS.cart,
+		{ headers: { "X-User-Id": String(userId) } }
 	);
 
 	const productEntries = Object.entries(cartResponse.data.products);
@@ -29,6 +31,22 @@ export const getCart = async (userId: number): Promise<CartItem[]> => {
 
 	const items: CartItem[] = [];
 
+	// Resolve seller names for products in cart to display friendly seller info
+	const uniqueSellerIds = Array.from(new Set(products.filter(Boolean).map((p) => p!.sellerId)));
+	const sellerCache: Record<number, PublicUserResponse | null> = {};
+	if (uniqueSellerIds.length > 0) {
+		await Promise.all(
+			uniqueSellerIds.map(async (sid) => {
+				try {
+					const profile = await getPublicProfile(sid);
+					sellerCache[sid] = profile;
+				} catch (err) {
+					sellerCache[sid] = null;
+				}
+			})
+		);
+	}
+
 	for (let i = 0; i < productEntries.length; i++) {
 		const [productIdStr, quantity] = productEntries[i];
 		const product = products[i];
@@ -43,6 +61,7 @@ export const getCart = async (userId: number): Promise<CartItem[]> => {
 			stock: product.stock,
 			sellerId: product.sellerId,
 			image: buildProductImageUrl(product.pictures?.[0] ?? null),
+			sellerName: sellerCache[product.sellerId]?.name ?? `Vendedor #${product.sellerId}`,
 		});
 	}
 
@@ -53,7 +72,9 @@ export const getCart = async (userId: number): Promise<CartItem[]> => {
  * Creates an empty cart for the given user.
  */
 export const createCart = async (userId: number): Promise<void> => {
-	await apiClient.post(API_ENDPOINTS.cart(userId));
+	await apiClient.post(API_ENDPOINTS.cart, null, {
+		headers: { "X-User-Id": String(userId) },
+	});
 };
 
 /**
@@ -64,8 +85,10 @@ export const addToCart = async (
 	productId: number,
 	quantity: number
 ): Promise<void> => {
-	await apiClient.post(API_ENDPOINTS.cartItem(userId, productId), null, {
+	// Send quantity as query param (some APIs) AND in body (others)
+	await apiClient.post(API_ENDPOINTS.cartItem(productId), { quantity }, {
 		params: { quantity },
+		headers: { "X-User-Id": String(userId) },
 	});
 };
 
@@ -76,5 +99,16 @@ export const removeFromCart = async (
 	userId: number,
 	productId: number
 ): Promise<void> => {
-	await apiClient.delete(API_ENDPOINTS.cartItem(userId, productId));
+	await apiClient.delete(API_ENDPOINTS.cartItem(productId), {
+		headers: { "X-User-Id": String(userId) },
+	});
+};
+
+/**
+ * Clears the entire cart for the given user.
+ */
+export const clearCart = async (userId: number): Promise<void> => {
+	await apiClient.delete(API_ENDPOINTS.cart, {
+		headers: { "X-User-Id": String(userId) },
+	});
 };

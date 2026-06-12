@@ -6,16 +6,22 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  Alert,
+  Image,
 } from "react-native";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
-import { getOrderById, updateOrderStatus } from "@services/orders";
-import type { OrderApi, OrderApiStatus } from "@/types";
+import { useAppAlert } from "@context/AppAlertContext";
+import { getInitials, getErrorMessage } from "@utils/index";
+import { getOrderById, updateOrderStatus, createOrderPreference } from "@services/orders";
+import { getProductById } from "@services/products";
+import { getPublicProfile } from "@services/users";
+import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
+import { NotificationBell } from "@components/index";
 
 type TimelineStatus = OrderApiStatus;
 
@@ -31,15 +37,15 @@ const TIMELINE_CONFIG: Record<
   TimelineStatus,
   { icon: keyof typeof Ionicons.glyphMap; activeColor: string }
 > = {
-  PENDING_PAYMENT: { icon: "cash-outline", activeColor: "#d97706" },
-  CONFIRMED: { icon: "checkmark-circle-outline", activeColor: "#2e7820" },
-  IN_PREPARATION: { icon: "sync-circle", activeColor: "#c2410c" },
-  SHIPPED: { icon: "airplane-outline", activeColor: "#2563eb" },
-  DELIVERED: { icon: "checkmark-done-circle-outline", activeColor: "#2e7820" },
-  PAYMENT_REJECTED: { icon: "close-circle-outline", activeColor: "#b91c1c" },
-  CANCELLED: { icon: "ban-outline", activeColor: "#b91c1c" },
-  REFUND_IN_PROGRESS: { icon: "time-outline", activeColor: "#9333ea" },
-  REFUND_PROCESSED: { icon: "checkmark-done-outline", activeColor: "#6b7280" },
+  PENDING_PAYMENT: { icon: "cash-outline", activeColor: "#d97706" }, // Amber for pending
+  CONFIRMED: { icon: "checkmark-circle-outline", activeColor: "#2e7820" }, // Green
+  IN_PREPARATION: { icon: "sync-circle", activeColor: "#2e7820" }, // Green
+  SHIPPED: { icon: "airplane-outline", activeColor: "#2e7820" }, // Green
+  DELIVERED: { icon: "checkmark-done-circle-outline", activeColor: "#2e7820" }, // Green
+  PAYMENT_REJECTED: { icon: "close-circle-outline", activeColor: "#b91c1c" }, // Red
+  CANCELLED: { icon: "ban-outline", activeColor: "#b91c1c" }, // Red
+  REFUND_IN_PROGRESS: { icon: "time-outline", activeColor: "#b91c1c" }, // Red
+  REFUND_PROCESSED: { icon: "checkmark-done-outline", activeColor: "#b91c1c" }, // Red
 };
 
 const STATUS_ORDER: OrderApiStatus[] = [
@@ -62,26 +68,68 @@ const STATUS_LABELS: Record<OrderApiStatus, string> = {
   REFUND_PROCESSED: "Reembolso procesado",
 };
 
-const buildTimeline = (order: OrderApi): TimelineEntry[] => {
-  const currentIndex = STATUS_ORDER.indexOf(order.status);
+const formatTimestamp = (dateStr?: string): string => {
+  if (!dateStr) return "";
+  try {
+    return new Date(dateStr).toLocaleString("es-AR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return dateStr;
+  }
+};
 
-  if (currentIndex === -1) {
-    return [
-      {
-        status: order.status,
-        label: STATUS_LABELS[order.status],
-        reached: true,
-        trackingCode: order.trackingCode,
-      },
-    ];
+const buildTimeline = (order: OrderApi): TimelineEntry[] => {
+  const status = order.status;
+  const isErrorState = ["PAYMENT_REJECTED", "CANCELLED", "REFUND_IN_PROGRESS", "REFUND_PROCESSED"].includes(status);
+  
+  const historyMap = new Map<string, string>();
+  order.statusHistory?.forEach(h => {
+    historyMap.set(h.status, h.timestamp);
+  });
+
+  const getStatusDate = (s: OrderApiStatus) => {
+    const historyDate = historyMap.get(s);
+    if (historyDate) return formatTimestamp(historyDate);
+    // Fallback for current state if history is missing for some reason
+    if (s === order.status) return formatTimestamp(order.updatedAt ?? order.createdAt);
+    return undefined;
+  };
+
+  if (isErrorState) {
+    // Show only history up to the current error status, sorted chronologically
+    const sortedHistory = [...(order.statusHistory || [])].sort((a, b) => 
+      new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+    );
+    
+    return sortedHistory.map(h => ({
+      status: h.status,
+      label: STATUS_LABELS[h.status],
+      reached: true,
+      date: formatTimestamp(h.timestamp),
+    }));
   }
 
-  return STATUS_ORDER.map((status, index) => ({
-    status,
-    label: STATUS_LABELS[status],
-    reached: index <= currentIndex,
-    trackingCode: status === "SHIPPED" ? order.trackingCode : undefined,
-  }));
+  // Success path: Always show the full STATUS_ORDER (including PENDING_PAYMENT)
+  const currentIndex = STATUS_ORDER.indexOf(status);
+  
+  return STATUS_ORDER.map((stepStatus, index) => {
+    // In success path, a state is reached if its index is <= current status index
+    const isReached = currentIndex !== -1 && index <= currentIndex;
+    const date = isReached ? getStatusDate(stepStatus) : undefined;
+
+    return {
+      status: stepStatus,
+      label: STATUS_LABELS[stepStatus],
+      reached: isReached,
+      trackingCode: stepStatus === "SHIPPED" ? order.trackingCode : undefined,
+      date,
+    };
+  });
 };
 
 export const OrderDetailScreen = () => {
@@ -89,12 +137,15 @@ export const OrderDetailScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const [order, setOrder] = useState<OrderApi | null>(null);
+  const [profiles, setProfiles] = useState<Record<number, PublicUserResponse>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showReceivedModal, setShowReceivedModal] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
   const userId = user ? Number(user.id) : null;
+  const { showAlert } = useAppAlert();
 
   const loadOrder = useCallback(async () => {
     if (!id) return;
@@ -102,10 +153,49 @@ export const OrderDetailScreen = () => {
     setError(null);
     try {
       const data = await getOrderById(Number(id));
-      setOrder(data);
+      console.log("[OrderDetail] Order data loaded:", JSON.stringify(data));
+      
+      // 1. Fetch product details for all items to get images and seller IDs
+      const productPromises = data.items.map(async (item) => {
+        try {
+          const productInfo = await getProductById(item.productId);
+          return { 
+            ...item, 
+            image: productInfo.images[0] || null,
+            sellerId: item.sellerId || productInfo.sellerId,
+            sellerName: item.sellerName || productInfo.seller.name
+          };
+        } catch (e) {
+          console.warn(`[OrderDetail] Could not fetch product ${item.productId}:`, e);
+          return { ...item, image: null };
+        }
+      });
+
+      const updatedItems = await Promise.all(productPromises);
+
+      // 2. Now that we have all sellerIds, fetch their profiles
+      const uniqueSellerIds = Array.from(new Set(updatedItems.map(i => i.sellerId))).filter(Boolean) as number[];
+      const profilePromises = [data.buyerId, ...uniqueSellerIds].map(async (uid) => {
+        try {
+          const p = await getPublicProfile(uid);
+          return { uid, p };
+        } catch {
+          return { uid, p: null };
+        }
+      });
+
+      const profilesResults = await Promise.all(profilePromises);
+
+      const profilesMap: Record<number, PublicUserResponse> = {};
+      profilesResults.forEach(res => {
+        if (res.p) profilesMap[res.uid] = res.p;
+      });
+
+      setProfiles(profilesMap);
+      setOrder({ ...data, items: updatedItems });
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "No se pudo cargar la orden"
+        getErrorMessage(err, "Hubo un problema al cargar los detalles de la orden. Intentá de nuevo.")
       );
     } finally {
       setIsLoading(false);
@@ -127,17 +217,76 @@ export const OrderDetailScreen = () => {
       setShowReceivedModal(false);
       await loadOrder();
     } catch (err) {
-      Alert.alert(
-        "Error",
-        err instanceof Error ? err.message : "No se pudo confirmar la entrega"
-      );
+      showAlert({
+        type: "error",
+        title: "No se pudo confirmar",
+        message: getErrorMessage(err, "No se pudo confirmar la entrega. Por favor, intentá de nuevo."),
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleCancelOrder = async () => {
+    if (!order || !userId) return;
+    setIsUpdating(true);
+    try {
+      await updateOrderStatus(order.id, {
+        status: "CANCELLED",
+        userId,
+      });
+      setShowCancelModal(false);
+      await loadOrder();
+    } catch (err) {
+      showAlert({
+        type: "error",
+        title: "No se pudo cancelar",
+        message: getErrorMessage(err, "No se pudo cancelar la orden. Por favor, intentá de nuevo."),
+      });
     } finally {
       setIsUpdating(false);
     }
   };
 
   const canConfirmDelivery = order?.status === "SHIPPED";
+  const canCancel = order?.status === "CONFIRMED" || order?.status === "IN_PREPARATION";
+  const canPay = order?.status === "PENDING_PAYMENT" || order?.status === "PAYMENT_REJECTED";
   const timeline = order ? buildTimeline(order) : [];
+
+  const handlePay = async () => {
+    if (!order) return;
+    
+    // Check if we already have a payment URL from the order details
+    if (order.paymentUrl) {
+      console.log("[OrderDetail] Using existing paymentUrl:", order.paymentUrl);
+      await WebBrowser.openBrowserAsync(order.paymentUrl);
+      return;
+    }
+
+    const orderId = order.id || order.orderId;
+    if (!orderId) {
+      showAlert({
+        type: "error",
+        title: "Error",
+        message: "No se encontró el ID de la orden",
+      });
+      return;
+    }
+
+    setIsUpdating(true);
+    try {
+      const paymentUrl = await createOrderPreference(orderId);
+      await WebBrowser.openBrowserAsync(paymentUrl);
+    } catch (err) {
+      showAlert({
+        type: "error",
+        title: "No se pudo iniciar el pago",
+        message: getErrorMessage(err, "No se pudo iniciar el pago. Por favor, intentá de nuevo."),
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -153,13 +302,7 @@ export const OrderDetailScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Detalle de orden</Text>
-          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
-            <Ionicons
-              name="notifications-outline"
-              size={22}
-              color="#fef3c7"
-            />
-          </TouchableOpacity>
+          <NotificationBell color="#fef3c7" />
         </View>
       </SafeAreaView>
 
@@ -182,12 +325,69 @@ export const OrderDetailScreen = () => {
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {/* Order number */}
+            {/* Order number + summary */}
             <View style={styles.card}>
               <Text style={styles.orderNumber}>
                 Orden #{order.id}
               </Text>
+              {order.createdAt ? (
+                <Text style={[styles.sectionLabel, { marginBottom: 0, marginTop: 4 }]}>
+                  {new Date(order.createdAt).toLocaleDateString("es-AR", { day: "2-digit", month: "short", year: "numeric" })}
+                </Text>
+              ) : null}
             </View>
+
+            {/* Seller(s) info */}
+            <View style={styles.card}>
+              <Text style={styles.sectionLabel}>
+                {Array.from(new Set(order.items.map(item => item.sellerId))).length > 1 ? "Vendedores" : "Vendedor"}
+              </Text>
+
+              {/* Unique Sellers info */}
+              {Array.from(new Set(order.items.map(item => item.sellerId))).map((sellerId, index) => {
+                const isBlocked = profiles[sellerId]?.is_blocked;
+                return (
+                  <TouchableOpacity 
+                    key={`seller-${sellerId}`}
+                    style={[styles.participantRow, index > 0 && { marginTop: 12 }, isBlocked && styles.participantRowDisabled]}
+                    onPress={() => !isBlocked && router.push(`/user/${sellerId}`)}
+                    disabled={isBlocked}
+                  >
+                    <View style={[styles.participantAvatar, isBlocked && styles.participantAvatarBlocked]}>
+                      {profiles[sellerId]?.profile_picture_url ? (
+                        <Image source={{ uri: profiles[sellerId].profile_picture_url }} style={styles.participantAvatarImage} />
+                      ) : (
+                        <Text style={styles.participantAvatarText}>
+                          {getInitials(isBlocked ? "Usuario Bloqueado" : (profiles[sellerId]?.name || order.items.find(i => i.sellerId === sellerId)?.sellerName))}
+                        </Text>
+                      )}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.participantName, isBlocked && styles.participantNameBlocked]}>
+                        {isBlocked ? "Usuario bloqueado" : (profiles[sellerId]?.name || order.items.find(i => i.sellerId === sellerId)?.sellerName || `Vendedor #${sellerId}`)}
+                      </Text>
+                      {isBlocked && (
+                        <Text style={styles.blockedLabelSmall}>Este usuario no puede realizar operaciones</Text>
+                      )}
+                    </View>
+                    {!isBlocked && (
+                      <Ionicons name="chevron-forward" size={16} color="#a8a29e" style={{ marginLeft: "auto" }} />
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Delivery address */}
+            {order.deliveryAddress ? (
+              <View style={styles.card}>
+                <Text style={styles.sectionLabel}>Dirección de entrega</Text>
+                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+                  <Ionicons name="location-outline" size={18} color="#78716c" style={{ marginTop: 1 }} />
+                  <Text style={{ color: "#1c1917", fontSize: 13, flex: 1 }}>{order.deliveryAddress}</Text>
+                </View>
+              </View>
+            ) : null}
 
             {/* Products */}
             <View style={styles.card}>
@@ -196,7 +396,11 @@ export const OrderDetailScreen = () => {
                 <View key={index}>
                   <View style={styles.productRow}>
                     <View style={styles.productImage}>
-                      <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                      {item.image ? (
+                        <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
+                      ) : (
+                        <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                      )}
                     </View>
                     <View style={styles.productInfo}>
                       <Text style={styles.productName} numberOfLines={1}>
@@ -216,6 +420,43 @@ export const OrderDetailScreen = () => {
                   )}
                 </View>
               ))}
+              <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#f5f5f4", gap: 4 }}>
+                {(() => {
+                  const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+                  if (order.discountPercentage) {
+                    const discount = (subtotal * order.discountPercentage) / 100;
+                    const finalTotal = subtotal - discount;
+                    return (
+                      <>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                          <Text style={{ color: "#78716c", fontSize: 14 }}>Subtotal</Text>
+                          <Text style={{ color: "#1c1917", fontSize: 14 }}>${subtotal.toLocaleString("es-AR")}</Text>
+                        </View>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                          <Text style={{ color: "#2e7820", fontSize: 14 }}>
+                            Descuento ({order.discountPercentage}%)
+                          </Text>
+                          <Text style={{ color: "#2e7820", fontSize: 14 }}>-${discount.toLocaleString("es-AR")}</Text>
+                        </View>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 4 }}>
+                          <Text style={{ color: "#1c1917", fontSize: 16, fontWeight: "700" }}>Total</Text>
+                          <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
+                            ${finalTotal.toLocaleString("es-AR")}
+                          </Text>
+                        </View>
+                      </>
+                    );
+                  }
+                  return (
+                    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                      <Text style={{ color: "#1c1917", fontSize: 16, fontWeight: "700" }}>Total</Text>
+                      <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
+                        ${subtotal.toLocaleString("es-AR")}
+                      </Text>
+                    </View>
+                  );
+                })()}
+              </View>
             </View>
 
             {/* Timeline */}
@@ -225,9 +466,16 @@ export const OrderDetailScreen = () => {
                 {timeline.map((entry, index) => {
                   const config = TIMELINE_CONFIG[entry.status];
                   const isLast = index === timeline.length - 1;
+                  const isReached = entry.reached;
                   const isCurrent = entry.status === order.status;
-                  const lineColor = entry.reached ? config.activeColor : "#e7e5e4";
-                  const iconBg = entry.reached ? config.activeColor : "#e7e5e4";
+                  
+                  // Default color from config
+                  let stepColor = isReached ? config.activeColor : "#e7e5e4";
+                  
+                  // Special Case: PENDING_PAYMENT turns green if it's a past state (requirement)
+                  if (entry.status === "PENDING_PAYMENT" && isReached && !isCurrent) {
+                    stepColor = "#2e7820";
+                  }
 
                   return (
                     <View key={entry.status} style={styles.timelineItem}>
@@ -235,7 +483,7 @@ export const OrderDetailScreen = () => {
                         <View
                           style={[
                             styles.timelineLine,
-                            { backgroundColor: lineColor },
+                            { backgroundColor: stepColor },
                           ]}
                         />
                       )}
@@ -243,13 +491,13 @@ export const OrderDetailScreen = () => {
                       <View
                         style={[
                           styles.timelineIcon,
-                          { backgroundColor: iconBg },
+                          { backgroundColor: stepColor },
                         ]}
                       >
                         <Ionicons
                           name={config.icon}
                           size={16}
-                          color={entry.reached ? "#ffffff" : "#a8a29e"}
+                          color={isReached ? "#ffffff" : "#a8a29e"}
                         />
                       </View>
 
@@ -257,14 +505,13 @@ export const OrderDetailScreen = () => {
                         <Text
                           style={[
                             styles.timelineLabel,
-                            isCurrent && styles.timelineLabelCurrent,
-                            !entry.reached && styles.timelineLabelPending,
+                            { color: "#1c1917" } // Label always black (requirement)
                           ]}
                         >
                           {entry.label}
                         </Text>
                         <Text style={styles.timelineDate}>
-                          {entry.reached ? (entry.date ?? "✓") : "—"}
+                          {isReached ? (entry.date ?? "Completado") : "—"}
                         </Text>
 
                         {entry.trackingCode && (
@@ -290,20 +537,84 @@ export const OrderDetailScreen = () => {
             </View>
           </ScrollView>
 
-          {/* Confirm delivery button */}
-          {canConfirmDelivery && (
+          {/* Confirm delivery, Cancel or Pay button */}
+          {(canConfirmDelivery || canCancel || canPay) && (
             <SafeAreaView edges={["bottom"]} style={styles.bottomBar}>
-              <TouchableOpacity
-                style={styles.confirmButton}
-                activeOpacity={0.8}
-                onPress={() => setShowReceivedModal(true)}
-              >
-                <Text style={styles.confirmButtonText}>Ya lo recibí</Text>
-              </TouchableOpacity>
+              {canConfirmDelivery && (
+                <TouchableOpacity
+                  style={styles.confirmButton}
+                  activeOpacity={0.8}
+                  onPress={() => setShowReceivedModal(true)}
+                >
+                  <Text style={styles.confirmButtonText}>Ya lo recibí</Text>
+                </TouchableOpacity>
+              )}
+              {canCancel && (
+                <TouchableOpacity
+                  style={[styles.confirmButton, { backgroundColor: "#ef4444" }]}
+                  activeOpacity={0.8}
+                  onPress={() => setShowCancelModal(true)}
+                >
+                  <Ionicons name="close-circle-outline" size={20} color="#ffffff" style={{ marginRight: 8 }} />
+                  <Text style={styles.confirmButtonText}>Cancelar orden</Text>
+                </TouchableOpacity>
+              )}
+              {canPay && (
+                <TouchableOpacity
+                  style={[styles.confirmButton, { backgroundColor: "#c2410c" }]}
+                  activeOpacity={0.8}
+                  onPress={handlePay}
+                >
+                  <Ionicons name="wallet-outline" size={20} color="#ffffff" style={{ marginRight: 8 }} />
+                  <Text style={styles.confirmButtonText}>
+                    {order.status === "PAYMENT_REJECTED" ? "Reintentar pago" : "Pagar ahora"}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </SafeAreaView>
           )}
         </>
       )}
+
+      <Modal
+        visible={showCancelModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCancelModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>¿Cancelar orden?</Text>
+            <Text style={styles.modalSubtitle}>
+              Esta acción no se puede deshacer.
+            </Text>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalSecondaryButton}
+                activeOpacity={0.8}
+                onPress={() => setShowCancelModal(false)}
+                disabled={isUpdating}
+              >
+                <Text style={styles.modalSecondaryButtonText}>No, volver</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modalPrimaryButton, { backgroundColor: "#ef4444" }]}
+                activeOpacity={0.8}
+                onPress={handleCancelOrder}
+                disabled={isUpdating}
+              >
+                {isUpdating ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.modalPrimaryButtonText}>Sí, cancelar</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <Modal
         visible={showReceivedModal}
@@ -418,6 +729,59 @@ const styles = StyleSheet.create({
     color: "#1c1917",
     fontSize: 15,
     fontWeight: "700",
+  },
+  participantRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  participantAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#f59e0b",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#e7e5e4",
+    overflow: "hidden",
+  },
+  participantAvatarText: {
+    color: "#7c2d12",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  participantAvatarImage: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+  },
+  participantRole: {
+    fontSize: 11,
+    color: "#78716c",
+    fontWeight: "500",
+    textTransform: "uppercase",
+  },
+  participantName: {
+    fontSize: 14,
+    color: "#1c1917",
+    fontWeight: "600",
+  },
+  participantNameBlocked: {
+    color: "#78716c",
+  },
+  participantAvatarBlocked: {
+    backgroundColor: "#e7e5e4",
+    opacity: 0.8,
+  },
+  participantRowDisabled: {
+    opacity: 0.9,
+  },
+  blockedLabelSmall: {
+    fontSize: 11,
+    color: "#ef4444",
+    marginTop: 1,
+    fontWeight: "500",
   },
   sectionLabel: {
     color: "#78716c",
@@ -542,6 +906,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 8,
+    flexDirection: "row",
   },
   confirmButtonText: {
     color: "#ffffff",

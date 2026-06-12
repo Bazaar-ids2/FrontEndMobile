@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  Modal,
   View,
   Text,
   TouchableOpacity,
@@ -7,15 +8,20 @@ import {
   ScrollView,
   TextInput,
   ActivityIndicator,
-  Alert,
+  Image,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
+import { useAppAlert } from "@context/AppAlertContext";
+import { getInitials, getErrorMessage } from "@utils/index";
 import { getOrderById, updateOrderStatus } from "@services/orders";
-import type { OrderApi, OrderApiStatus } from "@/types";
+import { getProductById } from "@services/products";
+import { getPublicProfile } from "@services/users";
+import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
+import { NotificationBell } from "@components/index";
 
 const SALE_STATUS_CONFIG: Record<
   OrderApiStatus,
@@ -37,13 +43,16 @@ export const SaleDetailScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const [order, setOrder] = useState<OrderApi | null>(null);
+  const [buyerProfile, setBuyerProfile] = useState<PublicUserResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [trackingCode, setTrackingCode] = useState("");
   const [skipTracking, setSkipTracking] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
   const userId = user ? Number(user.id) : null;
+  const { showAlert } = useAppAlert();
 
   const loadOrder = useCallback(async () => {
     if (!id) return;
@@ -51,10 +60,30 @@ export const SaleDetailScreen = () => {
     setError(null);
     try {
       const data = await getOrderById(Number(id));
-      setOrder(data);
+      
+      const updatedItems = await Promise.all(
+        data.items.map(async (item) => {
+          try {
+            const productInfo = await getProductById(item.productId);
+            return { ...item, image: productInfo.images[0] || null };
+          } catch {
+            return { ...item, image: null };
+          }
+        })
+      );
+
+      setOrder({ ...data, items: updatedItems });
+
+      // Fetch buyer profile
+      try {
+        const profile = await getPublicProfile(data.buyerId);
+        setBuyerProfile(profile);
+      } catch (e) {
+        console.warn("[SaleDetail] Could not fetch buyer profile:", e);
+      }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "No se pudo cargar la venta"
+        getErrorMessage(err, "Hubo un problema al cargar los detalles de la venta. Intentá de nuevo.")
       );
     } finally {
       setIsLoading(false);
@@ -76,19 +105,37 @@ export const SaleDetailScreen = () => {
         trackingCode: code,
         userId,
       });
+      setShowCancelModal(false);
       await loadOrder();
     } catch (err) {
-      Alert.alert(
-        "Error",
-        err instanceof Error ? err.message : "No se pudo actualizar el estado"
-      );
+      showAlert({
+        type: "error",
+        title: "No se pudo actualizar",
+        message: getErrorMessage(err, "No se pudo actualizar el estado. Por favor, intentá de nuevo."),
+      });
     } finally {
       setIsUpdating(false);
     }
   };
 
+  const handleCancelOrder = () => handleUpdateStatus("CANCELLED");
+
+  const canCancel = order?.status === "CONFIRMED" || order?.status === "IN_PREPARATION";
+
+  // CA 2: total parcial — solo los items del vendedor logueado.
+  // Fallback: if backend omits sellerId in order items, show all items
+  // (screen is only reachable from seller's own sales list).
+  const getSellerItems = () => {
+    if (!order) return [];
+    const filtered = order.items.filter(
+      (item) => item.sellerId != null && Number(item.sellerId) === Number(userId)
+    );
+    // If no items matched, backend didn't return sellerId — show all items
+    return filtered.length > 0 ? filtered : order.items;
+  };
+
   const getTotal = () =>
-    order?.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0) ?? 0;
+    getSellerItems().reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   return (
     <View style={styles.container}>
@@ -104,13 +151,7 @@ export const SaleDetailScreen = () => {
             <Ionicons name="arrow-back" size={22} color="#ffffff" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Detalle de venta</Text>
-          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
-            <Ionicons
-              name="notifications-outline"
-              size={22}
-              color="#fef3c7"
-            />
-          </TouchableOpacity>
+          <NotificationBell color="#fef3c7" />
         </View>
       </SafeAreaView>
 
@@ -132,52 +173,98 @@ export const SaleDetailScreen = () => {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Order number */}
-          <View style={styles.card}>
+          {/* Order number + Cancel button */}
+          <View style={[styles.card, { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }]}>
             <Text style={styles.orderNumber}>
               Orden #{order.id}
             </Text>
+            {canCancel && (
+              <TouchableOpacity
+                style={styles.smallCancelButton}
+                onPress={() => setShowCancelModal(true)}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="close-circle-outline" size={16} color="#ef4444" />
+                <Text style={styles.smallCancelButtonText}>Cancelar</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
-          {/* Products */}
+          {/* Products - only this seller's items (CA 2: items parciales) */}
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>Productos</Text>
-            {order.items.map((item, index) => (
-              <View key={index}>
-                <View style={styles.productRow}>
-                  <View style={styles.productImage}>
-                    <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+            <Text style={styles.sectionLabel}>Mis productos en esta orden</Text>
+            {(() => {
+              const sellerItems = getSellerItems();
+              if (sellerItems.length === 0) {
+                return (
+                  <Text style={{ color: "#78716c", fontSize: 13, marginBottom: 8 }}>
+                    No se encontraron productos.
+                  </Text>
+                );
+              }
+              return sellerItems.map((item, index) => (
+                <View key={`item-${item.productId}-${index}`}>
+                  <View style={styles.productRow}>
+                    <View style={styles.productImage}>
+                      {item.image ? (
+                        <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
+                      ) : (
+                        <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                      )}
+                    </View>
+                    <View style={styles.productInfo}>
+                      <Text style={styles.productName}>
+                        {item.productName}
+                      </Text>
+                      <Text style={styles.productPrice}>
+                        ${item.unitPrice.toLocaleString("es-AR")}
+                      </Text>
+                      <Text style={styles.productQty}>
+                        {item.quantity} {item.quantity === 1 ? "unidad" : "unidades"}
+                      </Text>
+                    </View>
                   </View>
-                  <View style={styles.productInfo}>
-                    <Text style={styles.productName}>
-                      {item.productName}
-                    </Text>
-                    <Text style={styles.productPrice}>
-                      ${item.unitPrice.toLocaleString("es-AR")}
-                    </Text>
-                    <Text style={styles.productQty}>
-                      {item.quantity} {item.quantity === 1 ? "unidad" : "unidades"}
-                    </Text>
-                  </View>
+                  {index < sellerItems.length - 1 && (
+                    <View style={styles.productDivider} />
+                  )}
                 </View>
-                {index < order.items.length - 1 && (
-                  <View style={styles.productDivider} />
-                )}
-              </View>
-            ))}
+              ));
+            })()}
 
             <Text style={styles.totalText}>
-              Total: ${getTotal().toLocaleString("es-AR")}
+              Total parcial: ${getTotal().toLocaleString("es-AR")}
             </Text>
           </View>
 
           {/* Buyer */}
           <View style={styles.card}>
             <Text style={styles.sectionLabel}>Comprador</Text>
-            <View style={styles.infoRow}>
-              <Ionicons name="person-outline" size={24} color="#78716c" />
-              <Text style={styles.infoText}>{order.buyerName}</Text>
-            </View>
+            <TouchableOpacity 
+              style={[styles.infoRow, buyerProfile?.is_blocked && styles.infoRowDisabled]}
+              onPress={() => !buyerProfile?.is_blocked && router.push(`/user/${order.buyerId}`)}
+              disabled={buyerProfile?.is_blocked}
+            >
+              <View style={[styles.buyerAvatar, buyerProfile?.is_blocked && styles.buyerAvatarBlocked]}>
+                {buyerProfile?.profile_picture_url ? (
+                  <Image source={{ uri: buyerProfile.profile_picture_url }} style={styles.buyerAvatarImage} />
+                ) : (
+                  <Text style={styles.buyerAvatarText}>
+                    {getInitials(buyerProfile?.is_blocked ? "Usuario Bloqueado" : (buyerProfile?.name || order.buyerName))}
+                  </Text>
+                )}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.infoText, buyerProfile?.is_blocked && styles.infoTextBlocked]}>
+                  {buyerProfile?.is_blocked ? "Usuario bloqueado" : (buyerProfile?.name || order.buyerName)}
+                </Text>
+                {buyerProfile?.is_blocked && (
+                  <Text style={styles.blockedLabelSmall}>Este usuario no puede realizar operaciones</Text>
+                )}
+              </View>
+              {!buyerProfile?.is_blocked && (
+                <Ionicons name="chevron-forward" size={16} color="#a8a29e" />
+              )}
+            </TouchableOpacity>
           </View>
 
           {/* Delivery address */}
@@ -207,6 +294,25 @@ export const SaleDetailScreen = () => {
           </View>
 
           {/* Seller actions based on status */}
+          {order.status === "PENDING_PAYMENT" && (
+            <View style={styles.card}>
+              <TouchableOpacity
+                style={[styles.shipButton, !isUpdating && styles.shipButtonActive]}
+                activeOpacity={0.8}
+                disabled={isUpdating}
+                onPress={() => handleUpdateStatus("CONFIRMED")}
+              >
+                {isUpdating ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={[styles.shipButtonText, styles.shipButtonTextActive]}>
+                    Confirmar orden
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          )}
+
           {order.status === "CONFIRMED" && (
             <View style={styles.card}>
               <TouchableOpacity
@@ -293,7 +399,15 @@ export const SaleDetailScreen = () => {
 
           {order.status === "SHIPPED" && (
             <View style={styles.card}>
-              <View style={styles.infoRow}>
+              {order.trackingCode ? (
+                <View style={styles.infoRow}>
+                  <Ionicons name="barcode-outline" size={22} color="#2563eb" />
+                  <Text style={styles.infoText}>
+                    Código de seguimiento: <Text style={{ fontWeight: "700" }}>{order.trackingCode}</Text>
+                  </Text>
+                </View>
+              ) : null}
+              <View style={[styles.infoRow, order.trackingCode ? { marginTop: 10 } : null]}>
                 <Ionicons name="time-outline" size={22} color="#2563eb" />
                 <Text style={styles.infoText}>Esperando confirmación de entrega del comprador</Text>
               </View>
@@ -301,6 +415,47 @@ export const SaleDetailScreen = () => {
           )}
         </ScrollView>
       )}
+
+      {/* Cancel Modal */}
+      <Modal
+        visible={showCancelModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCancelModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>¿Cancelar venta?</Text>
+            <Text style={styles.modalSubtitle}>
+              Esta acción no se puede deshacer y notificará al comprador.
+            </Text>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.modalSecondaryButton}
+                activeOpacity={0.8}
+                onPress={() => setShowCancelModal(false)}
+                disabled={isUpdating}
+              >
+                <Text style={styles.modalSecondaryButtonText}>No, volver</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modalPrimaryButton, { backgroundColor: "#ef4444" }]}
+                activeOpacity={0.8}
+                onPress={handleCancelOrder}
+                disabled={isUpdating}
+              >
+                {isUpdating ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.modalPrimaryButtonText}>Sí, cancelar</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -425,6 +580,25 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "700",
   },
+  buyerAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#f59e0b",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  buyerAvatarText: {
+    color: "#7c2d12",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  buyerAvatarImage: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+  },
   infoRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -435,6 +609,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "400",
     flex: 1,
+  },
+  infoTextBlocked: {
+    color: "#78716c",
+  },
+  buyerAvatarBlocked: {
+    backgroundColor: "#e7e5e4",
+    opacity: 0.8,
+  },
+  infoRowDisabled: {
+    opacity: 0.9,
+  },
+  blockedLabelSmall: {
+    fontSize: 11,
+    color: "#ef4444",
+    marginTop: 1,
+    fontWeight: "500",
   },
   statusIcon: {
     width: 28,
@@ -509,5 +699,80 @@ const styles = StyleSheet.create({
   checkboxLabel: {
     color: "#1c1917",
     fontSize: 13,
+  },
+  smallCancelButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderWidth: 1,
+    borderColor: "#fecaca",
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: "#fef2f2",
+  },
+  smallCancelButtonText: {
+    color: "#ef4444",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.35)",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  modalCard: {
+    backgroundColor: "#f5ebc1",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#e6d6a8",
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+  },
+  modalTitle: {
+    color: "#1c1917",
+    fontSize: 20,
+    fontWeight: "700",
+    lineHeight: 28,
+  },
+  modalSubtitle: {
+    color: "#57534e",
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 16,
+  },
+  modalSecondaryButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#f5ebc1",
+  },
+  modalSecondaryButtonText: {
+    color: "#1c1917",
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  modalPrimaryButton: {
+    flex: 1,
+    height: 46,
+    borderRadius: 10,
+    backgroundColor: "#c2410c",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalPrimaryButtonText: {
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "700",
   },
 });

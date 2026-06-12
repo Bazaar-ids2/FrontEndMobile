@@ -1,16 +1,25 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  Modal,
+  ActivityIndicator,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "@context/AuthContext";
+import { useAppAlert } from "@context/AppAlertContext";
+import { getSellerListings, toggleProductState } from "@services/products";
+import { getErrorMessage } from "@utils/index";
+import { ScreenLoader } from "@components/ScreenLoader";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { COLORS, BORDER_RADIUS, SHADOWS } from "@constants/colors";
+import { SPACING } from "@constants/spacing";
 
 type ListingStatus = "active" | "no_stock" | "disabled";
 
@@ -19,104 +28,149 @@ interface Listing {
   name: string;
   price: number;
   stock: number;
-  status: ListingStatus;
+  status: string;
   image: string | null;
 }
 
 const LOW_STOCK_THRESHOLD = 5;
 
-// TODO: reemplazar con datos de la API
-const MOCK_LISTINGS: Listing[] = [
-  { id: "1", name: "AirPods Pro 3ra Gen", price: 260999, stock: 156, status: "active", image: null },
-  { id: "2", name: "Anteojos De Lectura B+d Smart...", price: 49900, stock: 3, status: "active", image: null },
-  { id: "3", name: "Zapatillas Nike Sb Malor Te...", price: 169999, stock: 0, status: "no_stock", image: null },
-  { id: "4", name: "Disco sólido Ssd M.2 1tb...", price: 169999, stock: 63, status: "disabled", image: null },
-];
-
 const TABS: { key: ListingStatus; label: (count: number) => string }[] = [
-  { key: "active", label: (n) => `Activas (${n})` },
+  { key: "active",   label: (n) => `Activas (${n})` },
   { key: "no_stock", label: (n) => `Sin stock (${n})` },
   { key: "disabled", label: (n) => `Deshabilitadas (${n})` },
 ];
 
 export const MyListingsScreen = () => {
   const router = useRouter();
+  const { user } = useAuth();
+  const { showAlert } = useAppAlert();
+
   const [selectedTab, setSelectedTab] = useState<ListingStatus>("active");
-  const [listings, setListings] = useState<Listing[]>(MOCK_LISTINGS);
-  const [showToggleModal, setShowToggleModal] = useState(false);
-  const [pendingToggle, setPendingToggle] = useState<{
-    listingId: string;
-    listingName: string;
-    newStatus: ListingStatus;
-  } | null>(null);
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isToggling, setIsToggling] = useState<string | null>(null);
 
-  const getDisplayStatus = (listing: Listing): ListingStatus => {
-    if (listing.stock === 0) return "no_stock";
-    return listing.status === "disabled" ? "disabled" : "active";
+  const loadListings = useCallback(async () => {
+    if (!user) return;
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const data = await getSellerListings(Number(user.id));
+      setListings(data.map(item => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        stock: item.stock ?? 0,
+        status: item.status ?? "ENABLE",
+        image: item.image,
+      })));
+    } catch (err) {
+      setLoadError(getErrorMessage(err, "No se pudieron cargar tus publicaciones. Intentá de nuevo."));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => { loadListings(); }, [loadListings]);
+
+  const mapStatus = (status: string, stock: number): ListingStatus => {
+    if (stock === 0 || status === "WHITOUT_STOCK") return "no_stock";
+    if (status === "DISABLE") return "disabled";
+    return "active";
   };
 
-  const handleToggleStatus = (item: Listing) => {
-    const newStatus: ListingStatus =
-      item.status === "disabled" ? "active" : "disabled";
-    setPendingToggle({
-      listingId: item.id,
-      listingName: item.name,
-      newStatus,
+  const handleToggleState = (item: Listing) => {
+    const isCurrentlyActive = mapStatus(item.status, item.stock) === "active";
+    showAlert({
+      type: "warning",
+      title: isCurrentlyActive ? "Deshabilitar publicación" : "Habilitar publicación",
+      message: isCurrentlyActive
+        ? `"${item.name}" dejará de ser visible en el catálogo.`
+        : `"${item.name}" volverá a aparecer en el catálogo.`,
+      buttons: [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: isCurrentlyActive ? "Deshabilitar" : "Habilitar",
+          style: isCurrentlyActive ? "destructive" : "default",
+          onPress: async () => {
+            setIsToggling(item.id);
+            try {
+              const updated = await toggleProductState(item.id);
+              setListings(prev => prev.map(l => l.id === item.id ? { ...l, status: updated.state, stock: updated.stock } : l));
+              showAlert({
+                type: "success",
+                title: isCurrentlyActive ? "Publicación deshabilitada" : "Publicación habilitada",
+                message: isCurrentlyActive ? "El producto ya no es visible." : "El producto vuelve a ser visible.",
+              });
+            } catch {
+              showAlert({ type: "error", title: "Error", message: "No se pudo cambiar el estado de la publicación" });
+            } finally {
+              setIsToggling(null);
+            }
+          },
+        },
+      ],
     });
-    setShowToggleModal(true);
-  };
-
-  const closeToggleModal = () => {
-    setShowToggleModal(false);
-    setPendingToggle(null);
-  };
-
-  const confirmToggleStatus = () => {
-    if (!pendingToggle) return;
-
-    setListings((prev) =>
-      prev.map((l) =>
-        l.id === pendingToggle.listingId
-          ? { ...l, status: pendingToggle.newStatus }
-          : l
-      )
-    );
-
-    closeToggleModal();
   };
 
   const counts: Record<ListingStatus, number> = {
-    active: listings.filter((l) => getDisplayStatus(l) === "active").length,
-    no_stock: listings.filter((l) => getDisplayStatus(l) === "no_stock").length,
-    disabled: listings.filter((l) => getDisplayStatus(l) === "disabled").length,
+    active:   listings.filter(l => mapStatus(l.status, l.stock) === "active").length,
+    no_stock: listings.filter(l => mapStatus(l.status, l.stock) === "no_stock").length,
+    disabled: listings.filter(l => mapStatus(l.status, l.stock) === "disabled").length,
   };
 
-  const filteredListings = listings.filter((l) => getDisplayStatus(l) === selectedTab);
+  const filteredListings = listings.filter(l => mapStatus(l.status, l.stock) === selectedTab);
+
+  // ── Loading ────────────────────────────────────────────────────────────────
+  if (isLoading) {
+    return (
+      <ScreenLoader
+        title="Cargando publicaciones..."
+        subtitle="Obteniendo tus productos activos"
+        icon="pricetag-outline"
+      />
+    );
+  }
+
+  // ── Error ──────────────────────────────────────────────────────────────────
+  if (loadError) {
+    return (
+      <View style={styles.feedbackContainer}>
+        <StatusBar style="light" backgroundColor={COLORS.primary} />
+        <View style={styles.feedbackIconWrap}>
+          <Ionicons name="alert-circle-outline" size={36} color={COLORS.primary} />
+        </View>
+        <Text style={styles.feedbackTitle}>No pudimos cargar</Text>
+        <Text style={styles.feedbackSubtitle}>{loadError}</Text>
+        <TouchableOpacity style={styles.retryBtn} onPress={loadListings}>
+          <Text style={styles.retryBtnText}>Reintentar</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
-      {/* Header */}
+      {/* ── Header Hero ── */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.headerBack}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
+          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={22} color={COLORS.white} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Mis Publicaciones</Text>
-          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
-            <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
-            <View style={styles.bellBadge}>
-              <Text style={styles.bellBadgeText}>3</Text>
-            </View>
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerTitle}>Mis Publicaciones</Text>
+            <Text style={styles.headerSubtitle}>{listings.length} productos en total</Text>
+          </View>
+          <TouchableOpacity style={styles.headerAction} onPress={() => router.push("/vouchers")}>
+            <Ionicons name="ticket-outline" size={20} color={COLORS.white} />
           </TouchableOpacity>
         </View>
       </SafeAreaView>
 
-      {/* Tabs */}
+      {/* ── Tabs ── */}
       <View style={styles.tabBar}>
         {TABS.map((tab) => {
           const isActive = selectedTab === tab.key;
@@ -134,7 +188,7 @@ export const MyListingsScreen = () => {
         })}
       </View>
 
-      {/* Listings */}
+      {/* ── List ── */}
       <FlatList
         data={filteredListings}
         keyExtractor={(item) => item.id}
@@ -142,367 +196,256 @@ export const MyListingsScreen = () => {
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Ionicons name="pricetag-outline" size={48} color="#d6d3d1" />
-            <Text style={styles.emptyText}>No tenés publicaciones aquí</Text>
+            <View style={styles.emptyIconWrap}>
+              <Ionicons name="pricetag-outline" size={32} color={COLORS.primary} />
+            </View>
+            <Text style={styles.emptyTitle}>
+              {selectedTab === "active"
+                ? "No tenés publicaciones activas"
+                : selectedTab === "no_stock"
+                  ? "No tenés publicaciones sin stock"
+                  : "No tenés publicaciones deshabilitadas"}
+            </Text>
+            <Text style={styles.emptySubtitle}>
+              {selectedTab === "active" ? "Publicá tu primer producto para empezar a vender" : ""}
+            </Text>
+            {selectedTab === "active" && (
+              <TouchableOpacity style={styles.newListingBtn} onPress={() => router.push("/new-listing")}>
+                <Ionicons name="add" size={16} color={COLORS.white} />
+                <Text style={styles.newListingBtnText}>Nueva publicación</Text>
+              </TouchableOpacity>
+            )}
           </View>
         }
         ItemSeparatorComponent={() => <View style={styles.divider} />}
-        renderItem={({ item }) => {
-          const displayStatus = getDisplayStatus(item);
+        renderItem={({ item, index }) => {
+          const status = mapStatus(item.status, item.stock);
+          const isCurrentlyActive = status === "active";
           const isLowStock = item.stock > 0 && item.stock <= LOW_STOCK_THRESHOLD;
           const isNoStock = item.stock === 0;
-          const isDisabled = displayStatus === "disabled";
-          const isEnabled = item.status !== "disabled";
+          const isDisabled = status === "disabled";
+          const isActionLoading = isToggling === item.id;
 
           return (
-            <TouchableOpacity
-              style={styles.listingRow}
-              activeOpacity={0.7}
-              onPress={() => router.push(`/listing-detail/${item.id}`)}
-            >
-              {/* Image */}
-              <View style={styles.listingImage}>
-                <Ionicons
-                  name="image-outline"
-                  size={28}
-                  color="#d6d3d1"
-                />
-              </View>
+            <Animated.View entering={FadeInDown.delay(index * 40).duration(300)}>
+              <TouchableOpacity
+                style={[styles.listingCard, isDisabled && styles.listingCardDisabled]}
+                activeOpacity={0.78}
+                onPress={() => router.push(`/product/${item.id}`)}
+                disabled={isActionLoading}
+              >
+                {/* Thumbnail */}
+                <View style={styles.thumbnail}>
+                  {item.image ? (
+                    <Image source={{ uri: item.image }} style={styles.thumbnailImage} resizeMode="cover" />
+                  ) : (
+                    <Ionicons name="image-outline" size={26} color={COLORS.gray[300]} />
+                  )}
+                  {isDisabled && (
+                    <View style={styles.disabledOverlay}>
+                      <Ionicons name="eye-off" size={14} color={COLORS.white} />
+                    </View>
+                  )}
+                </View>
 
-              {/* Info */}
-              <View style={styles.listingInfo}>
-                <Text
-                  style={[
-                    styles.listingName,
-                    isDisabled && styles.listingNameDisabled,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {item.name}
-                </Text>
-                <Text
-                  style={[
-                    styles.listingPrice,
-                    isDisabled && styles.listingPriceDisabled,
-                  ]}
-                >
-                  $ {item.price.toLocaleString("es-AR")}
-                </Text>
-                <Text
-                  style={[
-                    styles.stockText,
-                    isNoStock && styles.stockTextOut,
-                    isLowStock && styles.stockTextLow,
-                    isDisabled && styles.stockTextDisabled,
-                  ]}
-                >
-                  {isNoStock
-                    ? "Sin stock"
-                    : isLowStock
-                      ? `\u26A0 Stock: ${item.stock}`
-                      : `Stock: ${item.stock}`}
-                </Text>
-              </View>
+                {/* Info */}
+                <View style={styles.info}>
+                  <Text style={[styles.listingName, isDisabled && styles.textMuted]} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  <Text style={[styles.listingPrice, isDisabled && styles.textMuted]}>
+                    $ {item.price.toLocaleString("es-AR")}
+                  </Text>
+                  <View style={styles.stockRow}>
+                    {(isLowStock || isNoStock) && (
+                      <Ionicons
+                        name={isNoStock ? "alert-circle" : "warning"}
+                        size={12}
+                        color={isNoStock ? COLORS.error : COLORS.warning}
+                      />
+                    )}
+                    <Text style={[
+                      styles.stockText,
+                      isNoStock && styles.stockOut,
+                      isLowStock && !isNoStock && styles.stockLow,
+                      isDisabled && styles.textMuted,
+                    ]}>
+                      {isNoStock ? "Sin stock" : isLowStock ? `⚠ Stock bajo: ${item.stock}` : `Stock: ${item.stock}`}
+                    </Text>
+                  </View>
+                </View>
 
-              <View style={styles.listingActions}>
-                <TouchableOpacity
-                  style={[
-                    styles.toggleSwitch,
-                    isEnabled && styles.toggleSwitchOn,
-                  ]}
-                  onPress={() => handleToggleStatus(item)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  activeOpacity={0.8}
-                >
-                  <View
-                    style={[
-                      styles.toggleThumb,
-                      isEnabled && styles.toggleThumbOn,
-                    ]}
-                  />
-                </TouchableOpacity>
-              </View>
-            </TouchableOpacity>
+                {/* Actions */}
+                <View style={styles.actions}>
+                  {status !== "no_stock" && (
+                    <TouchableOpacity
+                      style={[
+                        styles.actionBtn,
+                        isCurrentlyActive ? styles.actionBtnWarn : styles.actionBtnSuccess,
+                      ]}
+                      onPress={() => handleToggleState(item)}
+                      disabled={isActionLoading}
+                    >
+                      {isToggling === item.id ? (
+                        <ActivityIndicator size="small" color={isCurrentlyActive ? COLORS.primary : COLORS.success} />
+                      ) : (
+                        <Ionicons
+                          name={isCurrentlyActive ? "eye-outline" : "eye-off-outline"}
+                          size={16}
+                          color={isCurrentlyActive ? COLORS.primary : COLORS.success}
+                        />
+                      )}
+                    </TouchableOpacity>
+                  )}
+
+                  <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
+                </View>
+              </TouchableOpacity>
+            </Animated.View>
           );
         }}
       />
 
-      <Modal
-        visible={showToggleModal}
-        transparent
-        animationType="fade"
-        onRequestClose={closeToggleModal}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>
-              {pendingToggle?.newStatus === "disabled"
-                ? "¿Deshabilitar publicación?"
-                : "¿Habilitar publicación?"}
-            </Text>
-            <Text style={styles.modalSubtitle}>
-              {pendingToggle
-                ? `¿Estás seguro de que querés ${pendingToggle.newStatus === "disabled" ? "deshabilitar" : "habilitar"} "${pendingToggle.listingName}"?`
-                : ""}
-            </Text>
-
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.modalSecondaryButton}
-                activeOpacity={0.8}
-                onPress={closeToggleModal}
-              >
-                <Text style={styles.modalSecondaryButtonText}>Cancelar</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.modalPrimaryButton}
-                activeOpacity={0.8}
-                onPress={confirmToggleStatus}
-              >
-                <Text style={styles.modalPrimaryButtonText}>Confirmar</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {/* FAB */}
+      <TouchableOpacity style={styles.fab} onPress={() => router.push("/new-listing")} activeOpacity={0.85}>
+        <Ionicons name="add" size={26} color={COLORS.white} />
+      </TouchableOpacity>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fef3c7",
-  },
-  topSafeArea: {
-    backgroundColor: "#c2410c",
-  },
+  container: { flex: 1, backgroundColor: COLORS.primaryContainer },
+  topSafeArea: { backgroundColor: COLORS.primary },
+
+  // Header
   header: {
-    backgroundColor: "#c2410c",
-    paddingTop: 12,
-    paddingBottom: 10,
-    paddingHorizontal: 14,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: SPACING[4],
+    paddingTop: SPACING[3],
+    paddingBottom: SPACING[4],
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: SPACING[3],
   },
-  headerBack: {
-    width: 22,
-    height: 22,
-    alignItems: "center",
-    justifyContent: "center",
+  navBtn: {
+    width: 38, height: 38, borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    alignItems: "center", justifyContent: "center",
   },
-  headerTitle: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "700",
+  headerCenter: { flex: 1 },
+  headerTitle: { color: COLORS.white, fontSize: 17, fontWeight: "800", letterSpacing: -0.3 },
+  headerSubtitle: { color: "rgba(255,255,255,0.65)", fontSize: 11, fontWeight: "500", marginTop: 1 },
+  headerAction: {
+    width: 38, height: 38, borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    alignItems: "center", justifyContent: "center",
   },
-  headerBell: {
-    position: "relative",
-  },
-  bellBadge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    backgroundColor: "#F59E0B",
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 3,
-  },
-  bellBadgeText: {
-    color: "#ffffff",
-    fontSize: 9,
-    fontWeight: "700",
-  },
+
   // Tabs
   tabBar: {
     flexDirection: "row",
-    backgroundColor: "#ffffff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#e7e5e4",
+    backgroundColor: COLORS.white,
+    borderBottomWidth: 1, borderBottomColor: COLORS.gray[100],
   },
-  tab: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 12,
-  },
-  tabActive: {
-    borderBottomWidth: 2,
-    borderBottomColor: "#c2410c",
-  },
-  tabText: {
-    color: "#000000",
-    fontSize: 11,
-    fontWeight: "400",
-  },
-  tabTextActive: {
-    color: "#c2410c",
-    fontWeight: "600",
-  },
+  tab: { flex: 1, alignItems: "center", paddingVertical: SPACING[3] },
+  tabActive: { borderBottomWidth: 2, borderBottomColor: COLORS.primary },
+  tabText: { color: COLORS.gray[500], fontSize: 11, fontWeight: "500" },
+  tabTextActive: { color: COLORS.primary, fontWeight: "700" },
+
   // List
-  listContent: {
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 20,
-  },
-  divider: {
-    height: 10,
-  },
-  listingRow: {
+  listContent: { padding: SPACING[4], paddingBottom: 100 },
+  divider: { height: SPACING[3] },
+
+  // Listing card
+  listingCard: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    gap: 12,
-    backgroundColor: "#ffffff",
-    borderRadius: 10,
+    gap: SPACING[3],
+    backgroundColor: COLORS.white,
+    borderRadius: BORDER_RADIUS.xl,
+    padding: SPACING[4],
+    ...SHADOWS.sm,
+  },
+  listingCardDisabled: { opacity: 0.6 },
+  thumbnail: {
+    width: 72, height: 72,
+    borderRadius: BORDER_RADIUS.lg,
+    backgroundColor: COLORS.gray[50],
+    borderWidth: 1, borderColor: COLORS.gray[100],
+    alignItems: "center", justifyContent: "center",
+    overflow: "hidden", position: "relative",
+  },
+  thumbnailImage: { width: "100%", height: "100%" },
+  disabledOverlay: {
+    position: "absolute", inset: 0,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    alignItems: "center", justifyContent: "center",
+  },
+  info: { flex: 1, gap: 3 },
+  listingName: { color: COLORS.gray[900], fontSize: 14, fontWeight: "600", letterSpacing: -0.2 },
+  listingPrice: { color: COLORS.primary, fontSize: 16, fontWeight: "800", letterSpacing: -0.4 },
+  stockRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  stockText: { color: COLORS.success, fontSize: 12, fontWeight: "600" },
+  stockOut: { color: COLORS.error },
+  stockLow: { color: COLORS.warning },
+  textMuted: { color: COLORS.gray[400] },
+
+  // Action buttons
+  actions: { flexDirection: "row", alignItems: "center", gap: SPACING[2] },
+  actionBtn: {
+    width: 34, height: 34, borderRadius: 17,
+    alignItems: "center", justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#e7e5e4",
   },
-  listingImage: {
-    width: 72,
-    height: 80,
-    backgroundColor: "#f9f9f9",
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
-    alignItems: "center",
-    justifyContent: "center",
+  actionBtnWarn: { backgroundColor: COLORS.primaryContainer, borderColor: "rgba(194,65,12,0.2)" },
+  actionBtnSuccess: { backgroundColor: "#f0fdf4", borderColor: "#bbf7d0" },
+  actionBtnDanger: { backgroundColor: COLORS.errorLighter, borderColor: "rgba(220,38,38,0.2)" },
+
+  // FAB
+  fab: {
+    position: "absolute", bottom: 28, right: 20,
+    width: 56, height: 56, borderRadius: 28,
+    backgroundColor: COLORS.primary,
+    alignItems: "center", justifyContent: "center",
+    ...SHADOWS.lg, shadowColor: COLORS.primary,
   },
-  listingInfo: {
-    flex: 1,
-    gap: 4,
+
+  // Empty state
+  emptyState: { alignItems: "center", paddingTop: 60, gap: SPACING[3] },
+  emptyIconWrap: {
+    width: 72, height: 72, borderRadius: 36,
+    backgroundColor: COLORS.primaryContainer,
+    borderWidth: 1, borderColor: "rgba(194,65,12,0.15)",
+    alignItems: "center", justifyContent: "center",
   },
-  listingName: {
-    color: "#1c1917",
-    fontSize: 13,
-    fontWeight: "400",
+  emptyTitle: { color: COLORS.gray[800], fontSize: 16, fontWeight: "700", textAlign: "center" },
+  emptySubtitle: { color: COLORS.gray[500], fontSize: 13, textAlign: "center", lineHeight: 19 },
+  newListingBtn: {
+    flexDirection: "row", alignItems: "center", gap: SPACING[2],
+    backgroundColor: COLORS.primary, borderRadius: BORDER_RADIUS.xl,
+    paddingHorizontal: SPACING[5], paddingVertical: SPACING[3],
+    marginTop: SPACING[2], ...SHADOWS.md, shadowColor: COLORS.primary,
   },
-  listingNameDisabled: {
-    color: "#a8a29e",
+  newListingBtnText: { color: COLORS.white, fontSize: 14, fontWeight: "700" },
+
+  // Feedback
+  feedbackContainer: {
+    flex: 1, alignItems: "center", justifyContent: "center",
+    backgroundColor: COLORS.primaryContainer, padding: SPACING[8], gap: SPACING[3],
   },
-  listingPrice: {
-    color: "#1c1917",
-    fontSize: 16,
-    fontWeight: "600",
+  feedbackIconWrap: {
+    width: 72, height: 72, borderRadius: 36,
+    backgroundColor: COLORS.primaryContainer,
+    borderWidth: 1, borderColor: "rgba(194,65,12,0.15)",
+    alignItems: "center", justifyContent: "center", marginBottom: SPACING[2],
   },
-  listingPriceDisabled: {
-    color: "#a8a29e",
+  feedbackTitle: { fontSize: 17, fontWeight: "800", color: COLORS.gray[900], letterSpacing: -0.3 },
+  feedbackSubtitle: { fontSize: 14, color: COLORS.gray[500], textAlign: "center", lineHeight: 20 },
+  retryBtn: {
+    marginTop: SPACING[2], backgroundColor: COLORS.primary, borderRadius: BORDER_RADIUS.xl,
+    paddingHorizontal: SPACING[6], paddingVertical: SPACING[3],
+    ...SHADOWS.md, shadowColor: COLORS.primary,
   },
-  stockText: {
-    color: "#2e7820",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  stockTextOut: {
-    color: "#b91c1c",
-  },
-  stockTextLow: {
-    color: "#F59E0B",
-  },
-  stockTextDisabled: {
-    color: "#2e7820",
-  },
-  listingActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  toggleSwitch: {
-    width: 40,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "#d6d3d1",
-    paddingHorizontal: 3,
-    justifyContent: "center",
-  },
-  toggleSwitchOn: {
-    backgroundColor: "#c2410c",
-  },
-  toggleThumb: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: "#ffffff",
-    borderWidth: 1,
-    borderColor: "#a8a29e",
-    alignSelf: "flex-start",
-  },
-  toggleThumbOn: {
-    alignSelf: "flex-end",
-    backgroundColor: "#fef3c7",
-  },
-  emptyState: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: 80,
-    gap: 12,
-  },
-  emptyText: {
-    color: "#78716c",
-    fontSize: 14,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.35)",
-    justifyContent: "center",
-    paddingHorizontal: 16,
-  },
-  modalCard: {
-    backgroundColor: "#f5ebc1",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#e6d6a8",
-    paddingHorizontal: 16,
-    paddingVertical: 18,
-  },
-  modalTitle: {
-    color: "#1c1917",
-    fontSize: 20,
-    fontWeight: "700",
-    lineHeight: 28,
-  },
-  modalSubtitle: {
-    color: "#57534e",
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 6,
-  },
-  modalActions: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 16,
-  },
-  modalSecondaryButton: {
-    flex: 1,
-    height: 46,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#c2410c",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#f5ebc1",
-  },
-  modalSecondaryButtonText: {
-    color: "#1c1917",
-    fontSize: 14,
-    fontWeight: "500",
-  },
-  modalPrimaryButton: {
-    flex: 1,
-    height: 46,
-    borderRadius: 10,
-    backgroundColor: "#c2410c",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalPrimaryButtonText: {
-    color: "#ffffff",
-    fontSize: 14,
-    fontWeight: "700",
-  },
+  retryBtnText: { color: COLORS.white, fontSize: 14, fontWeight: "700" },
 });

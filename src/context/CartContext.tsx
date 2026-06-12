@@ -9,9 +9,12 @@ import React, {
 import { useAuth } from "@context/AuthContext";
 import {
 	getCart,
+	createCart,
+	clearCart as clearCartApi,
 	addToCart as addToCartApi,
 	removeFromCart as removeFromCartApi,
 } from "@services/cart";
+import { ApiRequestError } from "@services/api";
 import type { CartItem } from "@/types";
 
 interface CartContextType {
@@ -24,6 +27,7 @@ interface CartContextType {
 	addItem: (productId: number, quantity: number) => Promise<void>;
 	removeItem: (productId: number) => Promise<void>;
 	updateItemQuantity: (productId: number, newQuantity: number) => Promise<void>;
+	clearCart: () => Promise<void>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -36,10 +40,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	const userId = user ? Number(user.id) : null;
+	const rawUserId = user?.id;
+	const userId = rawUserId !== undefined && rawUserId !== null && !Number.isNaN(Number(rawUserId))
+		? Number(rawUserId)
+		: null;
+	const hasUserId = userId !== null && !Number.isNaN(userId) && userId > 0;
 
 	const loadCart = useCallback(async () => {
-		if (!userId) return;
+		if (!hasUserId || userId === null) {
+			return;
+		}
 
 		setIsLoading(true);
 		setError(null);
@@ -48,38 +58,50 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 			const cartItems = await getCart(userId);
 			setItems(cartItems);
 		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: "No se pudo cargar el carrito"
-			);
+			const msg = err instanceof Error ? err.message : 'No se pudo cargar el carrito';
+			setError(msg);
 		} finally {
 			setIsLoading(false);
 		}
-	}, [userId]);
+	}, [hasUserId, userId]);
 
 	useEffect(() => {
-		if (isAuthenticated && userId) {
+		if (isAuthenticated && hasUserId) {
 			loadCart();
 		} else {
 			setItems([]);
 		}
-	}, [isAuthenticated, userId, loadCart]);
+	}, [isAuthenticated, hasUserId, loadCart]);
 
 	const addItem = useCallback(
 		async (productId: number, quantity: number) => {
-			if (!userId) return;
+			if (!hasUserId || userId === null) {
+				throw new Error('Debés iniciar sesión para agregar productos al carrito');
+			}
 
 			try {
 				await addToCartApi(userId, productId, quantity);
 				await loadCart();
 			} catch (err) {
+				if (err instanceof ApiRequestError && err.status === 404) {
+					try {
+						await createCart(userId);
+						await addToCartApi(userId, productId, quantity);
+						await loadCart();
+						return;
+					} catch (retryErr) {
+						throw retryErr instanceof Error
+							? retryErr
+							: new Error('No se pudo agregar al carrito');
+					}
+				}
+
 				throw err instanceof Error
 					? err
-					: new Error("No se pudo agregar al carrito");
+					: new Error('No se pudo agregar al carrito');
 			}
 		},
-		[userId, loadCart]
+		[hasUserId, userId, loadCart]
 	);
 
 	const removeItem = useCallback(
@@ -104,8 +126,14 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 		async (productId: number, newQuantity: number) => {
 			if (!userId) return;
 
+			const currentItem = items.find((i) => i.productId === productId);
+			if (!currentItem) return;
+
+			const delta = newQuantity - currentItem.quantity;
+			if (delta === 0) return;
+
 			try {
-				await addToCartApi(userId, productId, newQuantity);
+				// Optimistic update for UI responsiveness
 				setItems((prev) =>
 					prev.map((item) =>
 						item.productId === productId
@@ -113,14 +141,35 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 							: item
 					)
 				);
+
+				await addToCartApi(userId, productId, delta);
+				await loadCart();
 			} catch (err) {
+				// Rollback on error
+				await loadCart();
 				throw err instanceof Error
 					? err
 					: new Error("No se pudo actualizar la cantidad");
 			}
 		},
-		[userId]
+		[userId, items, loadCart]
 	);
+
+	const clearCart = useCallback(async () => {
+		if (!userId) return;
+
+		try {
+			await clearCartApi(userId);
+			setItems([]);
+		} catch (err) {
+			console.error("[CartContext] Error clearing cart:", err);
+			// Optionally reload to sync state if delete failed
+			await loadCart();
+			throw err instanceof Error
+				? err
+				: new Error("No se pudo limpiar el carrito");
+		}
+	}, [userId, loadCart]);
 
 	const itemCount = useMemo(
 		() => items.reduce((sum, item) => sum + item.quantity, 0),
@@ -143,6 +192,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 			addItem,
 			removeItem,
 			updateItemQuantity,
+			clearCart,
 		}),
 		[
 			items,
@@ -154,6 +204,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
 			addItem,
 			removeItem,
 			updateItemQuantity,
+			clearCart,
 		]
 	);
 

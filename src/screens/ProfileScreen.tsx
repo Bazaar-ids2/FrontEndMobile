@@ -1,43 +1,36 @@
+import { useCallback } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Image,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
-import Animated, { FadeInDown, FadeIn } from "react-native-reanimated";
-import { AnimatedPressable } from "@components/AnimatedPressable";
-
-interface Listing {
-  id: string;
-  name: string;
-  price: number;
-  stock: number;
-  image: string | null;
-}
-
-const LOW_STOCK_THRESHOLD = 5;
-
-// TODO: reemplazar con datos de la API
-const MOCK_PROFILE = {
-  name: "Juan García",
-  initials: "JG",
-  bio: "Vendo auriculares y anteojos",
-};
-
-const MOCK_LISTINGS: Listing[] = [
-  { id: "1", name: "AirPods Pro 3ra Gen", price: 260999, stock: 156, image: null },
-  { id: "2", name: "Anteojos De Lectura B+d Smart...", price: 49900, stock: 3, image: null },
-];
+import { getInitials } from "@utils/index";
+import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
+import { AnimatedPressable, NotificationBell } from "@components/index";
+import { COLORS } from "@constants/colors";
 
 export const ProfileScreen = () => {
   const router = useRouter();
-  const { logout } = useAuth();
+  const { logout, user, refreshUser } = useAuth();
+  const displayName = (user?.name && user.name.trim()) ? user.name : (user?.email ?? "Usuario");
+  const displayEmail = user?.email ?? "";
+  const displayDescription = user?.description ?? "";
+  const profilePicture = user?.profile_picture_url;
+  const initials = getInitials(displayName);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshUser();
+    }, [refreshUser])
+  );
 
   const handleLogout = async () => {
     await logout();
@@ -46,41 +39,46 @@ export const ProfileScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
-      {/* Header + Profile hero */}
+      {/* Hero */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.headerBack}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
+        <View style={styles.headerRow}>
+          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={20} color={COLORS.white} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Mi perfil</Text>
-          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
-            <Ionicons
-              name="notifications-outline"
-              size={22}
-              color="#fef3c7"
-            />
-            <View style={styles.bellBadge}>
-              <Text style={styles.bellBadgeText}>3</Text>
-            </View>
-          </TouchableOpacity>
+          <NotificationBell color="#fef3c7" />
         </View>
 
-        <Animated.View
-          entering={FadeInDown.duration(400).springify().damping(14)}
-          style={styles.profileHero}
-        >
+        <Animated.View entering={FadeInDown.duration(400)} style={styles.profileHero}>
+          {/* Avatar */}
           <View style={styles.avatarRing}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{MOCK_PROFILE.initials}</Text>
+              {profilePicture ? (
+                <Image source={{ uri: profilePicture }} style={styles.avatarImage} />
+              ) : (
+                <Text style={styles.avatarText}>{initials}</Text>
+              )}
             </View>
           </View>
-          <Text style={styles.profileName}>{MOCK_PROFILE.name}</Text>
-          <Text style={styles.profileBio}>{MOCK_PROFILE.bio}</Text>
+
+          <Text style={styles.profileName}>{displayName}</Text>
+          {displayEmail ? <Text style={styles.profileEmail}>{displayEmail}</Text> : null}
+          {displayDescription ? (
+            <Text style={styles.profileBio} numberOfLines={2}>{displayDescription}</Text>
+          ) : null}
+
+          {/* "Ver mi perfil público" inline button */}
+          <TouchableOpacity
+            style={styles.publicProfileBtn}
+            activeOpacity={0.8}
+            onPress={() => user?.id && router.push(`/user/${user.id}`)}
+          >
+            <Ionicons name="person-circle-outline" size={15} color={COLORS.white} />
+            <Text style={styles.publicProfileBtnText}>Ver mi perfil público</Text>
+            <Ionicons name="arrow-forward" size={13} color="rgba(255,255,255,0.7)" />
+          </TouchableOpacity>
         </Animated.View>
       </SafeAreaView>
 
@@ -89,103 +87,87 @@ export const ProfileScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Mis publicaciones */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Mis publicaciones</Text>
-
-          {MOCK_LISTINGS.map((listing, index) => {
-            const isLowStock = listing.stock <= LOW_STOCK_THRESHOLD;
-            return (
-              <View key={listing.id}>
-                <TouchableOpacity
-                  style={styles.listingRow}
-                  activeOpacity={0.7}
-                  onPress={() => router.push(`/listing-detail/${listing.id}`)}
-                >
-                  <View style={styles.listingImage}>
-                    <Ionicons name="image-outline" size={28} color="#d6d3d1" />
-                  </View>
-
-                  <View style={styles.listingInfo}>
-                    <Text style={styles.listingName} numberOfLines={1}>
-                      {listing.name}
-                    </Text>
-                    <Text style={styles.listingPrice}>
-                      ${listing.price.toLocaleString("es-AR")}
-                    </Text>
-                    <View style={styles.stockRow}>
-                      {isLowStock && (
-                        <Text style={styles.stockWarning}>⚠ </Text>
-                      )}
-                      <Text
-                        style={[
-                          styles.stockText,
-                          isLowStock && styles.stockTextLow,
-                        ]}
-                      >
-                        Stock: {listing.stock}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Ionicons name="chevron-forward" size={16} color="#78716c" />
-                </TouchableOpacity>
-                {index < MOCK_LISTINGS.length - 1 && (
-                  <View style={styles.divider} />
-                )}
+        {/* Group 1: Actividad */}
+        <Animated.View entering={FadeInUp.delay(100).duration(350)}>
+          <Text style={styles.groupLabel}>Actividad</Text>
+          <View style={styles.menuGroup}>
+            <AnimatedPressable style={styles.menuItem} onPress={() => router.push("/my-listings")}>
+              <View style={styles.menuItemIcon}>
+                <Ionicons name="pricetag-outline" size={20} color={COLORS.primary} />
               </View>
-            );
-          })}
+              <Text style={styles.menuItemText}>Mis publicaciones</Text>
+              <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
+            </AnimatedPressable>
 
-          <TouchableOpacity
-            style={styles.verTodo}
-            onPress={() => router.push("/my-listings")}
-          >
-            <Text style={styles.verTodoText}>Ver todo</Text>
-          </TouchableOpacity>
-        </View>
+            <View style={styles.menuDivider} />
 
-        <Animated.View entering={FadeIn.delay(200).duration(350)}>
-          <View style={styles.dividerFull} />
+            <AnimatedPressable style={styles.menuItem} onPress={() => router.push("/wishlist")}>
+              <View style={styles.menuItemIcon}>
+                <Ionicons name="heart-outline" size={20} color={COLORS.primary} />
+              </View>
+              <Text style={styles.menuItemText}>Lista de deseos</Text>
+              <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
+            </AnimatedPressable>
 
-          {/* Mi Wishlist */}
-          <AnimatedPressable
-            style={styles.menuItem}
-            onPress={() => router.push("/wishlist")}
-          >
-            <View style={styles.menuItemIcon}>
-              <Ionicons name="heart-outline" size={20} color="#c2410c" />
-            </View>
-            <Text style={styles.menuItemText}>Mi Wishlist</Text>
-            <Ionicons name="chevron-forward" size={16} color="#a8a29e" />
-          </AnimatedPressable>
+            <View style={styles.menuDivider} />
 
-          <View style={styles.dividerFull} />
+            <AnimatedPressable style={styles.menuItem} onPress={() => router.push("/vouchers")}>
+              <View style={styles.menuItemIcon}>
+                <Ionicons name="ticket-outline" size={20} color={COLORS.primary} />
+              </View>
+              <Text style={styles.menuItemText}>Mis cupones</Text>
+              <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
+            </AnimatedPressable>
+          </View>
+        </Animated.View>
 
-          {/* Editar perfil */}
-          <AnimatedPressable
-            style={styles.menuItem}
-            onPress={() => router.push("/edit-profile")}
-          >
-            <View style={styles.menuItemIcon}>
-              <Ionicons name="create-outline" size={20} color="#c2410c" />
-            </View>
-            <Text style={styles.menuItemText}>Editar perfil</Text>
-            <Ionicons name="chevron-forward" size={16} color="#a8a29e" />
-          </AnimatedPressable>
+        {/* Group 2: Cuenta */}
+        <Animated.View entering={FadeInUp.delay(180).duration(350)}>
+          <Text style={styles.groupLabel}>Cuenta</Text>
+          <View style={styles.menuGroup}>
+            <AnimatedPressable style={styles.menuItem} onPress={() => router.push("/edit-profile")}>
+              <View style={styles.menuItemIcon}>
+                <Ionicons name="create-outline" size={20} color={COLORS.primary} />
+              </View>
+              <Text style={styles.menuItemText}>Editar perfil</Text>
+              <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
+            </AnimatedPressable>
 
-          <View style={styles.dividerFull} />
+            <View style={styles.menuDivider} />
 
-          {/* Cerrar sesión */}
-          <AnimatedPressable
-            style={styles.menuItem}
-            onPress={handleLogout}
-          >
-            <View style={styles.menuItemIconDanger}>
-              <Ionicons name="log-out-outline" size={20} color="#b91c1c" />
-            </View>
-            <Text style={styles.menuItemTextDanger}>Cerrar sesión</Text>
-          </AnimatedPressable>
+            <AnimatedPressable
+              style={styles.menuItem}
+              onPress={() => user?.id && router.push(`/user/${user.id}`)}
+            >
+              <View style={styles.menuItemIcon}>
+                <Ionicons name="person-circle-outline" size={20} color={COLORS.primary} />
+              </View>
+              <Text style={styles.menuItemText}>Ver perfil público</Text>
+              <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
+            </AnimatedPressable>
+
+            <View style={styles.menuDivider} />
+
+            <AnimatedPressable style={styles.menuItem} onPress={() => router.push("/security")}>
+              <View style={styles.menuItemIcon}>
+                <Ionicons name="lock-closed-outline" size={20} color={COLORS.primary} />
+              </View>
+              <Text style={styles.menuItemText}>Seguridad y PIN</Text>
+              <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
+            </AnimatedPressable>
+          </View>
+        </Animated.View>
+
+        {/* Group 3: Sesión */}
+        <Animated.View entering={FadeInUp.delay(240).duration(350)}>
+          <View style={styles.menuGroup}>
+            <AnimatedPressable style={styles.menuItem} onPress={handleLogout}>
+              <View style={styles.menuItemIconDanger}>
+                <Ionicons name="log-out-outline" size={20} color={COLORS.error} />
+              </View>
+              <Text style={styles.menuItemTextDanger}>Cerrar sesión</Text>
+            </AnimatedPressable>
+          </View>
         </Animated.View>
 
         <View style={styles.bottomSpacer} />
@@ -197,213 +179,187 @@ export const ProfileScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.primaryContainer,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
-  header: {
-    backgroundColor: "#c2410c",
-    paddingTop: 12,
-    paddingBottom: 10,
-    paddingHorizontal: 14,
+
+  // Header row
+  headerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 8,
+    backgroundColor: COLORS.primary,
   },
-  headerBack: {
-    width: 22,
-    height: 22,
+  navBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.15)",
     alignItems: "center",
     justifyContent: "center",
   },
   headerTitle: {
-    color: "#ffffff",
-    fontSize: 16,
+    color: COLORS.white,
+    fontSize: 17,
     fontWeight: "700",
+    letterSpacing: -0.3,
   },
-  headerBell: {
-    position: "relative",
-  },
-  bellBadge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    backgroundColor: "#F59E0B",
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 3,
-  },
-  bellBadgeText: {
-    color: "#ffffff",
-    fontSize: 9,
-    fontWeight: "700",
-  },
+
+  // Hero
   profileHero: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     alignItems: "center",
-    paddingTop: 16,
-    paddingBottom: 24,
-  },
-  avatar: {
-    width: 86,
-    height: 86,
-    borderRadius: 43,
-    backgroundColor: "#fef3c7",
-    alignItems: "center",
-    justifyContent: "center",
+    paddingTop: 8,
+    paddingBottom: 28,
+    paddingHorizontal: 24,
   },
   avatarRing: {
-    width: 94,
-    height: 94,
-    borderRadius: 47,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
     borderWidth: 3,
     borderColor: "rgba(255,255,255,0.3)",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 12,
+    marginBottom: 14,
+    backgroundColor: "rgba(255,255,255,0.08)",
   },
-  avatarText: {
-    color: "#c2410c",
-    fontSize: 28,
-    fontWeight: "700",
-  },
-  profileName: {
-    color: "#ffffff",
-    fontSize: 20,
-    fontWeight: "700",
-    marginBottom: 4,
-  },
-  profileBio: {
-    color: "#fed7aa",
-    fontSize: 14,
-    fontWeight: "400",
-  },
-  scroll: {
-    flex: 1,
-    backgroundColor: "#fef3c7",
-  },
-  scrollContent: {
-    backgroundColor: "#fef3c7",
-    flexGrow: 1,
-    paddingBottom: 20,
-  },
-  section: {
-    backgroundColor: "#ffffff",
-    paddingHorizontal: 14,
-    paddingTop: 16,
-    paddingBottom: 4,
-  },
-  sectionTitle: {
-    color: "#1c1917",
-    fontSize: 15,
-    fontWeight: "600",
-    marginBottom: 10,
-  },
-  listingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
-    gap: 12,
-  },
-  listingImage: {
-    width: 72,
-    height: 72,
-    backgroundColor: "#f5f5f4",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e7e5e4",
+  avatar: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: COLORS.warningLight,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
-  listingInfo: {
-    flex: 1,
-    gap: 2,
+  avatarImage: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
   },
-  listingName: {
-    color: "#1c1917",
-    fontSize: 14,
-    fontWeight: "400",
+  avatarText: {
+    color: COLORS.primaryDarker,
+    fontSize: 28,
+    fontWeight: "800",
   },
-  listingPrice: {
-    color: "#1c1917",
-    fontSize: 16,
-    fontWeight: "700",
+  profileName: {
+    color: COLORS.white,
+    fontSize: 22,
+    fontWeight: "800",
+    letterSpacing: -0.5,
+    marginBottom: 3,
+    textAlign: "center",
   },
-  stockRow: {
+  profileEmail: {
+    color: "rgba(255,255,255,0.65)",
+    fontSize: 13,
+    marginBottom: 6,
+  },
+  profileBio: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 13,
+    textAlign: "center",
+    lineHeight: 18,
+    marginBottom: 14,
+  },
+  publicProfileBtn: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.25)",
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    marginTop: 4,
   },
-  stockWarning: {
-    color: "#d97706",
-    fontSize: 12,
-  },
-  stockText: {
-    color: "#2e7820",
-    fontSize: 12,
-    fontWeight: "500",
-  },
-  stockTextLow: {
-    color: "#d97706",
-  },
-  divider: {
-    height: 1,
-    backgroundColor: "#e7e5e4",
-  },
-  dividerFull: {
-    height: 1,
-    backgroundColor: "#e7e5e4",
-  },
-  verTodo: {
-    alignItems: "center",
-    paddingVertical: 14,
-  },
-  verTodoText: {
-    color: "#c2410c",
+  publicProfileBtnText: {
+    color: COLORS.white,
     fontSize: 13,
-    fontWeight: "500",
+    fontWeight: "600",
+  },
+
+  // Scroll
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 40,
+    gap: 8,
+  },
+
+  // Groups
+  groupLabel: {
+    color: COLORS.primaryDark,
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    marginBottom: 8,
+    marginLeft: 4,
+    opacity: 0.6,
+  },
+  menuGroup: {
+    backgroundColor: COLORS.white,
+    borderRadius: 18,
+    overflow: "hidden",
+    marginBottom: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  menuDivider: {
+    height: 1,
+    backgroundColor: COLORS.gray[100],
+    marginLeft: 62,
   },
   menuItem: {
-    backgroundColor: "#ffffff",
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
     paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingVertical: 15,
   },
   menuItemIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: "#fff7ed",
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryContainer,
     alignItems: "center",
     justifyContent: "center",
   },
   menuItemIconDanger: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: "#fee2e2",
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: COLORS.errorLighter,
     alignItems: "center",
     justifyContent: "center",
   },
   menuItemText: {
-    color: "#1c1917",
+    color: COLORS.gray[900],
     fontSize: 15,
     fontWeight: "500",
     flex: 1,
   },
   menuItemTextDanger: {
-    color: "#b91c1c",
+    color: COLORS.error,
     fontSize: 15,
     fontWeight: "500",
     flex: 1,
   },
   bottomSpacer: {
-    height: 60,
-    backgroundColor: "#fef3c7",
+    height: 20,
   },
 });

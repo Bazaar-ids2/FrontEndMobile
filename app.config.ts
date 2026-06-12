@@ -5,16 +5,19 @@ const APP_IDS = {
     name: 'Bazaar Dev',
     packageName: 'com.bazaar.mobile.dev',
     scheme: 'bazaar-dev',
+    googleServicesFile: './google-services-dev.json',
   },
   preview: {
     name: 'Bazaar Preview',
     packageName: 'com.bazaar.mobile.preview',
     scheme: 'bazaar-preview',
+    googleServicesFile: './google-services-preview.json',
   },
   production: {
     name: 'Bazaar',
     packageName: 'com.bazaar.mobile',
     scheme: 'bazaar',
+    googleServicesFile: './google-services.json',
   },
 } as const;
 
@@ -41,6 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       ...config.android,
       package: variantConfig.packageName,
+      googleServicesFile: variantConfig.googleServicesFile,
     },
     ios: {
       ...config.ios,

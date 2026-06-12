@@ -5,7 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  ActivityIndicator,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -14,70 +14,102 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getOrdersBySeller } from "@services/orders";
-import type { OrderApi, OrderApiStatus } from "@/types";
+import { getProductById, getSellerListings } from "@services/products";
+import { getErrorMessage } from "@utils/index";
+import Animated, { FadeInUp } from "react-native-reanimated";
+import { COLORS } from "@constants/colors";
+import { ScreenLoader } from "@components/ScreenLoader";
+import type { OrderApi, OrderApiStatus, ProductCardItem, ProductDetailItem } from "@/types";
+import { NotificationBell } from "@components/index";
 
-const ORDER_STATUS_CONFIG: Record<
-  OrderApiStatus,
-  { label: string; color: string; bg: string }
-> = {
-  PENDING_PAYMENT: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
-  CONFIRMED: { label: "Confirmada", color: "#2e7820", bg: "#d9f99d" },
-  IN_PREPARATION: { label: "En preparación", color: "#c2410c", bg: "#fff7ed" },
-  SHIPPED: { label: "Enviada", color: "#2563eb", bg: "#dbeafe" },
-  DELIVERED: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
-  CANCELLED: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
-  PAYMENT_REJECTED: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
-  REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
-  REFUND_PROCESSED: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
+// ── Status config ─────────────────────────────────────────────────────────
+const STATUS_CONFIG: Record<OrderApiStatus, { label: string; color: string; bg: string; icon: string }> = {
+  PENDING_PAYMENT:    { label: "Pendiente de pago",  color: "#d97706", bg: "#fff7ed", icon: "card-outline" },
+  CONFIRMED:          { label: "Confirmada",          color: COLORS.successDark, bg: "#f0fdf4", icon: "checkmark-circle-outline" },
+  IN_PREPARATION:     { label: "En preparación",     color: COLORS.primaryLight, bg: "#fff4ee", icon: "construct-outline" },
+  SHIPPED:            { label: "Enviada",             color: COLORS.info, bg: "#eff6ff", icon: "bicycle-outline" },
+  DELIVERED:          { label: "Entregada",           color: COLORS.successDark, bg: "#f0fdf4", icon: "bag-check-outline" },
+  CANCELLED:          { label: "Cancelada",           color: COLORS.errorDark, bg: "#fef2f2", icon: "close-circle-outline" },
+  PAYMENT_REJECTED:   { label: "Pago rechazado",     color: COLORS.errorDark, bg: "#fef2f2", icon: "card-outline" },
+  REFUND_IN_PROGRESS: { label: "Reembolso en curso", color: "#9333ea", bg: "#f3e8ff", icon: "refresh-outline" },
+  REFUND_PROCESSED:   { label: "Reembolsada",        color: COLORS.gray[500], bg: COLORS.gray[100], icon: "checkmark-done-outline" },
 };
 
-interface Listing {
-  id: string;
-  name: string;
-  price: number;
-  stock: number;
-  image: string | null;
-}
-
 const LOW_STOCK_THRESHOLD = 5;
-
-// TODO: reemplazar con datos de la API de productos del vendedor
-const MOCK_LISTINGS: Listing[] = [];
 
 const formatDate = (dateStr?: string) => {
   if (!dateStr) return "";
   try {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString("es-AR", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
+    return new Date(dateStr).toLocaleDateString("es-AR", {
+      day: "2-digit", month: "short", year: "numeric",
     });
-  } catch {
-    return dateStr;
-  }
+  } catch { return dateStr; }
 };
 
+// ── Component ─────────────────────────────────────────────────────────────
 export const SalesScreen = () => {
   const router = useRouter();
   const { user } = useAuth();
   const [orders, setOrders] = useState<OrderApi[]>([]);
+  const [listings, setListings] = useState<ProductCardItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const sellerId = user ? Number(user.id) : null;
 
-  const loadOrders = useCallback(async () => {
+  const loadData = useCallback(async (showLoader = true) => {
     if (!sellerId) return;
-    setIsLoading(true);
+    if (showLoader) setIsLoading(true);
     setError(null);
     try {
-      const data = await getOrdersBySeller(sellerId);
-      setOrders(data);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "No se pudieron cargar las ventas"
+      const [ordersData, listingsData] = await Promise.all([
+        getOrdersBySeller(sellerId),
+        getSellerListings(sellerId, 0, 10),
+      ]);
+
+      // Enumerate unique product IDs that need images
+      const productIdsToFetch = new Set<number>();
+      ordersData.forEach(order => {
+        order.items.forEach(item => {
+          if (!item.image) {
+            productIdsToFetch.add(item.productId);
+          }
+        });
+      });
+
+      // Fetch all unique product details in parallel
+      const productResults = new Map<number, ProductDetailItem | null>();
+      await Promise.all(
+        Array.from(productIdsToFetch).map(async (id) => {
+          try {
+            const product = await getProductById(id);
+            productResults.set(id, product);
+          } catch {
+            productResults.set(id, null);
+          }
+        })
       );
+
+      // Map back to orders
+      const ordersWithImages = ordersData.map(order => ({
+        ...order,
+        items: order.items.map(item => {
+          if (item.image) return item;
+          const product = productResults.get(item.productId);
+          return { ...item, image: product?.images?.[0] ?? null };
+        })
+      }));
+
+      const sortedWithImages = [...ordersWithImages].sort((a, b) => {
+        const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return tB - tA;
+      });
+
+      setOrders(sortedWithImages);
+      setListings(listingsData);
+    } catch (err) {
+      setError(getErrorMessage(err, "No se pudieron cargar las ventas. Intentá de nuevo."));
     } finally {
       setIsLoading(false);
     }
@@ -85,30 +117,36 @@ export const SalesScreen = () => {
 
   useFocusEffect(
     useCallback(() => {
-      loadOrders();
-    }, [loadOrders])
+      loadData(orders.length === 0);
+    }, [loadData, orders.length])
   );
 
-  const recentOrders = orders.slice(0, 3);
+  const recentOrders = orders.slice(0, 5);
 
-  const getOrderTotal = (order: OrderApi) =>
-    order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const getOrderTotal = (order: OrderApi) => {
+    const filtered = order.items.filter(
+      (item) => item.sellerId != null && Number(item.sellerId) === Number(sellerId)
+    );
+    const items = filtered.length > 0 ? filtered : order.items;
+    return items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  };
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
-      {/* Header */}
+      {/* ── Header ── */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.headerBack} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
+          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={22} color={COLORS.primaryContainer} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Mis ventas</Text>
-          <TouchableOpacity style={styles.headerBell} onPress={() => router.push("/notifications")}>
-            <Ionicons name="notifications-outline" size={22} color="#fef3c7" />
-          </TouchableOpacity>
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerTitle}>Mis ventas</Text>
+          </View>
+          <NotificationBell color="#fef3c7" />
         </View>
+
       </SafeAreaView>
 
       <ScrollView
@@ -116,333 +154,319 @@ export const SalesScreen = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Historial de ventas */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Historial de ventas</Text>
-
-          {isLoading ? (
-            <View style={styles.loadingState}>
-              <ActivityIndicator size="small" color="#c2410c" />
-              <Text style={styles.loadingText}>Cargando ventas...</Text>
+        {isLoading ? (
+          <ScreenLoader
+            title="Cargando ventas..."
+            subtitle="Preparando tu panel de vendedor"
+            icon="storefront-outline"
+            style={{ minHeight: 300, flex: 0 }}
+          />
+        ) : error ? (
+          <View style={styles.feedbackCenter}>
+            <View style={styles.feedbackIconWrap}>
+              <Ionicons name="alert-circle-outline" size={34} color={COLORS.primary} />
             </View>
-          ) : error ? (
-            <View style={styles.loadingState}>
-              <Text style={styles.loadingText}>{error}</Text>
-              <TouchableOpacity style={styles.retryButton} onPress={loadOrders}>
-                <Text style={styles.retryText}>Reintentar</Text>
-              </TouchableOpacity>
-            </View>
-          ) : recentOrders.length === 0 ? (
-            <View style={styles.loadingState}>
-              <Text style={styles.loadingText}>No tenés ventas aún</Text>
-            </View>
-          ) : (
-            recentOrders.map((order, index) => {
-              const conf = ORDER_STATUS_CONFIG[order.status];
-              const total = getOrderTotal(order);
-              return (
-                <View key={order.id}>
-                  <TouchableOpacity
-                    style={styles.orderRow}
-                    activeOpacity={0.7}
-                    onPress={() => router.push(`/sale-detail/${order.id}`)}
-                  >
-                    <View style={styles.orderMain}>
-                      <View style={styles.orderTopLine}>
-                        <Text style={styles.orderNumber}>Orden #{order.id}</Text>
-                        <View style={[styles.statusBadge, { backgroundColor: conf.bg }]}>
-                          <Text style={[styles.statusText, { color: conf.color }]}>
-                            {conf.label}
-                          </Text>
-                        </View>
-                      </View>
-                      <Text style={styles.orderDate}>{formatDate(order.createdAt)}</Text>
-                      <Text style={styles.orderTotal}>
-                        ${total.toLocaleString("es-AR")}
-                      </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={16} color="#78716c" />
-                  </TouchableOpacity>
-                  {index < recentOrders.length - 1 && (
-                    <View style={styles.divider} />
-                  )}
-                </View>
-              );
-            })
-          )}
-
-          {orders.length > 3 && (
-            <TouchableOpacity
-              style={styles.verTodo}
-              onPress={() => router.push("/sales-history")}
-            >
-              <Text style={styles.verTodoText}>Ver todo</Text>
+            <Text style={styles.feedbackTitle}>No pudimos cargar</Text>
+            <Text style={styles.feedbackText}>{error}</Text>
+            <TouchableOpacity style={styles.retryBtn} onPress={() => loadData()}>
+              <Text style={styles.retryBtnText}>Reintentar</Text>
             </TouchableOpacity>
-          )}
-        </View>
+          </View>
+        ) : (
+          <>
+            {/* ── Quick actions ── */}
+            <Animated.View entering={FadeInUp.delay(100).duration(350)}>
+              <Text style={[styles.groupLabel, styles.standaloneLabel]}>Acciones rápidas</Text>
+              <View style={styles.quickRow}>
+                <TouchableOpacity style={styles.quickCard} activeOpacity={0.82} onPress={() => router.push("/new-listing")}>
+                  <View style={styles.quickIcon}>
+                    <Ionicons name="add-circle-outline" size={22} color={COLORS.primary} />
+                  </View>
+                  <Text style={styles.quickLabel}>Nueva publicación</Text>
+                </TouchableOpacity>
 
-        {/* Mis publicaciones */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Mis publicaciones</Text>
+                <TouchableOpacity style={styles.quickCard} activeOpacity={0.82} onPress={() => router.push("/my-listings")}>
+                  <View style={styles.quickIcon}>
+                    <Ionicons name="pricetag-outline" size={22} color={COLORS.primary} />
+                  </View>
+                  <Text style={styles.quickLabel}>Mis productos</Text>
+                </TouchableOpacity>
 
-          {MOCK_LISTINGS.length === 0 ? (
-            <View style={styles.loadingState}>
-              <Text style={styles.loadingText}>No tenés publicaciones aún</Text>
-            </View>
-          ) : (
-            MOCK_LISTINGS.map((listing, index) => {
-              const isLowStock = listing.stock <= LOW_STOCK_THRESHOLD;
-              return (
-                <View key={listing.id}>
-                  <TouchableOpacity
-                    style={styles.listingRow}
-                    activeOpacity={0.7}
-                    onPress={() => router.push(`/listing-detail/${listing.id}`)}
-                  >
-                    <View style={styles.listingImage}>
-                      <Ionicons name="image-outline" size={32} color="#d6d3d1" />
-                    </View>
+                <TouchableOpacity style={styles.quickCard} activeOpacity={0.82} onPress={() => router.push("/sales-history")}>
+                  <View style={styles.quickIcon}>
+                    <Ionicons name="receipt-outline" size={22} color={COLORS.primary} />
+                  </View>
+                  <Text style={styles.quickLabel}>Ver historial</Text>
+                </TouchableOpacity>
 
-                    <View style={styles.listingInfo}>
-                      <Text style={styles.listingName} numberOfLines={1}>
-                        {listing.name}
-                      </Text>
-                      <Text style={styles.listingPrice}>
-                        ${listing.price.toLocaleString("es-AR")}
-                      </Text>
-                      <View style={styles.stockRow}>
-                        {isLowStock && (
-                          <Ionicons name="warning-outline" size={13} color="#d97706" />
-                        )}
-                        <Text
-                          style={[
-                            styles.stockText,
-                            isLowStock && styles.stockTextLow,
-                          ]}
-                        >
-                          Stock: {listing.stock}
-                        </Text>
-                      </View>
-                    </View>
+                <TouchableOpacity style={styles.quickCard} activeOpacity={0.82} onPress={() => router.push("/vouchers")}>
+                  <View style={styles.quickIcon}>
+                    <Ionicons name="ticket-outline" size={22} color={COLORS.primary} />
+                  </View>
+                  <Text style={styles.quickLabel}>Mis cupones</Text>
+                </TouchableOpacity>
+              </View>
+            </Animated.View>
 
-                    <Ionicons name="chevron-forward" size={16} color="#78716c" />
+            {/* ── Recent orders ── */}
+            <Animated.View entering={FadeInUp.delay(160).duration(350)} style={{ marginBottom: 16 }}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.groupLabel}>Últimas ventas</Text>
+                {orders.length > 5 && (
+                  <TouchableOpacity onPress={() => router.push("/sales-history")}>
+                    <Text style={styles.seeAll}>Ver todas →</Text>
                   </TouchableOpacity>
-                  {index < MOCK_LISTINGS.length - 1 && (
-                    <View style={styles.divider} />
-                  )}
-                </View>
-              );
-            })
-          )}
+                )}
+              </View>
 
-          <TouchableOpacity
-            style={styles.verTodo}
-            onPress={() => router.push("/my-listings")}
-          >
-            <Text style={styles.verTodoText}>Ver todo</Text>
-          </TouchableOpacity>
-        </View>
+              {recentOrders.length === 0 ? (
+                <View style={styles.emptyBox}>
+                  <View style={styles.feedbackIconWrap}>
+                    <Ionicons name="receipt-outline" size={30} color={COLORS.primary} />
+                  </View>
+                  <Text style={styles.emptyBoxTitle}>Sin ventas aún</Text>
+                  <Text style={styles.emptyBoxText}>Publicá productos para empezar a vender</Text>
+                </View>
+              ) : (
+                <View style={styles.ordersGroup}>
+                  {recentOrders.map((order, index) => {
+                    const cfg = STATUS_CONFIG[order.status];
+                    const total = getOrderTotal(order);
+                    const sellerItem = order.items.find(
+                      (item) => item.sellerId != null && Number(item.sellerId) === Number(sellerId)
+                    );
+                    const thumb = sellerItem?.image ?? order.items.find((item) => item.image)?.image ?? null;
+                    const productName = sellerItem?.productName ?? order.items[0]?.productName ?? "Orden";
+                    const itemCount = order.items.length;
+                    return (
+                      <TouchableOpacity
+                        key={order.id}
+                        style={[styles.orderCard, index < recentOrders.length - 1 && styles.orderCardBorder]}
+                        activeOpacity={0.8}
+                        onPress={() => router.push(`/sale-detail/${order.id}`)}
+                      >
+                        <View style={styles.orderImageWrap}>
+                          {thumb
+                            ? <Image source={{ uri: thumb }} style={styles.orderImage} />
+                            : <Ionicons name="bag-outline" size={22} color={COLORS.gray[300]} />}
+                        </View>
+
+                        <View style={styles.orderInfo}>
+                          <View style={styles.orderTopRow}>
+                            <Text style={styles.orderName} numberOfLines={1}>
+                              {productName}{itemCount > 1 ? ` +${itemCount - 1}` : ""}
+                            </Text>
+                            <View style={[styles.statusPill, { backgroundColor: cfg.bg }]}>
+                              <Ionicons name={cfg.icon as keyof typeof Ionicons.glyphMap} size={11} color={cfg.color} />
+                              <Text style={[styles.statusPillText, { color: cfg.color }]}>{cfg.label}</Text>
+                            </View>
+                          </View>
+                          <Text style={styles.orderMeta}>#{order.id} · {formatDate(order.createdAt)}</Text>
+                          <Text style={styles.orderTotal}>${total.toLocaleString("es-AR")}</Text>
+                        </View>
+
+                        <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+            </Animated.View>
+
+            {/* ── Active listings ── */}
+            <Animated.View entering={FadeInUp.delay(220).duration(350)}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.groupLabel}>Publicaciones activas</Text>
+                {listings.length > 3 && (
+                  <TouchableOpacity onPress={() => router.push("/my-listings")}>
+                    <Text style={styles.seeAll}>Ver todas →</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {listings.length === 0 ? (
+                <View style={styles.emptyBox}>
+                  <View style={styles.feedbackIconWrap}>
+                    <Ionicons name="pricetag-outline" size={30} color={COLORS.primary} />
+                  </View>
+                  <Text style={styles.emptyBoxTitle}>Sin publicaciones</Text>
+                  <Text style={styles.emptyBoxText}>Creá tu primer producto para empezar a vender</Text>
+                  <TouchableOpacity style={styles.retryBtn} onPress={() => router.push("/new-listing")}>
+                    <Ionicons name="add" size={14} color={COLORS.white} />
+                    <Text style={styles.retryBtnText}>Publicar producto</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View style={styles.ordersGroup}>
+                  {listings.slice(0, 4).map((listing, index) => {
+                    const isLow = (listing.stock ?? 0) <= LOW_STOCK_THRESHOLD;
+                    const isOut = (listing.stock ?? 0) === 0;
+                    return (
+                      <TouchableOpacity
+                        key={listing.id}
+                        style={[styles.orderCard, index < Math.min(listings.length, 4) - 1 && styles.orderCardBorder]}
+                        activeOpacity={0.8}
+                        onPress={() => router.push(`/product/${listing.id}`)}
+                      >
+                        <View style={styles.orderImageWrap}>
+                          {listing.image
+                            ? <Image source={{ uri: listing.image }} style={styles.orderImage} />
+                            : <Ionicons name="image-outline" size={22} color={COLORS.gray[300]} />}
+                        </View>
+
+                        <View style={styles.orderInfo}>
+                          <Text style={styles.orderName} numberOfLines={1}>{listing.name}</Text>
+                          <Text style={styles.orderTotal}>${listing.price.toLocaleString("es-AR")}</Text>
+                          <View style={styles.stockRow}>
+                            {(isLow || isOut) && (
+                              <Ionicons
+                                name={isOut ? "alert-circle-outline" : "warning-outline"}
+                                size={12}
+                                color={isOut ? COLORS.errorDark : "#d97706"}
+                              />
+                            )}
+                            <Text style={[styles.stockText, isOut && styles.stockOut, isLow && !isOut && styles.stockLow]}>
+                              {isOut ? "Sin stock" : `Stock: ${listing.stock}`}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+            </Animated.View>
+
+            <View style={{ height: 100 }} />
+          </>
+        )}
       </ScrollView>
 
-      {/* Nueva publicación button */}
-      <SafeAreaView edges={["bottom"]} style={styles.bottomBar}>
-        <TouchableOpacity
-          style={styles.newListingButton}
-          activeOpacity={0.8}
-          onPress={() => router.push("/new-listing")}
-        >
-          <Text style={styles.newListingText}>Nueva publicación</Text>
-        </TouchableOpacity>
-      </SafeAreaView>
     </View>
   );
 };
 
+// ── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fef3c7",
-  },
-  topSafeArea: {
-    backgroundColor: "#c2410c",
-  },
+  container: { flex: 1, backgroundColor: COLORS.primaryContainer },
+  topSafeArea: { backgroundColor: COLORS.primary },
+
+  // Header
   header: {
-    backgroundColor: "#c2410c",
-    paddingTop: 12,
-    paddingBottom: 10,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: "row", alignItems: "center",
+    paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14,
+    backgroundColor: COLORS.primary,
   },
-  headerBack: {
-    width: 22,
-    height: 22,
+  navBtn: {
+    width: 30, height: 30, borderRadius: 15,
+    backgroundColor: "transparent",
+    alignItems: "center", justifyContent: "center",
+  },
+  headerCenter: { flex: 1, alignItems: "center" },
+  headerTitle: { color: COLORS.white, fontSize: 17, fontWeight: "800", letterSpacing: -0.3 },
+
+  // Scroll
+  scroll: { flex: 1 },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 20, gap: 8 },
+
+  // Labels
+  groupLabel: {
+    color: COLORS.primaryDark, fontSize: 11, fontWeight: "700",
+    letterSpacing: 0.8, textTransform: "uppercase",
+    marginLeft: 2, opacity: 0.6,
+  },
+  standaloneLabel: {
+    marginBottom: 10,
+  },
+  sectionHeader: {
+    flexDirection: "row", alignItems: "center",
+    justifyContent: "space-between", marginBottom: 10,
+  },
+  seeAll: { color: COLORS.primary, fontSize: 12, fontWeight: "600" },
+
+  // Quick actions
+  quickRow: { flexDirection: "row", gap: 10, marginBottom: 8 },
+  quickCard: {
+    flex: 1, backgroundColor: COLORS.white, borderRadius: 16, padding: 12,
+    alignItems: "center", gap: 8,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05, shadowRadius: 6, elevation: 2,
+  },
+  quickIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: COLORS.white,
     alignItems: "center",
     justifyContent: "center",
-  },
-  headerTitle: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  headerBell: {
-    position: "relative",
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: 20,
-    gap: 8,
-  },
-  section: {
-    backgroundColor: "#ffffff",
-    paddingHorizontal: 14,
-    paddingTop: 16,
-    paddingBottom: 4,
-  },
-  sectionTitle: {
-    color: "#1c1917",
-    fontSize: 15,
-    fontWeight: "600",
-    marginBottom: 14,
-  },
-  loadingState: {
-    alignItems: "center",
-    paddingVertical: 20,
-    gap: 8,
-  },
-  loadingText: {
-    color: "#78716c",
-    fontSize: 13,
-    textAlign: "center",
-  },
-  retryButton: {
-    backgroundColor: "#c2410c",
-    borderRadius: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  retryText: {
-    color: "#ffffff",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  orderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    gap: 8,
-  },
-  orderMain: {
-    flex: 1,
-    gap: 2,
-  },
-  orderTopLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  orderNumber: {
-    color: "#1c1917",
-    fontSize: 13,
-    fontWeight: "500",
-  },
-  statusBadge: {
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  statusText: {
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  orderDate: {
-    color: "#78716c",
-    fontSize: 11,
-    marginTop: 1,
-  },
-  orderTotal: {
-    color: "#1c1917",
-    fontSize: 14,
-    fontWeight: "600",
-    marginTop: 2,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: "#e7e5e4",
-  },
-  verTodo: {
-    alignItems: "center",
-    paddingVertical: 14,
-  },
-  verTodoText: {
-    color: "#c2410c",
-    fontSize: 13,
-    fontWeight: "500",
-  },
-  listingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
-    gap: 12,
-  },
-  listingImage: {
-    width: 72,
-    height: 72,
-    backgroundColor: "#f5f5f4",
-    borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
-    alignItems: "center",
-    justifyContent: "center",
+    borderColor: COLORS.gray[100],
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05, shadowRadius: 5,
+    elevation: 2,
   },
-  listingInfo: {
-    flex: 1,
-    gap: 3,
+  quickLabel: { color: COLORS.gray[700], fontSize: 10, fontWeight: "600", textAlign: "center", lineHeight: 13 },
+
+  // Orders/Listings group
+  ordersGroup: {
+    backgroundColor: COLORS.white, borderRadius: 20, overflow: "hidden",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06, shadowRadius: 10, elevation: 3,
   },
-  listingName: {
-    color: "#1c1917",
-    fontSize: 13,
-    fontWeight: "400",
+  orderCard: {
+    flexDirection: "row", alignItems: "center", gap: 12, padding: 14,
   },
-  listingPrice: {
-    color: "#1c1917",
-    fontSize: 16,
-    fontWeight: "700",
+  orderCardBorder: {
+    borderBottomWidth: 1, borderBottomColor: COLORS.gray[100],
   },
-  stockRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
+  orderImageWrap: {
+    width: 56, height: 56, borderRadius: 12, backgroundColor: COLORS.gray[50],
+    borderWidth: 1, borderColor: COLORS.gray[100],
+    alignItems: "center", justifyContent: "center", overflow: "hidden",
   },
-  stockText: {
-    color: "#2e7820",
-    fontSize: 12,
-    fontWeight: "500",
+  orderImage: { width: "100%", height: "100%", resizeMode: "cover" },
+  orderInfo: { flex: 1, gap: 3 },
+  orderTopRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  orderName: { color: COLORS.gray[900], fontSize: 14, fontWeight: "600", flex: 1, letterSpacing: -0.2 },
+  statusPill: {
+    flexDirection: "row", alignItems: "center", gap: 3,
+    borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3, maxWidth: 120,
   },
-  stockTextLow: {
-    color: "#d97706",
+  statusPillText: { fontSize: 9, fontWeight: "700" },
+  orderMeta: { color: COLORS.gray[400], fontSize: 11 },
+  orderTotal: { color: COLORS.primary, fontSize: 15, fontWeight: "800", letterSpacing: -0.3 },
+  stockRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  stockText: { color: COLORS.successDark, fontSize: 12, fontWeight: "500" },
+  stockLow: { color: "#d97706" },
+  stockOut: { color: COLORS.errorDark },
+
+  // Empty / Feedback
+  feedbackCenter: { alignItems: "center", gap: 10, paddingVertical: 40, paddingHorizontal: 24 },
+  feedbackIconWrap: {
+    width: 64, height: 64, borderRadius: 32,
+    backgroundColor: COLORS.primaryContainer,
+    borderWidth: 1, borderColor: "rgba(194,65,12,0.15)",
+    alignItems: "center", justifyContent: "center", marginBottom: 4,
   },
-  bottomBar: {
-    backgroundColor: "#fef3c7",
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: "#e7e5e4",
+  feedbackTitle: { color: COLORS.gray[900], fontSize: 16, fontWeight: "700" },
+  feedbackText: { color: COLORS.gray[500], fontSize: 13, textAlign: "center", lineHeight: 19 },
+  emptyBox: {
+    backgroundColor: COLORS.white, borderRadius: 20, padding: 28,
+    alignItems: "center", gap: 8,
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
   },
-  newListingButton: {
-    backgroundColor: "#c2410c",
-    borderRadius: 8,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 8,
+  emptyBoxTitle: { color: COLORS.gray[800], fontSize: 15, fontWeight: "700" },
+  emptyBoxText: { color: COLORS.gray[500], fontSize: 13, textAlign: "center" },
+  retryBtn: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    marginTop: 4, backgroundColor: COLORS.primary, borderRadius: 12,
+    paddingHorizontal: 20, paddingVertical: 10,
+    shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3, shadowRadius: 8, elevation: 4,
   },
-  newListingText: {
-    color: "#ffffff",
-    fontSize: 15,
-    fontWeight: "700",
-  },
+  retryBtnText: { color: COLORS.white, fontSize: 13, fontWeight: "700" },
 });

@@ -12,19 +12,37 @@
       "bundleIdentifier": "com.bazaar.mobile"
     },
     "android": {
-      "package": "com.bazaar.mobile"
+      "package": "com.bazaar.mobile",
+      "googleServicesFile": "./google-services.json",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": [
+            {
+              "scheme": "bazaar"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "plugins": [
       "expo-router",
       "expo-secure-store",
       "expo-notifications",
-      "expo-asset"
+      "expo-asset",
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging"
     ],
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "6932716d-0112-412e-b2df-9daaa4849d32"
+        "projectId": "4f3de580-3d6b-4d31-8507-cd32427f539a"
       }
-    }
+    },
+    "owner": "fpagnotta"
   }
 }
