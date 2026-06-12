@@ -231,6 +231,8 @@ export const CheckoutScreen = () => {
         productId: item.productId,
         sellerId: item.sellerId,
         productName: item.name,
+        categoryId: item.categoryId,
+        categoryName: item.categoryName,
         quantity: item.quantity,
         unitPrice: item.price,
       })),
