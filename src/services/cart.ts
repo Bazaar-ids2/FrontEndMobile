@@ -3,6 +3,7 @@ import { apiClient } from "@services/api";
 import { buildProductImageUrl } from "@services/products";
 import { getPublicProfile } from "@services/users";
 import type { CartApiResponse, CartItem, ProductApi, PublicUserResponse } from "@/types";
+import { getCategories } from "@services/products";
 
 /**
  * Fetches the cart for a given user from the gateway.
@@ -27,7 +28,12 @@ export const getCart = async (userId: number): Promise<CartItem[]> => {
 			.catch(() => null)
 	);
 
-	const products = await Promise.all(productRequests);
+	const [products, categories] = await Promise.all([
+		Promise.all(productRequests),
+		getCategories(),
+	]);
+	const categoriesById = new Map(categories.map((c) => [c.id, c]));
+
 
 	const items: CartItem[] = [];
 
@@ -61,6 +67,8 @@ export const getCart = async (userId: number): Promise<CartItem[]> => {
 			stock: product.stock,
 			sellerId: product.sellerId,
 			image: buildProductImageUrl(product.pictures?.[0] ?? null),
+			categoryId: product.categoryId,
+			categoryName: categoriesById.get(product.categoryId)?.title ?? "Sin categoria",
 			sellerName: sellerCache[product.sellerId]?.name ?? `Vendedor #${product.sellerId}`,
 		});
 	}

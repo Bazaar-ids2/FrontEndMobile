@@ -83,6 +83,8 @@ export interface CartItem {
 	stock: number;
 	sellerId: number;
 	image: string | null;
+	categoryId: number;
+	categoryName: string;
 	// Optional human-friendly seller name resolved from sellerId
 	sellerName?: string;
 }
@@ -106,6 +108,8 @@ export interface OrderItemApi {
 	quantity: number;
 	unitPrice: number;
 	image?: string | null;
+	categoryId?: number;
+	categoryName?: string;
 }
 
 export interface OrderCreateDTO {
