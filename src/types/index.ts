@@ -244,6 +244,11 @@ export interface PinLoginRequest {
 	pin: string;
 }
 
+export interface BiometricSetupResponse {
+  device_token: string;
+  message: string;
+}
+
 export interface WishlistItemApi {
 	id: number;
 	productId: number;

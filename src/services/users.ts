@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from "@constants/index";
 import { apiClient } from "@services/api";
-import { AuthUser, OwnProfileResponse, PublicUserResponse, UserUpdateDTO, PinSetupResponse, LoginResponse } from "@/types";
+import { AuthUser, OwnProfileResponse, PublicUserResponse, UserUpdateDTO, PinSetupResponse, LoginResponse, BiometricSetupResponse } from "@/types";
 
 export interface RegisterInput {
   name: string;
@@ -51,6 +51,17 @@ export const loginWithPin = async (device_token: string, pin: string): Promise<L
   const response = await apiClient.post<LoginResponse>(API_ENDPOINTS.pinLogin, { device_token, pin });
   return response.data;
 };
+
+export const setupBiometric = async (): Promise<BiometricSetupResponse> => {
+  const response = await apiClient.post<BiometricSetupResponse>(API_ENDPOINTS.biometricSetup);
+  return response.data;
+};
+
+export const loginWithBiometric = async (device_token: string): Promise<LoginResponse> => {
+  const response = await apiClient.post<LoginResponse>(API_ENDPOINTS.biometricLogin, { device_token });
+  return response.data;
+};
+
 
 export const updateProfilePicture = async (uri: string): Promise<OwnProfileResponse> => {
   const formData = new FormData();

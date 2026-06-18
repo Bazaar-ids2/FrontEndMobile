@@ -24,6 +24,7 @@ import { Button } from "@components/Button";
 import { TextInput } from "@components/TextInput";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
+import { authenticateAsync } from 'expo-local-authentication';
 import { apiClient } from "@services/api";
 import { API_ENDPOINTS } from "@constants/index";
 import { COLORS, BORDER_RADIUS } from "@constants/colors";
@@ -36,13 +37,15 @@ WebBrowser.maybeCompleteAuthSession();
 export const LoginScreen = () => {
   const router = useRouter();
   const { fromProtected } = useLocalSearchParams<{ fromProtected?: string | string[] }>();
-  const { login, loginWithToken, loginWithPin, hasPin } = useAuth();
+  const { login, loginWithToken, loginWithPin, hasPin, loginWithBiometric, hasBiometric } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pin, setPin] = useState("");
   const [usePin, setUsePin] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isBiometricLoading, setIsBiometricLoading] = useState(false);
+
 
   // Automatically switch to PIN login if available
   useEffect(() => {
@@ -106,6 +109,25 @@ export const LoginScreen = () => {
       }
     }
   };
+
+  const handleBiometricLogin = async () => {
+    setLoginError(null);
+    setIsBiometricLoading(true);
+    try {
+      const result = await authenticateAsync({ promptMessage: 'Verificá tu identidad para ingresar' });
+      if (!result.success) {
+        setLoginError('Autenticación biométrica fallida o cancelada.');
+        return;
+      }
+      await loginWithBiometric();
+      router.replace("/(tabs)");
+    } catch (error: unknown) {
+      setLoginError(getErrorMessage(error, 'No se pudo autenticar con biometría.'));
+    } finally {
+      setIsBiometricLoading(false);
+    }
+  };
+
 
   /**
    * Federated login with Google.
@@ -309,6 +331,22 @@ export const LoginScreen = () => {
               </Text>
             </TouchableOpacity>
           )}
+
+          {hasBiometric && (
+            <TouchableOpacity
+              style={{ marginBottom: SPACING[4], alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: SPACING[2] }}
+              onPress={handleBiometricLogin}
+              disabled={isBiometricLoading}
+              accessibilityRole="button"
+              accessibilityLabel="Ingresar con biometría"
+            >
+              <Ionicons name="finger-print" size={22} color={COLORS.primary} />
+              <Text style={[TEXT_STYLES.bodySmall, { color: COLORS.primary, fontWeight: '600' }]}>
+                {isBiometricLoading ? 'Verificando...' : 'Ingresar con biometría'}
+              </Text>
+            </TouchableOpacity>
+          )}
+
 
           {usePin ? (
             <TextInput
