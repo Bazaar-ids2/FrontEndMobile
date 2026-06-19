@@ -14,10 +14,11 @@ import Animated, {
 import { Ionicons } from '@expo/vector-icons';
 import { AnimatedPressable } from './AnimatedPressable';
 import {
-  COLORS,
   SHADOWS,
   BORDER_RADIUS,
+  AppColors,
 } from '@/constants/colors';
+import { useColors } from '@context/ThemeContext';
 import { SPACING, BUTTON_SPACING, ICON_SIZES } from '@/constants/spacing';
 
 export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'text';
@@ -69,6 +70,7 @@ const getVariantStyles = (
   variant: ButtonVariant,
   color: ButtonColor,
   disabled: boolean,
+  COLORS: AppColors,
 ): {
   bgColor: string;
   textColor: string;
@@ -104,7 +106,7 @@ const getVariantStyles = (
       };
     case 'outline':
       return {
-        bgColor: COLORS.white,
+        bgColor: COLORS.surface,
         textColor: colorValue,
         borderColor: colorValue,
         pressedBgColor: colorValue === COLORS.primary ? COLORS.primaryContainer : `${colorValue}15`,
@@ -186,7 +188,8 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const scale = useSharedValue(1);
-  const styles = getVariantStyles(variant, color, disabled || loading);
+  const COLORS = useColors();
+  const styles = getVariantStyles(variant, color, disabled || loading, COLORS);
   const sizeStyles = getSizeStyles(size);
 
   const handlePressIn = useCallback(() => {

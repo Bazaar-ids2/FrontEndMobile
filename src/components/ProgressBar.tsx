@@ -8,7 +8,8 @@ import Animated, {
   interpolate,
   Extrapolate,
 } from 'react-native-reanimated';
-import { COLORS, BORDER_RADIUS } from '@/constants/colors';
+import { BORDER_RADIUS, AppColors } from '@/constants/colors';
+import { useColors } from '@context/ThemeContext';
 import { SPACING } from '@/constants/spacing';
 import { TEXT_STYLES, FONT_SIZES, FONT_WEIGHTS } from '@/constants/typography';
 
@@ -35,7 +36,7 @@ interface ProgressBarProps {
   style?: ViewStyle;
 }
 
-const getColorForVariant = (variant: string): string => {
+const getColorForVariant = (variant: string, COLORS: AppColors): string => {
   const colorMap = {
     primary: COLORS.primary,
     success: COLORS.success,
@@ -63,6 +64,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   duration = 500,
   style,
 }) => {
+  const COLORS = useColors();
   const animatedProgress = useSharedValue(0);
   const progressValue = Math.max(0, Math.min(progress, 100));
 
@@ -73,7 +75,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
     });
   }, [progressValue, duration, animatedProgress]);
 
-  const barColor = getColorForVariant(color);
+  const barColor = getColorForVariant(color, COLORS);
 
   const animatedBarStyle = useAnimatedStyle(() => {
     const widthPercentage = interpolate(
@@ -159,6 +161,7 @@ export const StepProgress: React.FC<StepProgressProps> = ({
   labels = [],
   style,
 }) => {
+  const COLORS = useColors();
   return (
     <View style={[{ gap: SPACING[2] }, style]}>
       {/* Step indicators */}

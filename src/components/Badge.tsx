@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ViewStyle, TextStyle } from 'react-native';
-import { COLORS, BORDER_RADIUS } from '@/constants/colors';
+import { BORDER_RADIUS, AppColors } from '@/constants/colors';
+import { useColors } from '@context/ThemeContext';
 import { SPACING } from '@/constants/spacing';
 import { FONT_SIZES, FONT_WEIGHTS } from '@/constants/typography';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,6 +34,7 @@ interface BadgeProps {
 
 const getVariantColors = (
   variant: BadgeVariant,
+  COLORS: AppColors,
 ): { bgColor: string; textColor: string } => {
   switch (variant) {
     case 'success':
@@ -100,7 +102,8 @@ export const Badge: React.FC<BadgeProps> = ({
   textColor,
   style,
 }) => {
-  const colors = getVariantColors(variant);
+  const COLORS = useColors();
+  const colors = getVariantColors(variant, COLORS);
   const bgColor = backgroundColor ?? colors.bgColor;
   const fgColor = textColor ?? colors.textColor;
   const sizes = getSizeStyles(size);

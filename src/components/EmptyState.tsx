@@ -4,7 +4,8 @@ import Animated, { FadeInUp } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from './Button';
 import { ScreenLoader } from './ScreenLoader';
-import { COLORS, BORDER_RADIUS } from '@/constants/colors';
+import { BORDER_RADIUS } from '@/constants/colors';
+import { useColors } from '@context/ThemeContext';
 import { SPACING } from '@/constants/spacing';
 import { FONT_SIZES, FONT_WEIGHTS } from '@/constants/typography';
 
@@ -54,6 +55,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   secondaryAction,
   style,
 }) => {
+  const COLORS = useColors();
   return (
     <Animated.View
       entering={FadeInUp.duration(400).delay(100)}

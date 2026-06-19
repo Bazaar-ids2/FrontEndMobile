@@ -8,7 +8,8 @@ import Animated, {
   Easing,
   interpolate,
 } from 'react-native-reanimated';
-import { COLORS, BORDER_RADIUS } from '@/constants/colors';
+import { BORDER_RADIUS } from '@/constants/colors';
+import { useColors } from '@context/ThemeContext';
 import { SPACING } from '@/constants/spacing';
 
 interface SkeletonLoaderProps {
@@ -44,6 +45,7 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
   style,
   shimmer = true,
 }) => {
+  const COLORS = useColors();
   const animationValue = useSharedValue(0);
 
   React.useEffect(() => {

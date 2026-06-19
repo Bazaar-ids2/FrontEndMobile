@@ -5,7 +5,8 @@ import { useRouter, useFocusEffect } from "expo-router";
 import { getUnreadNotificationsCount } from "@services/notifications";
 import { useAuth } from "@context/AuthContext";
 import { notificationEventEmitter } from "@services/notificationEvents";
-import { COLORS } from "@constants/index";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import Animated, { 
   useSharedValue, 
   useAnimatedStyle, 
@@ -20,6 +21,8 @@ interface NotificationBellProps {
 }
 
 export const NotificationBell = ({ color = "#ffffff", size = 22 }: NotificationBellProps) => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { isAuthenticated } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
@@ -88,7 +91,7 @@ export const NotificationBell = ({ color = "#ffffff", size = 22 }: NotificationB
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     position: "relative",
     padding: 2,
