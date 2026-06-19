@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -18,6 +17,7 @@ import { resetPassword } from "../services/users";
 import { getErrorMessage } from "@utils/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
+import { useAppAlert } from "@context/AppAlertContext";
 
 interface ResetPasswordScreenProps {
   token?: string;
@@ -26,6 +26,7 @@ interface ResetPasswordScreenProps {
 export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
   const COLORS = useColors();
   const styles = makeStyles(COLORS);
+  const { showAlert } = useAppAlert();
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -36,9 +37,9 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
 
   const handleReset = async () => {
     if (!isValid) {
-      if (!token) Alert.alert("Error", "Token de recuperación no válido.");
-      else if (password.length < 6) Alert.alert("Error", "La contraseña debe tener al menos 6 caracteres.");
-      else Alert.alert("Error", "Las contraseñas no coinciden.");
+      if (!token) showAlert({ type: "error", title: "Error", message: "Token de recuperación no válido." });
+      else if (password.length < 6) showAlert({ type: "error", title: "Error", message: "La contraseña debe tener al menos 6 caracteres." });
+      else showAlert({ type: "error", title: "Error", message: "Las contraseñas no coinciden." });
       return;
     }
 
@@ -47,7 +48,7 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
       await resetPassword(token, password);
       setSuccess(true);
     } catch (error: unknown) {
-      Alert.alert("No se pudo restablecer", getErrorMessage(error, "No se pudo restablecer la contraseña. El enlace puede haber expirado."));
+      showAlert({ type: "error", title: "No se pudo restablecer", message: getErrorMessage(error, "No se pudo restablecer la contraseña. El enlace puede haber expirado.") });
     } finally {
       setLoading(false);
     }

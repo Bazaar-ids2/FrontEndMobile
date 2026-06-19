@@ -18,9 +18,9 @@ import {
   markAllNotificationsAsRead
 } from "@services/notifications";
 import { NotificationData } from "@/types";
-import { Alert } from "react-native";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
+import { useAppAlert } from "@context/AppAlertContext";
 
 const NOTIFICATION_ICON: Record<
   string,
@@ -35,6 +35,7 @@ const NOTIFICATION_ICON: Record<
 export const NotificationsScreen = () => {
   const COLORS = useColors();
   const styles = makeStyles(COLORS);
+  const { showAlert } = useAppAlert();
   const router = useRouter();
   const [notifications, setNotifications] = useState<NotificationData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,7 +123,7 @@ export const NotificationsScreen = () => {
       setNotifications((prev) => prev.map((n) => ({ ...n, status: "read" })));
     } catch (error) {
       console.error("[Notifications] Error marking all as read:", error);
-      Alert.alert("Error", "No se pudieron marcar todas como leídas.");
+      showAlert({ type: "error", title: "Error", message: "No se pudieron marcar todas como leídas." });
     }
   };
 
