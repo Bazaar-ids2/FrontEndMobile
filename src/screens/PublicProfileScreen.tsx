@@ -18,7 +18,7 @@ import { getProductsBySeller } from "@services/products";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { useAppAlert } from "@context/AppAlertContext";
 import { useAuth } from "@context/AuthContext";
-import { getInitials, getErrorMessage } from "@utils/index";
+import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
@@ -196,7 +196,7 @@ export const PublicProfileScreen = () => {
                       {/* Price badge */}
                       <View style={styles.priceBadge}>
                         <Text style={styles.priceBadgeText}>
-                          ${item.price.toLocaleString("es-AR")}
+                          {formatPrice(item.price)}
                         </Text>
                       </View>
                     </View>

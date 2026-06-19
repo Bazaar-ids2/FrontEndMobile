@@ -19,7 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getInitials, getErrorMessage } from "@utils/index";
+import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import { useCart } from "@context/CartContext";
 import { getProductById, toggleProductState, changeStock } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
@@ -372,7 +372,7 @@ export const ProductDetailScreen = () => {
           <Text style={styles.productName}>{product.name}</Text>
 
           {/* Price */}
-          <Text style={styles.productPrice}>$ {product.price.toLocaleString("es-AR")}</Text>
+          <Text style={styles.productPrice}>{formatPrice(product.price)}</Text>
 
           {isOwner && (
             <View style={styles.ownerStockRow}>

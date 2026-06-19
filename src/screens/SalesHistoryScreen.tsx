@@ -15,7 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getOrdersBySeller } from "@services/orders";
-import { getErrorMessage } from "@utils/index";
+import { getErrorMessage , formatPrice} from "@utils/index";
 import type { OrderApi, OrderApiStatus } from "@/types";
 import { NotificationBell } from "@components/index";
 import { AppColors } from "@constants/colors";
@@ -137,7 +137,7 @@ export const SalesHistoryScreen = () => {
         <Text style={styles.orderDate}>{formatDate(item.createdAt)}</Text>
 
         <View style={styles.orderBottomRow}>
-          <Text style={styles.orderTotal}>${total.toLocaleString("es-AR")}</Text>
+          <Text style={styles.orderTotal}>{formatPrice(total)}</Text>
         </View>
       </TouchableOpacity>
     );

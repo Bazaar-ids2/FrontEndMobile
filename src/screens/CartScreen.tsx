@@ -23,7 +23,7 @@ import {
   Badge,
   EmptyState
 } from "@components/index";
-import { getErrorMessage } from "@utils/index";
+import { getErrorMessage , formatPrice} from "@utils/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
@@ -141,7 +141,7 @@ export const CartScreen = () => {
                           {isUnavailable ? (
                             <Badge label="No disponible" variant="error" />
                           ) : (
-                            <Text style={styles.cardPrice}>${item.price.toLocaleString("es-AR")}</Text>
+                            <Text style={styles.cardPrice}>{formatPrice(item.price)}</Text>
                           )}
 
                           <View style={styles.cardActionsRow}>
@@ -177,7 +177,7 @@ export const CartScreen = () => {
             <View style={styles.footerSummary}>
               <View>
                 <Text style={styles.footerLabel}>Total</Text>
-                <Text style={styles.footerAmount}>${totalPrice.toLocaleString("es-AR")}</Text>
+                <Text style={styles.footerAmount}>{formatPrice(totalPrice)}</Text>
                 <Text style={styles.footerSub}>Productos ({itemCount})</Text>
               </View>
 

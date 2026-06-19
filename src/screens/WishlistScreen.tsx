@@ -16,7 +16,7 @@ import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
 import { getWishlist, removeFromWishlist } from "@services/wishlist";
 import { getProductById } from "@services/products";
-import { getErrorMessage } from "@utils/index";
+import { getErrorMessage , formatPrice} from "@utils/index";
 import { WishlistItemApi } from "@/types";
 import { Card } from "@components/Card";
 import { Badge } from "@components/Badge";
@@ -207,7 +207,7 @@ export const WishlistScreen = () => {
                 <View>
                   <Text style={styles.priceLabel}>Precio</Text>
                   <Text style={styles.itemPrice}>
-                    ${item.price.toLocaleString("es-AR")}
+                    {formatPrice(item.price)}
                   </Text>
                 </View>
 

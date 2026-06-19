@@ -18,7 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getCategories, getRecentProducts, getProductsByCategory } from "@services/products";
-import { getInitials, getErrorMessage } from "@utils/index";
+import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import Animated, { FadeInRight, FadeInUp, FadeInDown } from "react-native-reanimated";
 import { AnimatedPressable, NotificationBell, SkeletonLoader } from "@components/index";
@@ -353,7 +353,7 @@ export const HomeScreen = () => {
                         {item.name}
                       </Text>
                       <Text style={styles.horizontalProductPrice}>
-                        ${item.price.toLocaleString("es-AR")}
+                        {formatPrice(item.price)}
                       </Text>
                     </View>
                   </AnimatedPressable>
@@ -597,7 +597,7 @@ export const HomeScreen = () => {
                   {item.name}
                 </Text>
                 <Text style={styles.productPrice}>
-                  ${item.price.toLocaleString("es-AR")}
+                  {formatPrice(item.price)}
                 </Text>
                 <Text style={styles.productSeller} numberOfLines={1}>
                   {item.seller}

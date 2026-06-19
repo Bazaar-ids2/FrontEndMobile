@@ -15,7 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getSellerListings, toggleProductState } from "@services/products";
-import { getErrorMessage } from "@utils/index";
+import { getErrorMessage , formatPrice} from "@utils/index";
 import { ScreenLoader } from "@components/ScreenLoader";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
@@ -257,7 +257,7 @@ export const MyListingsScreen = () => {
                     {item.name}
                   </Text>
                   <Text style={[styles.listingPrice, isDisabled && styles.textMuted]}>
-                    $ {item.price.toLocaleString("es-AR")}
+                    {formatPrice(item.price)}
                   </Text>
                   <View style={styles.stockRow}>
                     {(isLowStock || isNoStock) && (

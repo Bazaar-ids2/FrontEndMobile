@@ -16,7 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getInitials, getErrorMessage } from "@utils/index";
+import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import { getOrderById, updateOrderStatus, createOrderPreference } from "@services/orders";
 import { getProductById } from "@services/products";
 import { getPublicProfile } from "@services/users";
@@ -411,7 +411,7 @@ export const OrderDetailScreen = () => {
                         {item.productName}
                       </Text>
                       <Text style={styles.productPrice}>
-                        ${item.unitPrice.toLocaleString("es-AR")}
+                        {formatPrice(item.unitPrice)}
                       </Text>
                       <Text style={styles.productQty}>
                         {item.quantity}{" "}
@@ -434,18 +434,18 @@ export const OrderDetailScreen = () => {
                       <>
                         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                           <Text style={{ color: COLORS.textSecondary, fontSize: 14 }}>Subtotal</Text>
-                          <Text style={{ color: COLORS.textPrimary, fontSize: 14 }}>${subtotal.toLocaleString("es-AR")}</Text>
+                          <Text style={{ color: COLORS.textPrimary, fontSize: 14 }}>{formatPrice(subtotal)}</Text>
                         </View>
                         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                           <Text style={{ color: "#2e7820", fontSize: 14 }}>
                             Descuento ({order.discountPercentage}%)
                           </Text>
-                          <Text style={{ color: "#2e7820", fontSize: 14 }}>-${discount.toLocaleString("es-AR")}</Text>
+                          <Text style={{ color: "#2e7820", fontSize: 14 }}>-{formatPrice(discount)}</Text>
                         </View>
                         <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 4 }}>
                           <Text style={{ color: COLORS.textPrimary, fontSize: 16, fontWeight: "700" }}>Total</Text>
                           <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
-                            ${finalTotal.toLocaleString("es-AR")}
+                            {formatPrice(finalTotal)}
                           </Text>
                         </View>
                       </>
@@ -455,7 +455,7 @@ export const OrderDetailScreen = () => {
                     <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                       <Text style={{ color: COLORS.textPrimary, fontSize: 16, fontWeight: "700" }}>Total</Text>
                       <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
-                        ${subtotal.toLocaleString("es-AR")}
+                        {formatPrice(subtotal)}
                       </Text>
                     </View>
                   );

@@ -20,7 +20,7 @@ import { useAppAlert } from "@context/AppAlertContext";
 import { getOrdersByBuyer, updateOrderStatus } from "@services/orders";
 import { getProductById } from "@services/products";
 import { buildProductImageUrl } from "@services/products";
-import { getErrorMessage } from "@utils/index";
+import { getErrorMessage , formatPrice} from "@utils/index";
 import { ScreenLoader } from "@components/ScreenLoader";
 import { COLORS, AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
@@ -234,7 +234,7 @@ export const OrdersScreen = () => {
               </View>
             )}
             <Text style={styles.orderPriceLabel}>Total</Text>
-            <Text style={styles.orderPrice}>${total.toLocaleString("es-AR")}</Text>
+            <Text style={styles.orderPrice}>{formatPrice(total)}</Text>
           </View>
 
           <View style={styles.orderActions}>

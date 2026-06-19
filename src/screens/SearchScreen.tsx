@@ -16,7 +16,7 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
-import { getInitials, getErrorMessage } from "@utils/index";
+import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import {
   getCategories,
   getFilteredProducts,
@@ -702,7 +702,7 @@ export const SearchScreen = () => {
                         {item.name}
                       </Text>
                       <Text style={styles.productPrice}>
-                        ${item.price.toLocaleString("es-AR")}
+                        {formatPrice(item.price)}
                       </Text>
                       <Text style={styles.productSeller} numberOfLines={1}>
                         {item.seller}

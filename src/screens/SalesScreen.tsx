@@ -15,7 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getOrdersBySeller } from "@services/orders";
 import { getProductById, getSellerListings } from "@services/products";
-import { getErrorMessage } from "@utils/index";
+import { getErrorMessage , formatPrice} from "@utils/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { COLORS, AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
@@ -265,7 +265,7 @@ export const SalesScreen = () => {
                             </View>
                           </View>
                           <Text style={styles.orderMeta}>#{order.id} · {formatDate(order.createdAt)}</Text>
-                          <Text style={styles.orderTotal}>${total.toLocaleString("es-AR")}</Text>
+                          <Text style={styles.orderTotal}>{formatPrice(total)}</Text>
                         </View>
 
                         <Ionicons name="chevron-forward" size={16} color={COLORS.gray[300]} />
@@ -319,7 +319,7 @@ export const SalesScreen = () => {
 
                         <View style={styles.orderInfo}>
                           <Text style={styles.orderName} numberOfLines={1}>{listing.name}</Text>
-                          <Text style={styles.orderTotal}>${listing.price.toLocaleString("es-AR")}</Text>
+                          <Text style={styles.orderTotal}>{formatPrice(listing.price)}</Text>
                           <View style={styles.stockRow}>
                             {(isLow || isOut) && (
                               <Ionicons

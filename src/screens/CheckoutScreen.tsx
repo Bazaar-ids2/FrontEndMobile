@@ -19,7 +19,7 @@ import { useAuth } from "@context/AuthContext";
 import { useCart } from "@context/CartContext";
 import { createOrder, applyVoucherToOrder } from "@services/orders";
 import { getVoucherByCode } from "@services/vouchers";
-import { getErrorMessage } from "@utils/index";
+import { getErrorMessage , formatPrice} from "@utils/index";
 import type { OrderCreateDTO, VoucherNormalized } from "@/types";
 import { Button } from "@components/Button";
 import { AppColors } from "@constants/colors";
@@ -506,7 +506,7 @@ export const CheckoutScreen = () => {
                 Productos ({itemCount})
               </Text>
               <Text style={styles.confirmValue}>
-                ${totalPrice.toLocaleString("es-AR")}
+                {formatPrice(totalPrice)}
               </Text>
             </View>
 
@@ -607,7 +607,7 @@ export const CheckoutScreen = () => {
               <View style={styles.confirmRow}>
                 <Text style={styles.confirmLabel}>Subtotal</Text>
                 <Text style={styles.confirmValue}>
-                  ${totalPrice.toLocaleString("es-AR")}
+                  {formatPrice(totalPrice)}
                 </Text>
               </View>
               {appliedVoucher && (
@@ -616,7 +616,7 @@ export const CheckoutScreen = () => {
                     Descuento ({appliedVoucher.discountPercentage}%)
                   </Text>
                   <Text style={[styles.confirmValue, styles.discountValue]}>
-                    -${discountAmount.toLocaleString("es-AR")}
+                    -{formatPrice(discountAmount)}
                   </Text>
                 </View>
               )}
@@ -626,7 +626,7 @@ export const CheckoutScreen = () => {
             <View style={styles.confirmTotalRow}>
               <Text style={styles.confirmTotalLabel}>Total</Text>
               <Text style={styles.confirmTotalValue}>
-                ${finalPrice.toLocaleString("es-AR")}
+                {formatPrice(finalPrice)}
               </Text>
             </View>
 

@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
+import { formatPrice } from "@utils/index";
 
 // TODO: reemplazar con datos de la API
 const MOCK_LISTING = {
@@ -87,7 +88,7 @@ export const ListingDetailScreen = () => {
         {/* Price and stock */}
         <View style={styles.section}>
           <Text style={styles.productPrice}>
-            $ {listing.price.toLocaleString("es-AR")}
+            {formatPrice(listing.price)}
           </Text>
           <Text style={styles.stockText}>
             Stock disponible: {listing.stock}

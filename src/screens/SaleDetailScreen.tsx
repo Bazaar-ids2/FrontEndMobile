@@ -16,7 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getInitials, getErrorMessage } from "@utils/index";
+import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import { getOrderById, updateOrderStatus } from "@services/orders";
 import { getProductById } from "@services/products";
 import { getPublicProfile } from "@services/users";
@@ -221,7 +221,7 @@ export const SaleDetailScreen = () => {
                         {item.productName}
                       </Text>
                       <Text style={styles.productPrice}>
-                        ${item.unitPrice.toLocaleString("es-AR")}
+                        {formatPrice(item.unitPrice)}
                       </Text>
                       <Text style={styles.productQty}>
                         {item.quantity} {item.quantity === 1 ? "unidad" : "unidades"}
@@ -236,7 +236,7 @@ export const SaleDetailScreen = () => {
             })()}
 
             <Text style={styles.totalText}>
-              Total parcial: ${getTotal().toLocaleString("es-AR")}
+              Total parcial: {formatPrice(getTotal())}
             </Text>
           </View>
 
