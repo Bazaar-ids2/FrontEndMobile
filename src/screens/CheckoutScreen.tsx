@@ -22,7 +22,8 @@ import { getVoucherByCode } from "@services/vouchers";
 import { getErrorMessage } from "@utils/index";
 import type { OrderCreateDTO, VoucherNormalized } from "@/types";
 import { Button } from "@components/Button";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 const PROVINCIAS = [
   "Buenos Aires",
@@ -89,6 +90,8 @@ interface AddressData {
 }
 
 export const CheckoutScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { user } = useAuth();
   const { items, itemCount, totalPrice, clearCart, loadCart } = useCart();
@@ -747,7 +750,7 @@ const StepDot = ({
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.primaryContainer,

@@ -23,7 +23,8 @@ import { useAppAlert } from "@context/AppAlertContext";
 import { getErrorMessage } from "@utils/index";
 import DraggableFlatList, { ShadowDecorator, RenderItemParams } from "react-native-draggable-flatlist";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
-import { COLORS, BORDER_RADIUS, SHADOWS } from "@constants/colors";
+import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 
 const MAX_DESCRIPTION = 500;
@@ -45,6 +46,8 @@ interface ListingForm {
 }
 
 export const NewListingScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { user } = useAuth();
   const { showAlert } = useAppAlert();
@@ -441,7 +444,7 @@ const FieldError = ({ msg }: { msg: string }) => (
   </View>
 );
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.primaryContainer },
   topSafeArea: { backgroundColor: COLORS.primary },
   header: {

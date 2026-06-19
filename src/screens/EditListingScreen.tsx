@@ -21,7 +21,8 @@ import type { CategoryApi, ProductUpdateDTO } from "@/types";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getErrorMessage } from "@utils/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
-import { COLORS, BORDER_RADIUS, SHADOWS } from "@constants/colors";
+import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 import { ScreenLoader } from "@components/ScreenLoader";
 import { ProductDetailItem } from "@/types";
@@ -45,6 +46,8 @@ interface ListingForm {
 }
 
 export const EditListingScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { showAlert } = useAppAlert();
@@ -439,7 +442,7 @@ export const EditListingScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.primaryContainer },
   topSafeArea: { backgroundColor: COLORS.primary },
 

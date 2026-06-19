@@ -26,7 +26,8 @@ import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { apiClient } from "@services/api";
 import { API_ENDPOINTS } from "@constants/index";
-import { COLORS, BORDER_RADIUS } from "@constants/colors";
+import { BORDER_RADIUS, AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 import { TEXT_STYLES } from "@constants/typography";
 
@@ -34,6 +35,8 @@ import { TEXT_STYLES } from "@constants/typography";
 WebBrowser.maybeCompleteAuthSession();
 
 export const LoginScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { fromProtected } = useLocalSearchParams<{ fromProtected?: string | string[] }>();
   const { login, loginWithToken, loginWithPin, hasPin } = useAuth();
@@ -381,7 +384,7 @@ export const LoginScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: { flex: 1 },
   header: { paddingTop: SPACING[7], paddingBottom: SPACING[3], paddingHorizontal: SPACING[4] },
   headerRow: { flexDirection: "row", alignItems: "center", gap: SPACING[3] },

@@ -29,9 +29,12 @@ import {
   ScreenLoader
 } from "@components/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 export const SearchScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
   const PRODUCTS_PAGE_SIZE = 20;
@@ -717,7 +720,7 @@ export const SearchScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.primaryContainer,

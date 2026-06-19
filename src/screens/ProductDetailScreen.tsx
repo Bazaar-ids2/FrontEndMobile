@@ -24,12 +24,15 @@ import { useCart } from "@context/CartContext";
 import { getProductById, toggleProductState, changeStock } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
 import { ScreenLoader } from "@components/ScreenLoader";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import type { ProductDetailItem } from "@/types";
 import { API_BASE_URL } from "@constants/index";
 import { NotificationBell } from "@components/index";
 
 export const ProductDetailScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isAuthenticated, user } = useAuth();
@@ -656,7 +659,7 @@ export const ProductDetailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.primaryContainer,

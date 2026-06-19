@@ -23,7 +23,8 @@ import { Badge } from "@components/Badge";
 import { EmptyState } from "@components/EmptyState";
 import { ScreenLoader } from "@components/ScreenLoader";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 
 interface WishlistItem {
@@ -39,6 +40,8 @@ interface WishlistItem {
 }
 
 export const WishlistScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { isAuthenticated } = useAuth();
   const { addItem } = useCart();
@@ -285,7 +288,7 @@ export const WishlistScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.primaryContainer,

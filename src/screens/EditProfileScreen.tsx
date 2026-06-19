@@ -18,11 +18,14 @@ import * as ImagePicker from "expo-image-picker";
 import { updateProfile, updateProfilePicture } from "@services/users";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getInitials, getErrorMessage } from "@utils/index";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 const MAX_DESCRIPTION = 500;
 
 export const EditProfileScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { user, refreshUser } = useAuth();
   const { showAlert } = useAppAlert();
@@ -239,7 +242,7 @@ export const EditProfileScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.primaryContainer,

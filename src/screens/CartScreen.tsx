@@ -24,10 +24,13 @@ import {
   EmptyState
 } from "@components/index";
 import { getErrorMessage } from "@utils/index";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 
 export const CartScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const {
     items,
@@ -187,7 +190,7 @@ export const CartScreen = () => {
 }
  
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#fef3c7",

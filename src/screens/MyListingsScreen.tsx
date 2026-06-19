@@ -18,7 +18,8 @@ import { getSellerListings, toggleProductState } from "@services/products";
 import { getErrorMessage } from "@utils/index";
 import { ScreenLoader } from "@components/ScreenLoader";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { COLORS, BORDER_RADIUS, SHADOWS } from "@constants/colors";
+import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 
 type ListingStatus = "active" | "no_stock" | "disabled";
@@ -41,6 +42,8 @@ const TABS: { key: ListingStatus; label: (count: number) => string }[] = [
 ];
 
 export const MyListingsScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { user } = useAuth();
   const { showAlert } = useAppAlert();
@@ -314,7 +317,7 @@ export const MyListingsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.primaryContainer },
   topSafeArea: { backgroundColor: COLORS.primary },
 

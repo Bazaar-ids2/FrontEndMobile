@@ -19,11 +19,14 @@ import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { useAppAlert } from "@context/AppAlertContext";
 import { useAuth } from "@context/AuthContext";
 import { getInitials, getErrorMessage } from "@utils/index";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 import { ScreenLoader } from "@components/ScreenLoader";
 
 export const PublicProfileScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { showAlert } = useAppAlert();
@@ -213,7 +216,7 @@ export const PublicProfileScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.primaryContainer,

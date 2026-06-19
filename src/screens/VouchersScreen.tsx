@@ -21,7 +21,8 @@ import { Card } from "@components/Card";
 import { Badge } from "@components/Badge";
 import { EmptyState } from "@components/EmptyState";
 import { ScreenLoader } from "@components/ScreenLoader";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 interface CreateVoucherForm {
   code: string;
@@ -32,6 +33,8 @@ interface CreateVoucherForm {
 type ModalState = "closed" | "create" | "edit" | "confirm_delete";
 
 export const VouchersScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { user } = useAuth();
   const [vouchers, setVouchers] = useState<VoucherNormalized[]>([]);
@@ -522,7 +525,7 @@ export const VouchersScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#fef3c7",
