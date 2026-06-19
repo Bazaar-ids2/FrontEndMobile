@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useCart } from "@context/CartContext";
+import { useColors } from "@context/ThemeContext";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -32,12 +33,14 @@ const AnimatedTabIcon = ({
   size,
   focused,
   badge,
+  badgeBorderColor,
 }: {
   tabName: string;
   color: string;
   size: number;
   focused: boolean;
   badge?: number;
+  badgeBorderColor?: string;
 }) => {
   const scale = useSharedValue(1);
   const prevFocused = useRef(focused);
@@ -62,7 +65,7 @@ const AnimatedTabIcon = ({
     <Animated.View style={[tabStyles.iconWrapper, iconStyle]}>
       <Ionicons name={iconName} size={size} color={color} />
       {badge != null && badge > 0 && (
-        <View style={tabStyles.badge}>
+        <View style={[tabStyles.badge, badgeBorderColor ? { borderColor: badgeBorderColor } : null]}>
           <Text style={tabStyles.badgeText}>
             {badge > 9 ? "9+" : badge}
           </Text>
@@ -107,7 +110,7 @@ const AnimatedTabLabel = ({
       >
         {label}
       </Text>
-      <Animated.View style={[tabStyles.activeDot, dotStyle]} />
+      <Animated.View style={[tabStyles.activeDot, { backgroundColor: color }, dotStyle]} />
     </View>
   );
 };
@@ -129,7 +132,6 @@ const tabStyles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 3,
     borderWidth: 1.5,
-    borderColor: "#ffffff",
   },
   badgeText: {
     color: "#ffffff",
@@ -150,7 +152,6 @@ const tabStyles = StyleSheet.create({
   activeDot: {
     height: 2,
     borderRadius: 1,
-    backgroundColor: "#c2410c",
   },
 });
 
@@ -161,6 +162,7 @@ export default function TabsLayout() {
   const { width, height } = useWindowDimensions();
   const { isAuthenticated } = useAuth();
   const { itemCount } = useCart();
+  const COLORS = useColors();
   const isCompactDevice = width < 390 || height < 780;
   const tabBarHeight = (isCompactDevice ? 88 : 82) + Math.max(insets.bottom, 10);
 
@@ -195,10 +197,10 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#c2410c",
-        tabBarInactiveTintColor: "#a8a29e",
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.textTertiary,
         tabBarStyle: {
-          backgroundColor: "#ffffff",
+          backgroundColor: COLORS.surface,
           borderTopWidth: 0,
           height: tabBarHeight,
           paddingBottom: Math.max(insets.bottom, 8),
@@ -252,6 +254,7 @@ export default function TabsLayout() {
               color={color}
               focused={focused}
               badge={isAuthenticated ? itemCount : undefined}
+              badgeBorderColor={COLORS.surface}
             />
           ),
           tabBarLabel: ({ color, focused }) => (
