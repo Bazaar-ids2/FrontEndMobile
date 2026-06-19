@@ -10,6 +10,8 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 // TODO: reemplazar con datos de la API
 const MOCK_LISTING = {
@@ -28,6 +30,8 @@ const MOCK_LISTING = {
 };
 
 export const ListingDetailScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [currentImageIndex] = useState(0);
@@ -71,7 +75,7 @@ export const ListingDetailScreen = () => {
         {/* Image */}
         <View style={styles.imageContainer}>
           <View style={styles.imagePlaceholder}>
-            <Ionicons name="image-outline" size={64} color="#d6d3d1" />
+            <Ionicons name="image-outline" size={64} color={COLORS.gray[400]} />
           </View>
           <View style={styles.imageCounter}>
             <Text style={styles.imageCounterText}>
@@ -97,7 +101,7 @@ export const ListingDetailScreen = () => {
           <Text style={styles.sectionLabel}>Vendedor</Text>
           <View style={styles.sellerRow}>
             <View style={styles.sellerAvatar}>
-              <Ionicons name="person-outline" size={16} color="#78716c" />
+              <Ionicons name="person-outline" size={16} color={COLORS.textSecondary} />
             </View>
             <Text style={styles.sellerName}>{listing.seller.name}</Text>
           </View>
@@ -125,10 +129,10 @@ export const ListingDetailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
@@ -171,7 +175,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   imageContainer: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
     borderBottomColor: "#e7e5e4",
     position: "relative",
@@ -180,7 +184,7 @@ const styles = StyleSheet.create({
     height: 207,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
   },
   imageCounter: {
     position: "absolute",
@@ -201,21 +205,21 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   productName: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "400",
     letterSpacing: -0.3,
     lineHeight: 19,
   },
   productPrice: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 24,
     fontWeight: "400",
     letterSpacing: -0.48,
     lineHeight: 29,
   },
   stockText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 12,
     fontWeight: "400",
     letterSpacing: -0.24,
@@ -226,7 +230,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#d9d9d9",
   },
   sectionLabel: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: "600",
     marginBottom: 8,
@@ -245,7 +249,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   sellerName: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "500",
     letterSpacing: -0.28,

@@ -19,6 +19,8 @@ import {
 } from "@services/notifications";
 import { NotificationData } from "@/types";
 import { Alert } from "react-native";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 const NOTIFICATION_ICON: Record<
   string,
@@ -31,6 +33,8 @@ const NOTIFICATION_ICON: Record<
 };
 
 export const NotificationsScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const [notifications, setNotifications] = useState<NotificationData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -265,7 +269,7 @@ export const NotificationsScreen = () => {
               <Ionicons
                 name="notifications-off-outline"
                 size={48}
-                color="#d6d3d1"
+                color={COLORS.gray[400]}
               />
               <Text style={styles.emptyText}>No tenés notificaciones</Text>
             </View>
@@ -276,10 +280,10 @@ export const NotificationsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
@@ -312,7 +316,7 @@ const styles = StyleSheet.create({
   },
   unreadBanner: {
 
-    backgroundColor: "#fff7ed",
+    backgroundColor: COLORS.primaryContainer,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderBottomWidth: 1,
@@ -328,7 +332,7 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: 1,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     marginLeft: 66,
   },
   notifRow: {
@@ -357,7 +361,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   notifTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "400",
     flex: 1,
@@ -372,12 +376,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#c2410c",
   },
   notifBody: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 13,
     lineHeight: 18,
   },
   notifDate: {
-    color: "#a8a29e",
+    color: COLORS.textTertiary,
     fontSize: 11,
     marginTop: 2,
   },
@@ -387,7 +391,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emptyText: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
   },
   footerLoader: {

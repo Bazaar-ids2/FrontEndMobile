@@ -22,6 +22,8 @@ import { getProductById } from "@services/products";
 import { getPublicProfile } from "@services/users";
 import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
 import { NotificationBell } from "@components/index";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 const SALE_STATUS_CONFIG: Record<
   OrderApiStatus,
@@ -39,6 +41,8 @@ const SALE_STATUS_CONFIG: Record<
 };
 
 export const SaleDetailScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
@@ -197,7 +201,7 @@ export const SaleDetailScreen = () => {
               const sellerItems = getSellerItems();
               if (sellerItems.length === 0) {
                 return (
-                  <Text style={{ color: "#78716c", fontSize: 13, marginBottom: 8 }}>
+                  <Text style={{ color: COLORS.textSecondary, fontSize: 13, marginBottom: 8 }}>
                     No se encontraron productos.
                   </Text>
                 );
@@ -209,7 +213,7 @@ export const SaleDetailScreen = () => {
                       {item.image ? (
                         <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
                       ) : (
-                        <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                        <Ionicons name="image-outline" size={28} color={COLORS.gray[400]} />
                       )}
                     </View>
                     <View style={styles.productInfo}>
@@ -262,7 +266,7 @@ export const SaleDetailScreen = () => {
                 )}
               </View>
               {!buyerProfile?.is_blocked && (
-                <Ionicons name="chevron-forward" size={16} color="#a8a29e" />
+                <Ionicons name="chevron-forward" size={16} color={COLORS.textTertiary} />
               )}
             </TouchableOpacity>
           </View>
@@ -271,7 +275,7 @@ export const SaleDetailScreen = () => {
           <View style={styles.card}>
             <Text style={styles.sectionLabel}>Dirección de entrega</Text>
             <View style={styles.infoRow}>
-              <Ionicons name="location-outline" size={24} color="#78716c" />
+              <Ionicons name="location-outline" size={24} color={COLORS.textSecondary} />
               <Text style={styles.infoText}>{order.deliveryAddress}</Text>
             </View>
           </View>
@@ -460,10 +464,10 @@ export const SaleDetailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
@@ -498,7 +502,7 @@ const styles = StyleSheet.create({
     paddingTop: 60,
   },
   feedbackText: {
-    color: "#57534e",
+    color: COLORS.textSecondary,
     fontSize: 13,
     textAlign: "center",
   },
@@ -520,19 +524,19 @@ const styles = StyleSheet.create({
     paddingBottom: 30,
   },
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 14,
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: "#e7e5e4",
   },
   orderNumber: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: "700",
   },
   sectionLabel: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "500",
     marginBottom: 10,
@@ -545,10 +549,10 @@ const styles = StyleSheet.create({
   productImage: {
     width: 64,
     height: 64,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -557,22 +561,22 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   productName: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "400",
   },
   productPrice: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
   productQty: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
   },
   productDivider: {
     height: 1,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     marginVertical: 4,
   },
   totalText: {
@@ -605,13 +609,13 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   infoText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "400",
     flex: 1,
   },
   infoTextBlocked: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
   },
   buyerAvatarBlocked: {
     backgroundColor: "#e7e5e4",
@@ -633,7 +637,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   statusText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -650,12 +654,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 13,
-    color: "#1c1917",
-    backgroundColor: "#ffffff",
+    color: COLORS.textPrimary,
+    backgroundColor: COLORS.surface,
   },
   trackingInputDisabled: {
-    backgroundColor: "#f5f5f4",
-    color: "#a8a29e",
+    backgroundColor: COLORS.gray[100],
+    color: COLORS.textTertiary,
   },
   shipButton: {
     borderWidth: 1,
@@ -671,7 +675,7 @@ const styles = StyleSheet.create({
     borderColor: "#c2410c",
   },
   shipButtonText: {
-    color: "#d6d3d1",
+    color: COLORS.gray[400],
     fontSize: 13,
     fontWeight: "600",
   },
@@ -697,7 +701,7 @@ const styles = StyleSheet.create({
     borderColor: "#c2410c",
   },
   checkboxLabel: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
   },
   smallCancelButton: {
@@ -731,13 +735,13 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
   },
   modalTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 20,
     fontWeight: "700",
     lineHeight: 28,
   },
   modalSubtitle: {
-    color: "#57534e",
+    color: COLORS.textSecondary,
     fontSize: 13,
     lineHeight: 19,
     marginTop: 6,
@@ -758,7 +762,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#f5ebc1",
   },
   modalSecondaryButtonText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "500",
   },

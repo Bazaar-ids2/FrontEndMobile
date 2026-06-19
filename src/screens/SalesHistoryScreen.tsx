@@ -18,6 +18,8 @@ import { getOrdersBySeller } from "@services/orders";
 import { getErrorMessage } from "@utils/index";
 import type { OrderApi, OrderApiStatus } from "@/types";
 import { NotificationBell } from "@components/index";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 const ORDER_STATUS_CONFIG: Record<
   OrderApiStatus,
@@ -64,6 +66,8 @@ const formatDate = (dateStr?: string) => {
 };
 
 export const SalesHistoryScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { user } = useAuth();
   const [orders, setOrders] = useState<OrderApi[]>([]);
@@ -209,7 +213,7 @@ export const SalesHistoryScreen = () => {
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
               <View style={styles.emptyState}>
-                <Ionicons name="receipt-outline" size={48} color="#d6d3d1" />
+                <Ionicons name="receipt-outline" size={48} color={COLORS.gray[400]} />
                 <Text style={styles.emptyText}>
                   {selectedFilter
                     ? `No tenés ventas con el estado "${
@@ -226,10 +230,10 @@ export const SalesHistoryScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
@@ -261,7 +265,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   filtersContainer: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
     paddingTop: 10,
     paddingBottom: 8,
     paddingLeft: 10,
@@ -273,12 +277,12 @@ const styles = StyleSheet.create({
     paddingRight: 16,
   },
   filterChip: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
   },
   filterChipActive: {
     backgroundColor: "#c2410c",
@@ -299,10 +303,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   orderCard: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     paddingHorizontal: 10,
     paddingVertical: 9,
   },
@@ -313,7 +317,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   orderNumber: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 12,
     fontWeight: "600",
     flex: 1,
@@ -328,7 +332,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   orderDate: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 11,
     marginTop: 3,
   },
@@ -339,7 +343,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   orderTotal: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -349,7 +353,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emptyText: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
     textAlign: "center",
     paddingHorizontal: 24,

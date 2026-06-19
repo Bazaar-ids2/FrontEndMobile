@@ -16,12 +16,16 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { resetPassword } from "../services/users";
 import { getErrorMessage } from "@utils/index";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 interface ResetPasswordScreenProps {
   token?: string;
 }
 
 export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -135,10 +139,10 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
     justifyContent: "center",
   },
   topSafeArea: {
@@ -159,9 +163,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   card: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 10,
     marginHorizontal: 16,
     marginTop: 35,
@@ -170,28 +174,28 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cardTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: "700",
     textAlign: "center",
   },
   cardSubtitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 11,
     textAlign: "center",
     marginTop: 7,
   },
   label: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 11,
     fontWeight: "600",
     marginTop: 20,
     marginBottom: 7,
   },
   input: {
-    backgroundColor: "#f9f9f9",
+    backgroundColor: COLORS.gray[100],
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 6,
     height: 45,
     paddingHorizontal: 16,
@@ -218,7 +222,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sentText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "500",
     textAlign: "center",

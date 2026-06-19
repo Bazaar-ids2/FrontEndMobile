@@ -14,8 +14,12 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { forgotPassword } from "../services/users";
 import { API_BASE_URL, API_ENDPOINTS } from "../constants";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 export const ForgotPasswordScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -159,10 +163,10 @@ export const ForgotPasswordScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
@@ -193,9 +197,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   card: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 10,
     marginHorizontal: 16,
     marginTop: 35,
@@ -208,20 +212,20 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cardTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: "700",
     textAlign: "center",
   },
   cardSubtitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 11,
     fontWeight: "400",
     textAlign: "center",
     marginTop: 7,
   },
   label: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 11,
     fontWeight: "600",
     marginTop: 20,
@@ -230,12 +234,12 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: "#f9f9f9",
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 6,
     height: 45,
     paddingHorizontal: 16,
     fontSize: 11,
-    color: "#1c1917",
+    color: COLORS.textPrimary,
   },
   submitButton: {
     backgroundColor: "#c2410c",
@@ -258,7 +262,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sentText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "500",
     textAlign: "center",

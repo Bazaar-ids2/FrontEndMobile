@@ -22,6 +22,8 @@ import { getProductById } from "@services/products";
 import { getPublicProfile } from "@services/users";
 import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
 import { NotificationBell } from "@components/index";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 type TimelineStatus = OrderApiStatus;
 
@@ -133,6 +135,8 @@ const buildTimeline = (order: OrderApi): TimelineEntry[] => {
 };
 
 export const OrderDetailScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
@@ -371,7 +375,7 @@ export const OrderDetailScreen = () => {
                       )}
                     </View>
                     {!isBlocked && (
-                      <Ionicons name="chevron-forward" size={16} color="#a8a29e" style={{ marginLeft: "auto" }} />
+                      <Ionicons name="chevron-forward" size={16} color={COLORS.textTertiary} style={{ marginLeft: "auto" }} />
                     )}
                   </TouchableOpacity>
                 );
@@ -383,8 +387,8 @@ export const OrderDetailScreen = () => {
               <View style={styles.card}>
                 <Text style={styles.sectionLabel}>Dirección de entrega</Text>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-                  <Ionicons name="location-outline" size={18} color="#78716c" style={{ marginTop: 1 }} />
-                  <Text style={{ color: "#1c1917", fontSize: 13, flex: 1 }}>{order.deliveryAddress}</Text>
+                  <Ionicons name="location-outline" size={18} color={COLORS.textSecondary} style={{ marginTop: 1 }} />
+                  <Text style={{ color: COLORS.textPrimary, fontSize: 13, flex: 1 }}>{order.deliveryAddress}</Text>
                 </View>
               </View>
             ) : null}
@@ -399,7 +403,7 @@ export const OrderDetailScreen = () => {
                       {item.image ? (
                         <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
                       ) : (
-                        <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                        <Ionicons name="image-outline" size={28} color={COLORS.gray[400]} />
                       )}
                     </View>
                     <View style={styles.productInfo}>
@@ -429,8 +433,8 @@ export const OrderDetailScreen = () => {
                     return (
                       <>
                         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                          <Text style={{ color: "#78716c", fontSize: 14 }}>Subtotal</Text>
-                          <Text style={{ color: "#1c1917", fontSize: 14 }}>${subtotal.toLocaleString("es-AR")}</Text>
+                          <Text style={{ color: COLORS.textSecondary, fontSize: 14 }}>Subtotal</Text>
+                          <Text style={{ color: COLORS.textPrimary, fontSize: 14 }}>${subtotal.toLocaleString("es-AR")}</Text>
                         </View>
                         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                           <Text style={{ color: "#2e7820", fontSize: 14 }}>
@@ -439,7 +443,7 @@ export const OrderDetailScreen = () => {
                           <Text style={{ color: "#2e7820", fontSize: 14 }}>-${discount.toLocaleString("es-AR")}</Text>
                         </View>
                         <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 4 }}>
-                          <Text style={{ color: "#1c1917", fontSize: 16, fontWeight: "700" }}>Total</Text>
+                          <Text style={{ color: COLORS.textPrimary, fontSize: 16, fontWeight: "700" }}>Total</Text>
                           <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
                             ${finalTotal.toLocaleString("es-AR")}
                           </Text>
@@ -449,7 +453,7 @@ export const OrderDetailScreen = () => {
                   }
                   return (
                     <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                      <Text style={{ color: "#1c1917", fontSize: 16, fontWeight: "700" }}>Total</Text>
+                      <Text style={{ color: COLORS.textPrimary, fontSize: 16, fontWeight: "700" }}>Total</Text>
                       <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
                         ${subtotal.toLocaleString("es-AR")}
                       </Text>
@@ -505,7 +509,7 @@ export const OrderDetailScreen = () => {
                         <Text
                           style={[
                             styles.timelineLabel,
-                            { color: "#1c1917" } // Label always black (requirement)
+                            { color: COLORS.textPrimary } // Label always black (requirement)
                           ]}
                         >
                           {entry.label}
@@ -659,10 +663,10 @@ export const OrderDetailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
@@ -697,7 +701,7 @@ const styles = StyleSheet.create({
     paddingTop: 60,
   },
   feedbackText: {
-    color: "#57534e",
+    color: COLORS.textSecondary,
     fontSize: 13,
     textAlign: "center",
   },
@@ -719,14 +723,14 @@ const styles = StyleSheet.create({
     paddingBottom: 30,
   },
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 14,
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: "#e7e5e4",
   },
   orderNumber: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: "700",
   },
@@ -743,7 +747,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     overflow: "hidden",
   },
   participantAvatarText: {
@@ -758,17 +762,17 @@ const styles = StyleSheet.create({
   },
   participantRole: {
     fontSize: 11,
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontWeight: "500",
     textTransform: "uppercase",
   },
   participantName: {
     fontSize: 14,
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontWeight: "600",
   },
   participantNameBlocked: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
   },
   participantAvatarBlocked: {
     backgroundColor: "#e7e5e4",
@@ -784,7 +788,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   sectionLabel: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "500",
     marginBottom: 10,
@@ -797,10 +801,10 @@ const styles = StyleSheet.create({
   productImage: {
     width: 64,
     height: 64,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -809,22 +813,22 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   productName: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "400",
   },
   productPrice: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
   productQty: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
   },
   productDivider: {
     height: 1,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     marginVertical: 4,
   },
   timeline: {
@@ -858,7 +862,7 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   timelineLabel: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "500",
   },
@@ -867,10 +871,10 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   timelineLabelPending: {
-    color: "#a8a29e",
+    color: COLORS.textTertiary,
   },
   timelineDate: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
     marginTop: 2,
   },
@@ -878,7 +882,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#fff7ed",
+    backgroundColor: COLORS.primaryContainer,
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -893,11 +897,11 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   bottomBar: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
     paddingHorizontal: 14,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#e7e5e4",
+    borderTopColor: COLORS.outline,
   },
   confirmButton: {
     backgroundColor: "#c2410c",
@@ -928,13 +932,13 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
   },
   modalTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 20,
     fontWeight: "700",
     lineHeight: 28,
   },
   modalSubtitle: {
-    color: "#57534e",
+    color: COLORS.textSecondary,
     fontSize: 13,
     lineHeight: 19,
     marginTop: 6,
@@ -955,7 +959,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#f5ebc1",
   },
   modalSecondaryButtonText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "500",
   },

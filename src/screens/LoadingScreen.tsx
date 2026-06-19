@@ -14,6 +14,9 @@ import Animated, {
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
+
 const bazaarLogo = require("../assets/images/bazar-logo.jpeg");
 
 const FLOATING_ICONS: { name: keyof typeof Ionicons.glyphMap; delay: number; x: number; y: number; size: number }[] = [
@@ -123,6 +126,8 @@ const PulsingDot = ({ index }: { index: number }) => {
 };
 
 export const LoadingScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const { width } = useWindowDimensions();
   const logoScale = useSharedValue(0.3);
   const logoOpacity = useSharedValue(0);
@@ -247,7 +252,7 @@ export const LoadingScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#c2410c",
@@ -321,7 +326,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   dotActive: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
   },
   dotInactive: {
     backgroundColor: "rgba(255, 255, 255, 0.35)",
