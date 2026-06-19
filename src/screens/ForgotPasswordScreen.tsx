@@ -232,7 +232,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     marginBottom: 7,
   },
   input: {
-    backgroundColor: "#f9f9f9",
+    backgroundColor: COLORS.gray[100],
     borderWidth: 1,
     borderColor: COLORS.outline,
     borderRadius: 6,

@@ -793,7 +793,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     fontWeight: "600",
   },
   formInput: {
-    backgroundColor: "#f9f9f9",
+    backgroundColor: COLORS.gray[100],
     borderWidth: 1,
     borderColor: "#e7e5e4",
     borderRadius: 6,

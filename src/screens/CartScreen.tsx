@@ -266,7 +266,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   itemImage: {
     width: 76,
     height: 76,
-    backgroundColor: "#f9f9f9",
+    backgroundColor: COLORS.gray[100],
     borderWidth: 1,
     borderColor: "#e7e5e4",
     borderRadius: 12,
@@ -463,7 +463,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     marginTop: 6,
   },
   quantitySelector: {
-    backgroundColor: "#f9f9f9",
+    backgroundColor: COLORS.gray[100],
     borderWidth: 1,
     borderColor: "#e7e5e4",
     borderRadius: 10,
