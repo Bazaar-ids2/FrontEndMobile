@@ -894,7 +894,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     gap: 4,
   },
   stockInputLarge: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: "#c2410c",
     borderRadius: 8,
@@ -902,7 +902,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     paddingVertical: 4,
     fontSize: 18,
     fontWeight: "700",
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     minWidth: 60,
     textAlign: "center",
   },

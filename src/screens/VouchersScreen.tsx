@@ -528,7 +528,7 @@ export const VouchersScreen = () => {
 const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
@@ -614,12 +614,12 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     paddingHorizontal: 16,
   },
   emptyTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 18,
     fontWeight: "600",
   },
   emptyText: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
     textAlign: "center",
   },
@@ -635,9 +635,9 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     fontWeight: "600",
   },
   voucherCard: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 10,
     padding: 16,
   },
@@ -665,7 +665,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     gap: 10,
   },
   voucherCode: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -708,11 +708,11 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     justifyContent: "space-between",
   },
   voucherDetailLabel: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
   },
   voucherDetailValue: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -788,19 +788,19 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     gap: 8,
   },
   formLabel: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "600",
   },
   formInput: {
     backgroundColor: COLORS.gray[100],
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 6,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 14,
-    color: "#1c1917",
+    color: COLORS.textPrimary,
   },
   formHint: {
     color: COLORS.gray[500],
@@ -834,12 +834,12 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     gap: 16,
   },
   confirmModalTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 18,
     fontWeight: "700",
   },
   confirmModalText: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
     textAlign: "center",
     lineHeight: 20,

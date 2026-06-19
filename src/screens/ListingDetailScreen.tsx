@@ -227,7 +227,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: "#d9d9d9",
+    backgroundColor: COLORS.gray[200],
   },
   sectionLabel: {
     color: COLORS.textPrimary,
@@ -244,7 +244,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#e7e5e4",
+    backgroundColor: COLORS.gray[200],
     alignItems: "center",
     justifyContent: "center",
   },
@@ -262,7 +262,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     lineHeight: 17,
   },
   categoryText: {
-    color: "#1e1e1e",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "400",
     letterSpacing: -0.28,

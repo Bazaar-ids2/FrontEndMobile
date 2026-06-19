@@ -193,7 +193,7 @@ export const CartScreen = () => {
 const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: "#c2410c",
@@ -220,7 +220,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     gap: 12,
   },
   emptyTitle: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 16,
     fontWeight: "500",
     textAlign: "center",
@@ -268,7 +268,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     height: 76,
     backgroundColor: COLORS.gray[100],
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
@@ -446,12 +446,12 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     justifyContent: "space-between",
   },
   itemName: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "400",
   },
   itemPrice: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "600",
     marginTop: 2,
@@ -465,7 +465,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   quantitySelector: {
     backgroundColor: COLORS.gray[100],
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 10,
     flexDirection: "row",
     alignItems: "center",
@@ -475,7 +475,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   quantityDivider: {
     borderLeftWidth: 1,
     borderRightWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     paddingHorizontal: 14,
     marginHorizontal: 8,
     height: 17,
@@ -489,14 +489,14 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: "#d9d9d9",
+    backgroundColor: COLORS.gray[200],
   },
   summary: {
     paddingHorizontal: 14,
     paddingTop: 16,
   },
   summaryTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -506,12 +506,12 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     marginTop: 10,
   },
   summaryLabel: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: "400",
   },
   summaryValue: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "400",
   },
@@ -521,18 +521,18 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     marginTop: 24,
   },
   totalLabel: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
   totalValue: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 18,
     fontWeight: "700",
   },
   summaryDivider: {
     height: 1,
-    backgroundColor: "#e7e5e4",
+    backgroundColor: COLORS.gray[200],
     marginTop: 7,
   },
   itemRowUnavailable: {
@@ -542,7 +542,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     opacity: 0.5,
   },
   itemNameUnavailable: {
-    color: "#a8a29e",
+    color: COLORS.textTertiary,
   },
   unavailableText: {
     color: "#b91c1c",

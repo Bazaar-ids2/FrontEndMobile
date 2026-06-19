@@ -424,7 +424,7 @@ export const OrderDetailScreen = () => {
                   )}
                 </View>
               ))}
-              <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#f5f5f4", gap: 4 }}>
+              <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: COLORS.gray[100], gap: 4 }}>
                 {(() => {
                   const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
                   if (order.discountPercentage) {
@@ -775,7 +775,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     color: COLORS.textSecondary,
   },
   participantAvatarBlocked: {
-    backgroundColor: "#e7e5e4",
+    backgroundColor: COLORS.gray[200],
     opacity: 0.8,
   },
   participantRowDisabled: {
@@ -924,7 +924,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     paddingHorizontal: 16,
   },
   modalCard: {
-    backgroundColor: "#f5ebc1",
+    backgroundColor: COLORS.primaryContainer,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "#e6d6a8",
@@ -956,7 +956,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     borderColor: "#c2410c",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#f5ebc1",
+    backgroundColor: COLORS.primaryContainer,
   },
   modalSecondaryButtonText: {
     color: COLORS.textPrimary,

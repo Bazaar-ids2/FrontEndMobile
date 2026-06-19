@@ -998,7 +998,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     fontWeight: "800",
   },
   productSeller: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 11,
     fontWeight: "500",
     marginTop: 2,
@@ -1010,7 +1010,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     paddingVertical: 32,
   },
   feedbackText: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
     textAlign: "center",
   },

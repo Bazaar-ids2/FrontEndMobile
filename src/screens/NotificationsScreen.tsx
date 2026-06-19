@@ -342,7 +342,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     gap: 12,
   },
   notifRowUnread: {
-    backgroundColor: "#fffbeb",
+    backgroundColor: COLORS.primaryContainer,
   },
   notifIcon: {
     width: 40,

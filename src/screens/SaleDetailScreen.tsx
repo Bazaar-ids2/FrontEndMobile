@@ -618,7 +618,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     color: COLORS.textSecondary,
   },
   buyerAvatarBlocked: {
-    backgroundColor: "#e7e5e4",
+    backgroundColor: COLORS.gray[200],
     opacity: 0.8,
   },
   infoRowDisabled: {
@@ -649,7 +649,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   trackingInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#d6d3d1",
+    borderColor: COLORS.outline,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -663,7 +663,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   shipButton: {
     borderWidth: 1,
-    borderColor: "#d6d3d1",
+    borderColor: COLORS.outline,
     borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -691,7 +691,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     width: 20,
     height: 20,
     borderWidth: 1.5,
-    borderColor: "#d6d3d1",
+    borderColor: COLORS.outline,
     borderRadius: 4,
     alignItems: "center",
     justifyContent: "center",
@@ -727,7 +727,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     paddingHorizontal: 16,
   },
   modalCard: {
-    backgroundColor: "#f5ebc1",
+    backgroundColor: COLORS.primaryContainer,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "#e6d6a8",
@@ -759,7 +759,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     borderColor: "#c2410c",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#f5ebc1",
+    backgroundColor: COLORS.primaryContainer,
   },
   modalSecondaryButtonText: {
     color: COLORS.textPrimary,
