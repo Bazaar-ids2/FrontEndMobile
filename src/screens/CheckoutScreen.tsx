@@ -13,7 +13,7 @@ import {
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useCart } from "@context/CartContext";
@@ -92,6 +92,7 @@ interface AddressData {
 export const CheckoutScreen = () => {
   const COLORS = useColors();
   const styles = makeStyles(COLORS);
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
   const { items, itemCount, totalPrice, clearCart, loadCart } = useCart();
@@ -632,7 +633,7 @@ export const CheckoutScreen = () => {
             <View style={styles.confirmDividerFull} />
 
             <TouchableOpacity
-              style={[styles.confirmButton, isSubmitting && styles.continueButtonDisabled]}
+              style={[styles.confirmButton, isSubmitting && styles.continueButtonDisabled, { marginBottom: insets.bottom }]}
               activeOpacity={0.8}
               onPress={handleConfirm}
               disabled={isSubmitting}

@@ -14,7 +14,7 @@ import {
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "@context/AuthContext";
 import { getCategories, createProduct } from "@services/products";
@@ -48,6 +48,7 @@ interface ListingForm {
 export const NewListingScreen = () => {
   const COLORS = useColors();
   const styles = makeStyles(COLORS);
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
   const { showAlert } = useAppAlert();
@@ -415,7 +416,7 @@ export const NewListingScreen = () => {
         </Animated.View>
 
         {/* Publish button at bottom */}
-        <Animated.View entering={FadeInUp.delay(200).duration(400)} style={styles.publishFooter}>
+        <Animated.View entering={FadeInUp.delay(200).duration(400)} style={[styles.publishFooter, { paddingBottom: insets.bottom }]}>
           <TouchableOpacity
             style={[styles.publishFooterBtn, isLoading && styles.publishBtnDisabled]}
             onPress={handlePublish}

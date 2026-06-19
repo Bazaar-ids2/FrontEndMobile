@@ -14,7 +14,7 @@ import {
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { getCategories, getProductById, updateProduct, addProductImage, deleteProductImage } from "@services/products";
 import type { CategoryApi, ProductUpdateDTO } from "@/types";
@@ -48,6 +48,7 @@ interface ListingForm {
 export const EditListingScreen = () => {
   const COLORS = useColors();
   const styles = makeStyles(COLORS);
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { showAlert } = useAppAlert();
@@ -420,7 +421,7 @@ export const EditListingScreen = () => {
         </Animated.View>
 
         {/* Save button */}
-        <Animated.View entering={FadeInUp.delay(200).duration(400)} style={styles.saveFooter}>
+        <Animated.View entering={FadeInUp.delay(200).duration(400)} style={[styles.saveFooter, { paddingBottom: insets.bottom }]}>
           <TouchableOpacity
             style={[styles.saveFooterBtn, isSaving && styles.saveBtnDisabled]}
             onPress={handleSave}

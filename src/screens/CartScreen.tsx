@@ -12,7 +12,7 @@ import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCart } from "@context/CartContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -31,6 +31,7 @@ import { SPACING } from "@constants/spacing";
 export const CartScreen = () => {
   const COLORS = useColors();
   const styles = makeStyles(COLORS);
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
     items,
@@ -172,7 +173,7 @@ export const CartScreen = () => {
           </ScrollView>
 
           {/* Sticky footer summary */}
-          <View style={styles.footerContainer}>
+          <View style={[styles.footerContainer, { paddingBottom: insets.bottom + SPACING[3] }]}>
             <View style={styles.footerSummary}>
               <View>
                 <Text style={styles.footerLabel}>Total</Text>
