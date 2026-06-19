@@ -198,7 +198,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     gap: 8,
   },
   card: {
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.outline,
     borderRadius: 10,
