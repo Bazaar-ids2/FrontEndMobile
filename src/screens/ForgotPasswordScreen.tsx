@@ -109,7 +109,7 @@ export const ForgotPasswordScreen = () => {
             <TextInput
               style={styles.input}
               placeholder="tu@email.com"
-              placeholderTextColor="#78716c"
+              placeholderTextColor={COLORS.textTertiary}
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"

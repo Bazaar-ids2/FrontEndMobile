@@ -880,6 +880,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   textArea: {
     height: 80,
     paddingTop: 12,
+    color: COLORS.textPrimary,
   },
   selectInput: {
     backgroundColor: COLORS.surfaceVariant,

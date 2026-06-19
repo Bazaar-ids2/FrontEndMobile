@@ -90,7 +90,7 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
             <TextInput
               style={styles.input}
               placeholder="Mínimo 6 caracteres"
-              placeholderTextColor="#78716c"
+              placeholderTextColor={COLORS.textTertiary}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
@@ -100,7 +100,7 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
             <TextInput
               style={styles.input}
               placeholder="Repetí tu contraseña"
-              placeholderTextColor="#78716c"
+              placeholderTextColor={COLORS.textTertiary}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               secureTextEntry
@@ -201,6 +201,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     height: 45,
     paddingHorizontal: 16,
     fontSize: 11,
+    color: COLORS.textPrimary,
   },
   submitButton: {
     backgroundColor: "#c2410c",

@@ -345,7 +345,7 @@ export const SaleDetailScreen = () => {
                     skipTracking && styles.trackingInputDisabled,
                   ]}
                   placeholder="Código de seguimiento"
-                  placeholderTextColor="#a8a29e"
+                  placeholderTextColor={COLORS.textTertiary}
                   value={trackingCode}
                   onChangeText={setTrackingCode}
                   editable={!skipTracking}

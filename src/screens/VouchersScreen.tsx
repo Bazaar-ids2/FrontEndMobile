@@ -425,7 +425,7 @@ export const VouchersScreen = () => {
               <TextInput
                 style={styles.formInput}
                 placeholder="ej. SAVE20"
-                placeholderTextColor="#78716c"
+                placeholderTextColor={COLORS.textTertiary}
                 value={form.code}
                 onChangeText={(text) =>
                   setForm({ ...form, code: text.toUpperCase() })
@@ -441,7 +441,7 @@ export const VouchersScreen = () => {
               <TextInput
                 style={styles.formInput}
                 placeholder="ej. 20"
-                placeholderTextColor="#78716c"
+                placeholderTextColor={COLORS.textTertiary}
                 value={form.discountPercentage}
                 onChangeText={(text) =>
                   setForm({ ...form, discountPercentage: text })
@@ -457,7 +457,7 @@ export const VouchersScreen = () => {
               <TextInput
                 style={styles.formInput}
                 placeholder="2026-12-31"
-                placeholderTextColor="#78716c"
+                placeholderTextColor={COLORS.textTertiary}
                 value={form.expirationDate}
                 onChangeText={(text) =>
                   setForm({
