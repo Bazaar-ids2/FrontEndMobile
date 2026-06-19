@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { View, ActivityIndicator, Text, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@context/AuthContext";
+import { useColors } from "@context/ThemeContext";
+import { AppColors } from "@constants/colors";
 
 /**
  * This route handles the Google OAuth deep link callback.
@@ -13,6 +15,8 @@ export default function AuthCallbackScreen() {
   const router = useRouter();
   const { token, refresh_token } = useLocalSearchParams<{ token?: string; refresh_token?: string }>();
   const { loginWithToken } = useAuth();
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
 
   useEffect(() => {
     const handleToken = async () => {
@@ -35,22 +39,22 @@ export default function AuthCallbackScreen() {
 
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color="#c2410c" />
+      <ActivityIndicator size="large" color={COLORS.primary} />
       <Text style={styles.text}>Iniciando sesión con Google…</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
     alignItems: "center",
     justifyContent: "center",
     gap: 16,
   },
   text: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 15,
     fontWeight: "500",
   },

@@ -2,11 +2,13 @@ import { CheckoutScreen } from "@screens/CheckoutScreen";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View, ActivityIndicator } from "react-native";
+import { useColors } from "@context/ThemeContext";
 
 export default function Checkout() {
   const params = useLocalSearchParams();
   const router = useRouter();
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const COLORS = useColors();
 
   useEffect(() => {
     // Capture any potential ID parameter from Mercado Pago or our backend
@@ -27,8 +29,8 @@ export default function Checkout() {
 
   if (isRedirecting) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#fef3c7" }}>
-        <ActivityIndicator size="large" color="#c2410c" />
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: COLORS.background }}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
     );
   }
