@@ -31,12 +31,12 @@ export default function RootLayout() {
   // ... existing handleDeepLink logic ...
   useEffect(() => {
     const handleDeepLink = (event: { url: string }) => {
-      console.log("[DeepLink] Received URL:", event.url);
+      // No logueamos la URL/params completos: el callback OAuth incluye el token.
       try {
         const parsed = Linking.parse(event.url);
-        console.log("[DeepLink] Parsed path:", parsed.path, "params:", JSON.stringify(parsed.queryParams));
+        if (__DEV__) console.log("[DeepLink] Parsed path:", parsed.path);
       } catch (e) {
-        console.warn("[DeepLink] Error parsing URL:", e);
+        if (__DEV__) console.warn("[DeepLink] Error parsing deep link");
       }
     };
 
