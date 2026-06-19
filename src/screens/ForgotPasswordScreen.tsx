@@ -27,7 +27,8 @@ export const ForgotPasswordScreen = () => {
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const isValidEmail = email.trim().length > 0 && email.includes("@");
+  // Validación robusta: requiere usuario@dominio.tld (antes "algo@" pasaba).
+  const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
   useEffect(() => {
     return () => {
