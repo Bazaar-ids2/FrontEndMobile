@@ -10,6 +10,7 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
+  withSequence,
   withTiming,
   Easing,
 } from "react-native-reanimated";
@@ -54,8 +55,25 @@ const AnimatedTabIcon = ({
     prevFocused.current = focused;
   }, [focused, scale]);
 
+  // Bounce the badge whenever the count goes up (e.g. añadir al carrito).
+  const badgeScale = useSharedValue(1);
+  const prevBadge = useRef(badge);
+  useEffect(() => {
+    if (badge != null && prevBadge.current != null && badge > prevBadge.current) {
+      badgeScale.value = withSequence(
+        withSpring(1.45, { damping: 6, stiffness: 280 }),
+        withSpring(1, { damping: 12, stiffness: 200 })
+      );
+    }
+    prevBadge.current = badge;
+  }, [badge, badgeScale]);
+
   const iconStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
+  }));
+
+  const badgeStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: badgeScale.value }],
   }));
 
   const icons = ICON_MAP[tabName] ?? ICON_MAP.index;
@@ -65,11 +83,11 @@ const AnimatedTabIcon = ({
     <Animated.View style={[tabStyles.iconWrapper, iconStyle]}>
       <Ionicons name={iconName} size={size} color={color} />
       {badge != null && badge > 0 && (
-        <View style={[tabStyles.badge, badgeBorderColor ? { borderColor: badgeBorderColor } : null]}>
+        <Animated.View style={[tabStyles.badge, badgeBorderColor ? { borderColor: badgeBorderColor } : null, badgeStyle]}>
           <Text style={tabStyles.badgeText}>
             {badge > 9 ? "9+" : badge}
           </Text>
-        </View>
+        </Animated.View>
       )}
     </Animated.View>
   );
