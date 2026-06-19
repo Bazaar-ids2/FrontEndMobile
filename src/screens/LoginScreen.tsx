@@ -28,6 +28,7 @@ import { apiClient } from "@services/api";
 import { API_ENDPOINTS } from "@constants/index";
 import { BORDER_RADIUS, AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SPACING } from "@constants/spacing";
 import { TEXT_STYLES } from "@constants/typography";
 
@@ -37,6 +38,7 @@ WebBrowser.maybeCompleteAuthSession();
 export const LoginScreen = () => {
   const COLORS = useColors();
   const styles = makeStyles(COLORS);
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { fromProtected } = useLocalSearchParams<{ fromProtected?: string | string[] }>();
   const { login, loginWithToken, loginWithPin, hasPin } = useAuth();
@@ -251,7 +253,7 @@ export const LoginScreen = () => {
 
       <ScrollView
         style={[styles.scroll, { backgroundColor: COLORS.primaryContainer }]}
-        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer }]}
+        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
         <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.titleContainer}>
