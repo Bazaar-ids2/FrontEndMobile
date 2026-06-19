@@ -164,7 +164,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     flex: 1,
   },
   card: {
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.outline,
     borderRadius: 10,
