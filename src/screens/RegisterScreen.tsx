@@ -157,9 +157,9 @@ export const RegisterScreen = () => {
           style={[styles.card, { backgroundColor: COLORS.white, borderColor: COLORS.gray[200] }]}
         >
           {registerError && (
-            <View style={[styles.errorBanner, { backgroundColor: COLORS.error[50] }]}>
-              <Ionicons name="alert-circle" size={18} color={COLORS.error[600]} />
-              <Text style={[styles.errorBannerText, { color: COLORS.error[700] }]}>{registerError}</Text>
+            <View style={[styles.errorBanner, { backgroundColor: COLORS.errorLighter }]}>
+              <Ionicons name="alert-circle" size={18} color={COLORS.error} />
+              <Text style={[styles.errorBannerText, { color: COLORS.errorDark }]}>{registerError}</Text>
             </View>
           )}
 
@@ -223,29 +223,29 @@ export const RegisterScreen = () => {
             <View style={{ marginTop: SPACING[3] }}>
               <View style={styles.checksRow}>
                 <CheckMark passed={checks.minLength} />
-                <Text style={[TEXT_STYLES.captionSmall, { color: checks.minLength ? COLORS.success[600] : COLORS.gray[500] }]}>
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.minLength ? COLORS.success : COLORS.gray[500] }]}>
                   8+ caracteres
                 </Text>
                 <View style={{ flex: 1 }} />
                 <CheckMark passed={checks.hasUppercase} />
-                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasUppercase ? COLORS.success[600] : COLORS.gray[500] }]}>
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasUppercase ? COLORS.success : COLORS.gray[500] }]}>
                   Mayúscula
                 </Text>
               </View>
               <View style={[styles.checksRow, { marginTop: SPACING[2] }]}>
                 <CheckMark passed={checks.hasLowercase} />
-                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasLowercase ? COLORS.success[600] : COLORS.gray[500] }]}>
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasLowercase ? COLORS.success : COLORS.gray[500] }]}>
                   Minúscula
                 </Text>
                 <View style={{ flex: 1 }} />
                 <CheckMark passed={checks.hasNumber} />
-                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasNumber ? COLORS.success[600] : COLORS.gray[500] }]}>
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasNumber ? COLORS.success : COLORS.gray[500] }]}>
                   Número
                 </Text>
               </View>
               <View style={[styles.checksRow, { marginTop: SPACING[2] }]}>
                 <CheckMark passed={checks.hasSpecial} />
-                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasSpecial ? COLORS.success[600] : COLORS.gray[500] }]}>
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasSpecial ? COLORS.success : COLORS.gray[500] }]}>
                   Símbolo especial
                 </Text>
               </View>
@@ -253,7 +253,7 @@ export const RegisterScreen = () => {
           )}
           
           {errors.password && (
-            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.error[600], marginTop: SPACING[3] }]}>
+            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.error, marginTop: SPACING[3] }]}>
               La contraseña no cumple todos los requisitos
             </Text>
           )}
@@ -268,12 +268,12 @@ export const RegisterScreen = () => {
             error={errors.confirmPassword}
           />
           {confirmPassword.length > 0 && !passwordsMatch && (
-            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.error[600], marginTop: SPACING[2] }]}>
+            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.error, marginTop: SPACING[2] }]}>
               Las contraseñas no coinciden
             </Text>
           )}
           {confirmPassword.length > 0 && passwordsMatch && (
-            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.success[600], marginTop: SPACING[2] }]}>
+            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.success, marginTop: SPACING[2] }]}>
               ✓ Las contraseñas coinciden
             </Text>
           )}
@@ -301,7 +301,7 @@ export const RegisterScreen = () => {
 };
 
 const CheckMark = ({ passed }: { passed: boolean }) => (
-  <Text style={{ color: passed ? COLORS.success[600] : COLORS.gray[400], fontWeight: "600" }}>
+  <Text style={{ color: passed ? COLORS.success : COLORS.gray[400], fontWeight: "600" }}>
     {passed ? "✓" : "○"}
   </Text>
 );

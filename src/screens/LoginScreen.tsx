@@ -267,9 +267,9 @@ export const LoginScreen = () => {
         >
           {/* Error banner */}
           {loginError && (
-            <View style={[styles.errorBanner, { backgroundColor: COLORS.error[50] }]}>
-              <Ionicons name="alert-circle" size={18} color={COLORS.error[600]} />
-              <Text style={[styles.errorBannerText, { color: COLORS.error[700] }]}>{loginError}</Text>
+            <View style={[styles.errorBanner, { backgroundColor: COLORS.errorLighter }]}>
+              <Ionicons name="alert-circle" size={18} color={COLORS.error} />
+              <Text style={[styles.errorBannerText, { color: COLORS.errorDark }]}>{loginError}</Text>
             </View>
           )}
 
