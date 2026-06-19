@@ -20,7 +20,8 @@ import { registerUser } from "@services/users";
 import { ApiRequestError } from "@services/api";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getErrorMessage } from "@utils/index";
-import { COLORS, BORDER_RADIUS } from "@constants/colors";
+import { COLORS, BORDER_RADIUS, AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 import { TEXT_STYLES } from "@constants/typography";
 
@@ -47,14 +48,16 @@ const strengthConfig: Record<
   Exclude<PasswordStrength, "none">,
   { label: string; color: string; progress: number; variant: "error" | "warning" | "success" }
 > = {
-  low: { label: "Baja", color: COLORS.error[500], progress: 0.33, variant: "error" },
-  medium: { label: "Media", color: COLORS.warning[500], progress: 0.66, variant: "warning" },
-  high: { label: "Alta", color: COLORS.success[500], progress: 1, variant: "success" },
+  low: { label: "Baja", color: COLORS.error, progress: 0.33, variant: "error" },
+  medium: { label: "Media", color: COLORS.warning, progress: 0.66, variant: "warning" },
+  high: { label: "Alta", color: COLORS.success, progress: 1, variant: "success" },
 };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const RegisterScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { showAlert } = useAppAlert();
   const [name, setName] = useState("");
@@ -302,7 +305,7 @@ const CheckMark = ({ passed }: { passed: boolean }) => (
   </Text>
 );
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: { flex: 1 },
   topSafeArea: { flex: 0 },
   topNav: {

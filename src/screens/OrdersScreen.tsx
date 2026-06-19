@@ -22,7 +22,8 @@ import { getProductById } from "@services/products";
 import { buildProductImageUrl } from "@services/products";
 import { getErrorMessage } from "@utils/index";
 import { ScreenLoader } from "@components/ScreenLoader";
-import { COLORS } from "@constants/colors";
+import { COLORS, AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import type { OrderApi, OrderApiStatus } from "@/types";
 import { NotificationBell } from "@components/index";
 
@@ -67,6 +68,8 @@ const formatDate = (dateStr?: string) => {
 
 // ── Component ────────────────────────────────────────────────────────────────
 export const OrdersScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { user } = useAuth();
   const [orders, setOrders] = useState<OrderApi[]>([]);
@@ -394,7 +397,7 @@ export const OrdersScreen = () => {
 };
 
 // ── Styles ───────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.primaryContainer },
   topSafeArea: { backgroundColor: COLORS.primary },
 

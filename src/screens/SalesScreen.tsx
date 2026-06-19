@@ -17,7 +17,8 @@ import { getOrdersBySeller } from "@services/orders";
 import { getProductById, getSellerListings } from "@services/products";
 import { getErrorMessage } from "@utils/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
-import { COLORS } from "@constants/colors";
+import { COLORS, AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { ScreenLoader } from "@components/ScreenLoader";
 import type { OrderApi, OrderApiStatus, ProductCardItem, ProductDetailItem } from "@/types";
 import { NotificationBell } from "@components/index";
@@ -48,6 +49,8 @@ const formatDate = (dateStr?: string) => {
 
 // ── Component ─────────────────────────────────────────────────────────────
 export const SalesScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { user } = useAuth();
   const [orders, setOrders] = useState<OrderApi[]>([]);
@@ -349,7 +352,7 @@ export const SalesScreen = () => {
 };
 
 // ── Styles ───────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.primaryContainer },
   topSafeArea: { backgroundColor: COLORS.primary },
 
