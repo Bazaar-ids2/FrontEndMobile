@@ -3,9 +3,9 @@ import {
   View,
   ViewStyle,
   StyleProp,
-  TouchableOpacity,
   TouchableOpacityProps,
 } from 'react-native';
+import { AnimatedPressable } from './AnimatedPressable';
 import {
   SHADOWS,
   BORDER_RADIUS,
@@ -81,8 +81,7 @@ export const Card: React.FC<CardProps> = ({
 
   if (pressable) {
     return (
-      <TouchableOpacity
-        activeOpacity={0.7}
+      <AnimatedPressable
         onPress={onPress}
         style={[cardStyle, style]}
         accessibilityRole={accessibilityRole}
@@ -91,7 +90,7 @@ export const Card: React.FC<CardProps> = ({
         {...(props as TouchableOpacityProps)}
       >
         {children}
-      </TouchableOpacity>
+      </AnimatedPressable>
     );
   }
 
