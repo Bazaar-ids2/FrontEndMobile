@@ -21,7 +21,7 @@ import { getCategories, getRecentProducts, getProductsByCategory } from "@servic
 import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import type { CategoryApi, ProductCardItem } from "@/types";
 import Animated, { FadeInRight, FadeInUp, FadeInDown } from "react-native-reanimated";
-import { AnimatedPressable, NotificationBell, SkeletonLoader } from "@components/index";
+import { AnimatedPressable, NotificationBell, SkeletonLoader, FadeInImage } from "@components/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
@@ -342,7 +342,7 @@ export const HomeScreen = () => {
                     onPress={() => router.push(`/product/${item.id}`)}
                   >
                     {item.image ? (
-                      <Image source={{ uri: item.image }} style={styles.horizontalProductImage} />
+                      <FadeInImage source={{ uri: item.image }} style={styles.horizontalProductImage} />
                     ) : (
                       <View style={styles.horizontalProductImagePlaceholder}>
                         <Ionicons name="image-outline" size={24} color={COLORS.gray[400]} />
@@ -586,7 +586,7 @@ export const HomeScreen = () => {
               onPress={() => router.push(`/product/${item.id}`)}
             >
               {item.image ? (
-                <Image source={{ uri: item.image }} style={styles.productImage} />
+                <FadeInImage source={{ uri: item.image }} style={styles.productImage} />
               ) : (
                 <View style={styles.productImagePlaceholder}>
                   <Ionicons name="image-outline" size={32} color={COLORS.gray[400]} />

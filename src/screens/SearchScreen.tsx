@@ -23,10 +23,11 @@ import {
   searchProducts,
 } from "@services/products";
 import type { CategoryApi, ProductCardItem } from "@/types";
-import { 
-  AnimatedPressable, 
+import {
+  AnimatedPressable,
   NotificationBell,
-  ScreenLoader
+  ScreenLoader,
+  FadeInImage
 } from "@components/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { AppColors } from "@constants/colors";
@@ -691,7 +692,7 @@ export const SearchScreen = () => {
                 >
                   <AnimatedPressable style={styles.productCard} onPress={() => router.push(`/product/${item.id}`)}>
                     {item.image ? (
-                      <Image source={{ uri: item.image }} style={styles.productImage} />
+                      <FadeInImage source={{ uri: item.image }} style={styles.productImage} />
                     ) : (
                       <View style={styles.productImagePlaceholder}>
                         <Ionicons name="image-outline" size={32} color={COLORS.gray[200]} />

@@ -17,6 +17,12 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withSequence,
+} from "react-native-reanimated";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
@@ -28,7 +34,7 @@ import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import type { ProductDetailItem } from "@/types";
 import { API_BASE_URL } from "@constants/index";
-import { NotificationBell } from "@components/index";
+import { NotificationBell, AnimatedHeart, FadeInImage } from "@components/index";
 
 export const ProductDetailScreen = () => {
   const COLORS = useColors();
@@ -47,6 +53,11 @@ export const ProductDetailScreen = () => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+  const addBtnScale = useSharedValue(1);
+  const addBtnAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: addBtnScale.value }],
+  }));
   const [isTogglingState, setIsTogglingState] = useState(false);
   const [productState, setProductState] = useState<string>("ENABLE");
   const [isEditingStock, setIsEditingStock] = useState(false);
@@ -184,15 +195,14 @@ export const ProductDetailScreen = () => {
     setIsAddingToCart(true);
     try {
       await addItem(Number(product.id), quantity);
-      showAlert({
-        type: "success",
-        title: "Agregado al carrito",
-        message: `${product.name} (x${quantity}) se agregó al carrito`,
-        buttons: [
-          { text: "Seguir comprando", style: "cancel" },
-          { text: "Ir al carrito", onPress: () => router.push("/(tabs)/cart") },
-        ],
-      });
+      // Premium in-place feedback: morph the button to a success state with a
+      // little spring, instead of interrupting the flow with a modal.
+      setJustAdded(true);
+      addBtnScale.value = withSequence(
+        withSpring(1.04, { damping: 6, stiffness: 320 }),
+        withSpring(1, { damping: 12, stiffness: 220 })
+      );
+      setTimeout(() => setJustAdded(false), 1800);
     } catch (err) {
       showAlert({
         type: "error",
@@ -305,7 +315,7 @@ export const ProductDetailScreen = () => {
                   key={`${uri}-${index}`} activeOpacity={0.97}
                   onPress={() => { setCurrentImageIndex(index); setIsImageViewerOpen(true); }}
                 >
-                  <Image source={{ uri }} style={[styles.productImage, { width: screenWidth }]} resizeMode="contain" />
+                  <FadeInImage source={{ uri }} style={[styles.productImage, { width: screenWidth }]} resizeMode="contain" />
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -325,17 +335,14 @@ export const ProductDetailScreen = () => {
           )}
 
           <View style={styles.imageActionsWrapper}>
-            <TouchableOpacity
-              style={styles.imageActionButtonCircle}
-              activeOpacity={0.7}
+            <AnimatedHeart
+              active={isFavorite}
               onPress={handleToggleFavorite}
-            >
-              <Ionicons
-                name={isFavorite ? "heart" : "heart-outline"}
-                size={22}
-                color={isFavorite ? COLORS.error : COLORS.gray[700]}
-              />
-            </TouchableOpacity>
+              size={22}
+              style={styles.imageActionButtonCircle}
+              activeColor={COLORS.error}
+              inactiveColor={COLORS.gray[700]}
+            />
 
             <TouchableOpacity 
               style={styles.imageActionButtonCircle} 
@@ -584,23 +591,31 @@ export const ProductDetailScreen = () => {
                   </View>
                 ) : null}
 
-                <TouchableOpacity
-                  style={[
-                    styles.addToCartButton,
-                    (isOutOfStock || isAddingToCart) ? styles.addToCartButtonDisabled : undefined,
-                  ]}
-                  activeOpacity={0.8}
-                  onPress={handleAddToCart}
-                  disabled={Boolean(isOutOfStock) || isAddingToCart}
-                >
-                  {isAddingToCart ? (
-                    <ActivityIndicator size="small" color={COLORS.white} />
-                  ) : (
-                    <Text style={styles.addToCartText}>
-                      {isOutOfStock ? "Sin stock" : "Agregar al carrito"}
-                    </Text>
-                  )}
-                </TouchableOpacity>
+                <Animated.View style={[addBtnAnimStyle, { flex: 1 }]}>
+                  <TouchableOpacity
+                    style={[
+                      styles.addToCartButton,
+                      justAdded ? styles.addToCartButtonSuccess : undefined,
+                      (isOutOfStock || isAddingToCart) ? styles.addToCartButtonDisabled : undefined,
+                    ]}
+                    activeOpacity={0.85}
+                    onPress={handleAddToCart}
+                    disabled={Boolean(isOutOfStock) || isAddingToCart || justAdded}
+                  >
+                    {isAddingToCart ? (
+                      <ActivityIndicator size="small" color={COLORS.white} />
+                    ) : justAdded ? (
+                      <View style={styles.addToCartSuccessRow}>
+                        <Ionicons name="checkmark-circle" size={20} color={COLORS.white} />
+                        <Text style={styles.addToCartText}>¡Agregado!</Text>
+                      </View>
+                    ) : (
+                      <Text style={styles.addToCartText}>
+                        {isOutOfStock ? "Sin stock" : "Agregar al carrito"}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </Animated.View>
               </>
             )}
           </View>
@@ -1056,6 +1071,15 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     opacity: 0.45,
     shadowOpacity: 0,
     elevation: 0,
+  },
+  addToCartButtonSuccess: {
+    backgroundColor: COLORS.success,
+    shadowColor: COLORS.success,
+  },
+  addToCartSuccessRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   addToCartText: {
     color: COLORS.white,

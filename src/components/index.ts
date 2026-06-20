@@ -8,6 +8,8 @@ export { ScreenLoader } from './ScreenLoader';
 
 // Base components
 export { AnimatedPressable } from './AnimatedPressable';
+export { AnimatedHeart } from './AnimatedHeart';
+export { FadeInImage } from './FadeInImage';
 export { Button } from './Button';
 export { TextInput } from './TextInput';
 export { Card, CardSkeleton } from './Card';
