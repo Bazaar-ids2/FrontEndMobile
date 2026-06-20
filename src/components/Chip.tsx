@@ -13,7 +13,8 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, BORDER_RADIUS } from '@/constants/colors';
+import { BORDER_RADIUS } from '@/constants/colors';
+import { useColors } from '@context/ThemeContext';
 import { SPACING, ICON_SIZES } from '@/constants/spacing';
 import { FONT_SIZES, FONT_WEIGHTS } from '@/constants/typography';
 
@@ -60,6 +61,7 @@ export const Chip: React.FC<ChipProps> = ({
   onPress,
   ...props
 }) => {
+  const COLORS = useColors();
   const scale = useSharedValue(1);
 
   const handlePressIn = useCallback(() => {

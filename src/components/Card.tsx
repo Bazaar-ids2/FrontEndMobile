@@ -3,14 +3,14 @@ import {
   View,
   ViewStyle,
   StyleProp,
-  TouchableOpacity,
   TouchableOpacityProps,
 } from 'react-native';
+import { AnimatedPressable } from './AnimatedPressable';
 import {
-  COLORS,
   SHADOWS,
   BORDER_RADIUS,
 } from '@/constants/colors';
+import { useColors } from '@context/ThemeContext';
 import { SPACING } from '@/constants/spacing';
 
 export type CardVariant = 'elevated' | 'filled' | 'outlined';
@@ -65,13 +65,14 @@ export const Card: React.FC<CardProps> = ({
   accessibilityHint,
   ...props
 }) => {
+  const COLORS = useColors();
   const cardStyle: ViewStyle = {
     borderRadius: BORDER_RADIUS.lg,
     padding,
     backgroundColor:
       variant === 'filled' ? COLORS.gray[100] :
-      variant === 'outlined' ? COLORS.white :
-      COLORS.white,
+      variant === 'outlined' ? COLORS.surface :
+      COLORS.surface,
     borderWidth: variant === 'outlined' ? 1 : 0,
     borderColor: variant === 'outlined' ? COLORS.outline : 'transparent',
     ...(variant === 'elevated' && SHADOWS.md),
@@ -80,8 +81,7 @@ export const Card: React.FC<CardProps> = ({
 
   if (pressable) {
     return (
-      <TouchableOpacity
-        activeOpacity={0.7}
+      <AnimatedPressable
         onPress={onPress}
         style={[cardStyle, style]}
         accessibilityRole={accessibilityRole}
@@ -90,7 +90,7 @@ export const Card: React.FC<CardProps> = ({
         {...(props as TouchableOpacityProps)}
       >
         {children}
-      </TouchableOpacity>
+      </AnimatedPressable>
     );
   }
 
@@ -101,6 +101,7 @@ export const Card: React.FC<CardProps> = ({
  * Skeleton card for loading states
  */
 export const CardSkeleton: React.FC<{ height?: number }> = ({ height = 200 }) => {
+  const COLORS = useColors();
   return (
     <View
       style={{

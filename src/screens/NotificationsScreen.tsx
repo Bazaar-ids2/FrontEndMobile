@@ -18,19 +18,27 @@ import {
   markAllNotificationsAsRead
 } from "@services/notifications";
 import { NotificationData } from "@/types";
-import { Alert } from "react-native";
+import { AppColors, getStatusColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
+import { useAppAlert } from "@context/AppAlertContext";
 
-const NOTIFICATION_ICON: Record<
-  string,
-  { name: keyof typeof Ionicons.glyphMap; color: string; bg: string }
-> = {
-  order_status_changed: { name: "bag-outline", color: "#c2410c", bg: "#fff7ed" },
-  low_stock: { name: "warning-outline", color: "#d97706", bg: "#fef3c7" },
-  low_stock_in_wishlist: { name: "heart-outline", color: "#e11d48", bg: "#fff1f2" },
-  general: { name: "information-circle-outline", color: "#2563eb", bg: "#dbeafe" },
+type NotifIconConf = { name: keyof typeof Ionicons.glyphMap; color: string; bg: string };
+
+const makeNotificationIcons = (COLORS: AppColors): Record<string, NotifIconConf> => {
+  const s = getStatusColors(COLORS);
+  return {
+    order_status_changed: { name: "bag-outline", color: s.primary.fg, bg: s.primary.bg },
+    low_stock: { name: "warning-outline", color: s.warning.fg, bg: s.warning.bg },
+    low_stock_in_wishlist: { name: "heart-outline", color: s.error.fg, bg: s.error.bg },
+    general: { name: "information-circle-outline", color: s.info.fg, bg: s.info.bg },
+  };
 };
 
 export const NotificationsScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
+  const NOTIFICATION_ICON = makeNotificationIcons(COLORS);
+  const { showAlert } = useAppAlert();
   const router = useRouter();
   const [notifications, setNotifications] = useState<NotificationData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,7 +126,7 @@ export const NotificationsScreen = () => {
       setNotifications((prev) => prev.map((n) => ({ ...n, status: "read" })));
     } catch (error) {
       console.error("[Notifications] Error marking all as read:", error);
-      Alert.alert("Error", "No se pudieron marcar todas como leídas.");
+      showAlert({ type: "error", title: "Error", message: "No se pudieron marcar todas como leídas." });
     }
   };
 
@@ -204,7 +212,7 @@ export const NotificationsScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
@@ -238,7 +246,7 @@ export const NotificationsScreen = () => {
       {/* List */}
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#c2410c" />
+          <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
       ) : (
         <FlatList
@@ -248,7 +256,7 @@ export const NotificationsScreen = () => {
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#c2410c"]} />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} tintColor={COLORS.primary} />
           }
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           onEndReached={handleLoadMore}
@@ -256,7 +264,7 @@ export const NotificationsScreen = () => {
           ListFooterComponent={
             loadingMore ? (
               <View style={styles.footerLoader}>
-                <ActivityIndicator size="small" color="#c2410c" />
+                <ActivityIndicator size="small" color={COLORS.primary} />
               </View>
             ) : null
           }
@@ -265,7 +273,7 @@ export const NotificationsScreen = () => {
               <Ionicons
                 name="notifications-off-outline"
                 size={48}
-                color="#d6d3d1"
+                color={COLORS.gray[400]}
               />
               <Text style={styles.emptyText}>No tenés notificaciones</Text>
             </View>
@@ -276,16 +284,16 @@ export const NotificationsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingTop: 12,
     paddingBottom: 10,
     paddingHorizontal: 14,
@@ -311,15 +319,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   unreadBanner: {
-
-    backgroundColor: "#fff7ed",
+    backgroundColor: COLORS.primaryContainer,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#fed7aa",
+    borderBottomColor: COLORS.outlineVariant,
   },
   unreadBannerText: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 13,
     fontWeight: "600",
   },
@@ -328,7 +335,7 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: 1,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     marginLeft: 66,
   },
   notifRow: {
@@ -338,7 +345,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   notifRowUnread: {
-    backgroundColor: "#fffbeb",
+    backgroundColor: COLORS.primaryContainer,
   },
   notifIcon: {
     width: 40,
@@ -357,7 +364,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   notifTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "400",
     flex: 1,
@@ -369,15 +376,15 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   notifBody: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 13,
     lineHeight: 18,
   },
   notifDate: {
-    color: "#a8a29e",
+    color: COLORS.textTertiary,
     fontSize: 11,
     marginTop: 2,
   },
@@ -387,7 +394,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emptyText: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
   },
   footerLoader: {

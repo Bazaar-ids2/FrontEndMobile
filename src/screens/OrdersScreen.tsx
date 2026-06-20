@@ -8,10 +8,8 @@ import {
   ScrollView,
   Modal,
   ActivityIndicator,
-  Image,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { useFocusEffect } from "@react-navigation/native";
+import { useRouter, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -20,26 +18,29 @@ import { useAppAlert } from "@context/AppAlertContext";
 import { getOrdersByBuyer, updateOrderStatus } from "@services/orders";
 import { getProductById } from "@services/products";
 import { buildProductImageUrl } from "@services/products";
-import { getErrorMessage } from "@utils/index";
+import { getErrorMessage , formatPrice} from "@utils/index";
 import { ScreenLoader } from "@components/ScreenLoader";
-import { COLORS } from "@constants/colors";
+import { AppColors, getStatusColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import type { OrderApi, OrderApiStatus } from "@/types";
-import { NotificationBell } from "@components/index";
+import { NotificationBell, FadeInImage } from "@components/index";
 
-// ── Status config ────────────────────────────────────────────────────────────
-const STATUS_CONFIG: Record<
-  OrderApiStatus,
-  { label: string; color: string; bg: string; icon: string; step: number }
-> = {
-  PENDING_PAYMENT:  { label: "Pendiente de pago",  color: COLORS.warningDark,  bg: "#fff7ed", icon: "card-outline",          step: 0 },
-  CONFIRMED:        { label: "Confirmada",          color: COLORS.successDark,  bg: "#f0fdf4", icon: "checkmark-circle-outline", step: 1 },
-  IN_PREPARATION:   { label: "En preparación",     color: COLORS.primaryLight,  bg: "#fff4ee", icon: "construct-outline",       step: 2 },
-  SHIPPED:          { label: "En camino",           color: COLORS.info,          bg: "#eff6ff", icon: "bicycle-outline",         step: 3 },
-  DELIVERED:        { label: "Entregada",           color: COLORS.successDark,  bg: "#f0fdf4", icon: "bag-check-outline",        step: 4 },
-  CANCELLED:        { label: "Cancelada",           color: COLORS.errorDark,    bg: "#fef2f2", icon: "close-circle-outline",    step: -1 },
-  PAYMENT_REJECTED: { label: "Pago rechazado",     color: COLORS.errorDark,    bg: "#fef2f2", icon: "card-outline",            step: -1 },
-  REFUND_IN_PROGRESS: { label: "Reembolso en curso", color: COLORS.gray[600], bg: COLORS.gray[100], icon: "refresh-outline",  step: -1 },
-  REFUND_PROCESSED: { label: "Reembolsada",        color: COLORS.gray[500],    bg: COLORS.gray[100], icon: "checkmark-done-outline", step: -1 },
+// ── Status config (theme-aware) ──────────────────────────────────────────────
+type OrderStatusVisual = { label: string; color: string; bg: string; icon: string; step: number };
+
+const makeStatusConfig = (COLORS: AppColors): Record<OrderApiStatus, OrderStatusVisual> => {
+  const s = getStatusColors(COLORS);
+  return {
+    PENDING_PAYMENT:    { label: "Pendiente de pago",  color: s.warning.fg, bg: s.warning.bg, icon: "card-outline",            step: 0 },
+    CONFIRMED:          { label: "Confirmada",          color: s.success.fg, bg: s.success.bg, icon: "checkmark-circle-outline", step: 1 },
+    IN_PREPARATION:     { label: "En preparación",     color: s.primary.fg, bg: s.primary.bg, icon: "construct-outline",       step: 2 },
+    SHIPPED:            { label: "En camino",           color: s.info.fg,    bg: s.info.bg,    icon: "bicycle-outline",         step: 3 },
+    DELIVERED:          { label: "Entregada",           color: s.success.fg, bg: s.success.bg, icon: "bag-check-outline",       step: 4 },
+    CANCELLED:          { label: "Cancelada",           color: s.error.fg,   bg: s.error.bg,   icon: "close-circle-outline",    step: -1 },
+    PAYMENT_REJECTED:   { label: "Pago rechazado",     color: s.error.fg,   bg: s.error.bg,   icon: "card-outline",            step: -1 },
+    REFUND_IN_PROGRESS: { label: "Reembolso en curso", color: s.neutral.fg, bg: s.neutral.bg, icon: "refresh-outline",         step: -1 },
+    REFUND_PROCESSED:   { label: "Reembolsada",        color: s.neutral.fg, bg: s.neutral.bg, icon: "checkmark-done-outline",  step: -1 },
+  };
 };
 
 const STATUS_STEPS = ["PENDING_PAYMENT","CONFIRMED","IN_PREPARATION","SHIPPED","DELIVERED"] as OrderApiStatus[];
@@ -67,6 +68,9 @@ const formatDate = (dateStr?: string) => {
 
 // ── Component ────────────────────────────────────────────────────────────────
 export const OrdersScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
+  const STATUS_CONFIG = makeStatusConfig(COLORS);
   const router = useRouter();
   const { user } = useAuth();
   const [orders, setOrders] = useState<OrderApi[]>([]);
@@ -182,7 +186,7 @@ export const OrdersScreen = () => {
         <View style={styles.orderCardTop}>
           <View style={styles.orderImageWrap}>
             {thumb ? (
-              <Image source={{ uri: thumb }} style={styles.orderImage} />
+              <FadeInImage source={{ uri: thumb }} style={styles.orderImage} />
             ) : (
               <Ionicons name="bag-outline" size={26} color={COLORS.gray[300]} />
             )}
@@ -231,7 +235,7 @@ export const OrdersScreen = () => {
               </View>
             )}
             <Text style={styles.orderPriceLabel}>Total</Text>
-            <Text style={styles.orderPrice}>${total.toLocaleString("es-AR")}</Text>
+            <Text style={styles.orderPrice}>{formatPrice(total)}</Text>
           </View>
 
           <View style={styles.orderActions}>
@@ -394,8 +398,8 @@ export const OrdersScreen = () => {
 };
 
 // ── Styles ───────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.primaryContainer },
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.background },
   topSafeArea: { backgroundColor: COLORS.primary },
 
   // Header
@@ -424,7 +428,7 @@ const styles = StyleSheet.create({
   filtersContainer: { paddingTop: 12, paddingBottom: 8, paddingLeft: 14 },
   filtersRow: { gap: 8, paddingRight: 14 },
   filterChip: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7,
     borderWidth: 1, borderColor: COLORS.gray[200],
     shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
@@ -439,7 +443,7 @@ const styles = StyleSheet.create({
 
   // Order Card
   orderCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 20,
     padding: 16,
     shadowColor: "#000",
@@ -532,7 +536,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderTopLeftRadius: 28, borderTopRightRadius: 28,
     padding: 28, paddingBottom: 40, alignItems: "center", gap: 8,
   },

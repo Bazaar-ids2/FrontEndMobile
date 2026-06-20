@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Image,
 } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -14,10 +13,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getInitials } from "@utils/index";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
-import { AnimatedPressable, NotificationBell } from "@components/index";
-import { COLORS } from "@constants/colors";
+import { AnimatedPressable, NotificationBell, FadeInImage } from "@components/index";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 export const ProfileScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { logout, user, refreshUser } = useAuth();
   const displayName = (user?.name && user.name.trim()) ? user.name : (user?.email ?? "Usuario");
@@ -56,7 +58,7 @@ export const ProfileScreen = () => {
           <View style={styles.avatarRing}>
             <View style={styles.avatar}>
               {profilePicture ? (
-                <Image source={{ uri: profilePicture }} style={styles.avatarImage} />
+                <FadeInImage source={{ uri: profilePicture }} style={styles.avatarImage} />
               ) : (
                 <Text style={styles.avatarText}>{initials}</Text>
               )}
@@ -176,10 +178,10 @@ export const ProfileScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: COLORS.primary,
@@ -309,7 +311,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   menuGroup: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 18,
     overflow: "hidden",
     marginBottom: 8,

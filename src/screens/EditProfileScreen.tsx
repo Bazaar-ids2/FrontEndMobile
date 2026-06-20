@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
-  Image,
   ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -18,11 +17,15 @@ import * as ImagePicker from "expo-image-picker";
 import { updateProfile, updateProfilePicture } from "@services/users";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getInitials, getErrorMessage } from "@utils/index";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
+import { FadeInImage } from "@components/index";
 
 const MAX_DESCRIPTION = 500;
 
 export const EditProfileScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { user, refreshUser } = useAuth();
   const { showAlert } = useAppAlert();
@@ -144,7 +147,7 @@ export const EditProfileScreen = () => {
               {isUploading ? (
                 <ActivityIndicator size="large" color={COLORS.primary} />
               ) : user?.profile_picture_url ? (
-                <Image source={{ uri: user.profile_picture_url }} style={styles.avatarImage} />
+                <FadeInImage source={{ uri: user.profile_picture_url }} style={styles.avatarImage} />
               ) : (
                 <Text style={styles.avatarText}>{initials}</Text>
               )}
@@ -239,10 +242,10 @@ export const EditProfileScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: COLORS.primary,
@@ -365,7 +368,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   fieldCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },

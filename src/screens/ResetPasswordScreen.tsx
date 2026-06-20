@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -16,12 +15,18 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { resetPassword } from "../services/users";
 import { getErrorMessage } from "@utils/index";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
+import { useAppAlert } from "@context/AppAlertContext";
 
 interface ResetPasswordScreenProps {
   token?: string;
 }
 
 export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
+  const { showAlert } = useAppAlert();
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -32,9 +37,9 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
 
   const handleReset = async () => {
     if (!isValid) {
-      if (!token) Alert.alert("Error", "Token de recuperación no válido.");
-      else if (password.length < 6) Alert.alert("Error", "La contraseña debe tener al menos 6 caracteres.");
-      else Alert.alert("Error", "Las contraseñas no coinciden.");
+      if (!token) showAlert({ type: "error", title: "Error", message: "Token de recuperación no válido." });
+      else if (password.length < 6) showAlert({ type: "error", title: "Error", message: "La contraseña debe tener al menos 6 caracteres." });
+      else showAlert({ type: "error", title: "Error", message: "Las contraseñas no coinciden." });
       return;
     }
 
@@ -43,7 +48,7 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
       await resetPassword(token, password);
       setSuccess(true);
     } catch (error: unknown) {
-      Alert.alert("No se pudo restablecer", getErrorMessage(error, "No se pudo restablecer la contraseña. El enlace puede haber expirado."));
+      showAlert({ type: "error", title: "No se pudo restablecer", message: getErrorMessage(error, "No se pudo restablecer la contraseña. El enlace puede haber expirado.") });
     } finally {
       setLoading(false);
     }
@@ -65,7 +70,7 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.topNav}>
@@ -85,7 +90,7 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
             <TextInput
               style={styles.input}
               placeholder="Mínimo 6 caracteres"
-              placeholderTextColor="#78716c"
+              placeholderTextColor={COLORS.textTertiary}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
@@ -95,7 +100,7 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
             <TextInput
               style={styles.input}
               placeholder="Repetí tu contraseña"
-              placeholderTextColor="#78716c"
+              placeholderTextColor={COLORS.textTertiary}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               secureTextEntry
@@ -117,7 +122,7 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
         ) : (
           <View style={styles.card}>
             <View style={styles.checkCircle}>
-              <Ionicons name="checkmark-circle" size={56} color="#2e7820" />
+              <Ionicons name="checkmark-circle" size={56} color={COLORS.success} />
             </View>
             <Text style={styles.sentText}>
               ¡Tu contraseña fue actualizada con éxito!
@@ -135,17 +140,17 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
     justifyContent: "center",
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   topNav: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     height: 56,
     alignItems: "center",
     justifyContent: "center",
@@ -159,9 +164,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   card: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 10,
     marginHorizontal: 16,
     marginTop: 35,
@@ -170,35 +175,36 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cardTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: "700",
     textAlign: "center",
   },
   cardSubtitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 11,
     textAlign: "center",
     marginTop: 7,
   },
   label: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 11,
     fontWeight: "600",
     marginTop: 20,
     marginBottom: 7,
   },
   input: {
-    backgroundColor: "#f9f9f9",
+    backgroundColor: COLORS.gray[100],
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 6,
     height: 45,
     paddingHorizontal: 16,
     fontSize: 11,
+    color: COLORS.textPrimary,
   },
   submitButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 6,
     height: 48,
     alignItems: "center",
@@ -218,7 +224,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sentText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "500",
     textAlign: "center",
@@ -226,12 +232,12 @@ const styles = StyleSheet.create({
   },
   errorText: {
     textAlign: "center",
-    color: "#b91c1c",
+    color: COLORS.error,
     fontSize: 15,
     marginBottom: 20,
   },
   backLink: {
-    color: "#c2410c",
+    color: COLORS.primary,
     textAlign: "center",
     fontWeight: "600",
   },

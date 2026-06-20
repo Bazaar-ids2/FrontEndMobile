@@ -6,7 +6,6 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -16,12 +15,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getInitials, getErrorMessage } from "@utils/index";
+import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import { getOrderById, updateOrderStatus, createOrderPreference } from "@services/orders";
 import { getProductById } from "@services/products";
 import { getPublicProfile } from "@services/users";
 import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
-import { NotificationBell } from "@components/index";
+import { NotificationBell, FadeInImage } from "@components/index";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 type TimelineStatus = OrderApiStatus;
 
@@ -133,6 +134,8 @@ const buildTimeline = (order: OrderApi): TimelineEntry[] => {
 };
 
 export const OrderDetailScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
@@ -290,7 +293,7 @@ export const OrderDetailScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
@@ -308,7 +311,7 @@ export const OrderDetailScreen = () => {
 
       {isLoading ? (
         <View style={styles.feedbackState}>
-          <ActivityIndicator size="small" color="#c2410c" />
+          <ActivityIndicator size="small" color={COLORS.primary} />
           <Text style={styles.feedbackText}>Cargando orden...</Text>
         </View>
       ) : error || !order ? (
@@ -355,7 +358,7 @@ export const OrderDetailScreen = () => {
                   >
                     <View style={[styles.participantAvatar, isBlocked && styles.participantAvatarBlocked]}>
                       {profiles[sellerId]?.profile_picture_url ? (
-                        <Image source={{ uri: profiles[sellerId].profile_picture_url }} style={styles.participantAvatarImage} />
+                        <FadeInImage source={{ uri: profiles[sellerId].profile_picture_url }} style={styles.participantAvatarImage} />
                       ) : (
                         <Text style={styles.participantAvatarText}>
                           {getInitials(isBlocked ? "Usuario Bloqueado" : (profiles[sellerId]?.name || order.items.find(i => i.sellerId === sellerId)?.sellerName))}
@@ -371,7 +374,7 @@ export const OrderDetailScreen = () => {
                       )}
                     </View>
                     {!isBlocked && (
-                      <Ionicons name="chevron-forward" size={16} color="#a8a29e" style={{ marginLeft: "auto" }} />
+                      <Ionicons name="chevron-forward" size={16} color={COLORS.textTertiary} style={{ marginLeft: "auto" }} />
                     )}
                   </TouchableOpacity>
                 );
@@ -383,8 +386,8 @@ export const OrderDetailScreen = () => {
               <View style={styles.card}>
                 <Text style={styles.sectionLabel}>Dirección de entrega</Text>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-                  <Ionicons name="location-outline" size={18} color="#78716c" style={{ marginTop: 1 }} />
-                  <Text style={{ color: "#1c1917", fontSize: 13, flex: 1 }}>{order.deliveryAddress}</Text>
+                  <Ionicons name="location-outline" size={18} color={COLORS.textSecondary} style={{ marginTop: 1 }} />
+                  <Text style={{ color: COLORS.textPrimary, fontSize: 13, flex: 1 }}>{order.deliveryAddress}</Text>
                 </View>
               </View>
             ) : null}
@@ -397,9 +400,9 @@ export const OrderDetailScreen = () => {
                   <View style={styles.productRow}>
                     <View style={styles.productImage}>
                       {item.image ? (
-                        <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
+                        <FadeInImage source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
                       ) : (
-                        <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                        <Ionicons name="image-outline" size={28} color={COLORS.gray[400]} />
                       )}
                     </View>
                     <View style={styles.productInfo}>
@@ -407,7 +410,7 @@ export const OrderDetailScreen = () => {
                         {item.productName}
                       </Text>
                       <Text style={styles.productPrice}>
-                        ${item.unitPrice.toLocaleString("es-AR")}
+                        {formatPrice(item.unitPrice)}
                       </Text>
                       <Text style={styles.productQty}>
                         {item.quantity}{" "}
@@ -420,7 +423,7 @@ export const OrderDetailScreen = () => {
                   )}
                 </View>
               ))}
-              <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#f5f5f4", gap: 4 }}>
+              <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: COLORS.gray[100], gap: 4 }}>
                 {(() => {
                   const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
                   if (order.discountPercentage) {
@@ -429,19 +432,19 @@ export const OrderDetailScreen = () => {
                     return (
                       <>
                         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                          <Text style={{ color: "#78716c", fontSize: 14 }}>Subtotal</Text>
-                          <Text style={{ color: "#1c1917", fontSize: 14 }}>${subtotal.toLocaleString("es-AR")}</Text>
+                          <Text style={{ color: COLORS.textSecondary, fontSize: 14 }}>Subtotal</Text>
+                          <Text style={{ color: COLORS.textPrimary, fontSize: 14 }}>{formatPrice(subtotal)}</Text>
                         </View>
                         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                          <Text style={{ color: "#2e7820", fontSize: 14 }}>
+                          <Text style={{ color: COLORS.success, fontSize: 14 }}>
                             Descuento ({order.discountPercentage}%)
                           </Text>
-                          <Text style={{ color: "#2e7820", fontSize: 14 }}>-${discount.toLocaleString("es-AR")}</Text>
+                          <Text style={{ color: COLORS.success, fontSize: 14 }}>-{formatPrice(discount)}</Text>
                         </View>
                         <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 4 }}>
-                          <Text style={{ color: "#1c1917", fontSize: 16, fontWeight: "700" }}>Total</Text>
-                          <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
-                            ${finalTotal.toLocaleString("es-AR")}
+                          <Text style={{ color: COLORS.textPrimary, fontSize: 16, fontWeight: "700" }}>Total</Text>
+                          <Text style={{ color: COLORS.primary, fontSize: 16, fontWeight: "700" }}>
+                            {formatPrice(finalTotal)}
                           </Text>
                         </View>
                       </>
@@ -449,9 +452,9 @@ export const OrderDetailScreen = () => {
                   }
                   return (
                     <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                      <Text style={{ color: "#1c1917", fontSize: 16, fontWeight: "700" }}>Total</Text>
-                      <Text style={{ color: "#c2410c", fontSize: 16, fontWeight: "700" }}>
-                        ${subtotal.toLocaleString("es-AR")}
+                      <Text style={{ color: COLORS.textPrimary, fontSize: 16, fontWeight: "700" }}>Total</Text>
+                      <Text style={{ color: COLORS.primary, fontSize: 16, fontWeight: "700" }}>
+                        {formatPrice(subtotal)}
                       </Text>
                     </View>
                   );
@@ -470,7 +473,7 @@ export const OrderDetailScreen = () => {
                   const isCurrent = entry.status === order.status;
                   
                   // Default color from config
-                  let stepColor = isReached ? config.activeColor : "#e7e5e4";
+                  let stepColor = isReached ? config.activeColor : COLORS.outline;
                   
                   // Special Case: PENDING_PAYMENT turns green if it's a past state (requirement)
                   if (entry.status === "PENDING_PAYMENT" && isReached && !isCurrent) {
@@ -497,7 +500,7 @@ export const OrderDetailScreen = () => {
                         <Ionicons
                           name={config.icon}
                           size={16}
-                          color={isReached ? "#ffffff" : "#a8a29e"}
+                          color={isReached ? "#ffffff" : COLORS.textTertiary}
                         />
                       </View>
 
@@ -505,7 +508,7 @@ export const OrderDetailScreen = () => {
                         <Text
                           style={[
                             styles.timelineLabel,
-                            { color: "#1c1917" } // Label always black (requirement)
+                            { color: COLORS.textPrimary } // Label always black (requirement)
                           ]}
                         >
                           {entry.label}
@@ -525,7 +528,7 @@ export const OrderDetailScreen = () => {
                             <Ionicons
                               name="copy-outline"
                               size={13}
-                              color="#c2410c"
+                              color={COLORS.primary}
                             />
                           </TouchableOpacity>
                         )}
@@ -551,7 +554,7 @@ export const OrderDetailScreen = () => {
               )}
               {canCancel && (
                 <TouchableOpacity
-                  style={[styles.confirmButton, { backgroundColor: "#ef4444" }]}
+                  style={[styles.confirmButton, { backgroundColor: COLORS.error }]}
                   activeOpacity={0.8}
                   onPress={() => setShowCancelModal(true)}
                 >
@@ -561,7 +564,7 @@ export const OrderDetailScreen = () => {
               )}
               {canPay && (
                 <TouchableOpacity
-                  style={[styles.confirmButton, { backgroundColor: "#c2410c" }]}
+                  style={[styles.confirmButton, { backgroundColor: COLORS.primary }]}
                   activeOpacity={0.8}
                   onPress={handlePay}
                 >
@@ -600,7 +603,7 @@ export const OrderDetailScreen = () => {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.modalPrimaryButton, { backgroundColor: "#ef4444" }]}
+                style={[styles.modalPrimaryButton, { backgroundColor: COLORS.error }]}
                 activeOpacity={0.8}
                 onPress={handleCancelOrder}
                 disabled={isUpdating}
@@ -659,16 +662,16 @@ export const OrderDetailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingTop: 12,
     paddingBottom: 10,
     paddingHorizontal: 14,
@@ -697,12 +700,12 @@ const styles = StyleSheet.create({
     paddingTop: 60,
   },
   feedbackText: {
-    color: "#57534e",
+    color: COLORS.textSecondary,
     fontSize: 13,
     textAlign: "center",
   },
   retryButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -719,14 +722,14 @@ const styles = StyleSheet.create({
     paddingBottom: 30,
   },
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 14,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#e7e5e4",
+    borderBottomColor: COLORS.outlineVariant,
   },
   orderNumber: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: "700",
   },
@@ -739,15 +742,15 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#f59e0b",
+    backgroundColor: COLORS.warningLight,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     overflow: "hidden",
   },
   participantAvatarText: {
-    color: "#7c2d12",
+    color: COLORS.primaryDarker,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -758,20 +761,20 @@ const styles = StyleSheet.create({
   },
   participantRole: {
     fontSize: 11,
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontWeight: "500",
     textTransform: "uppercase",
   },
   participantName: {
     fontSize: 14,
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontWeight: "600",
   },
   participantNameBlocked: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
   },
   participantAvatarBlocked: {
-    backgroundColor: "#e7e5e4",
+    backgroundColor: COLORS.gray[200],
     opacity: 0.8,
   },
   participantRowDisabled: {
@@ -779,12 +782,12 @@ const styles = StyleSheet.create({
   },
   blockedLabelSmall: {
     fontSize: 11,
-    color: "#ef4444",
+    color: COLORS.error,
     marginTop: 1,
     fontWeight: "500",
   },
   sectionLabel: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "500",
     marginBottom: 10,
@@ -797,10 +800,10 @@ const styles = StyleSheet.create({
   productImage: {
     width: 64,
     height: 64,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -809,22 +812,22 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   productName: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "400",
   },
   productPrice: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
   productQty: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
   },
   productDivider: {
     height: 1,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     marginVertical: 4,
   },
   timeline: {
@@ -858,19 +861,19 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   timelineLabel: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "500",
   },
   timelineLabelCurrent: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontWeight: "600",
   },
   timelineLabelPending: {
-    color: "#a8a29e",
+    color: COLORS.textTertiary,
   },
   timelineDate: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
     marginTop: 2,
   },
@@ -878,29 +881,29 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#fff7ed",
+    backgroundColor: COLORS.primaryContainer,
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 4,
     alignSelf: "flex-start",
     marginTop: 6,
     borderWidth: 1,
-    borderColor: "#fed7aa",
+    borderColor: COLORS.outlineVariant,
   },
   trackingText: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 12,
     fontWeight: "500",
   },
   bottomBar: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
     paddingHorizontal: 14,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#e7e5e4",
+    borderTopColor: COLORS.outline,
   },
   confirmButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 8,
     height: 48,
     alignItems: "center",
@@ -920,21 +923,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   modalCard: {
-    backgroundColor: "#f5ebc1",
+    backgroundColor: COLORS.primaryContainer,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#e6d6a8",
+    borderColor: COLORS.outlineVariant,
     paddingHorizontal: 16,
     paddingVertical: 18,
   },
   modalTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 20,
     fontWeight: "700",
     lineHeight: 28,
   },
   modalSubtitle: {
-    color: "#57534e",
+    color: COLORS.textSecondary,
     fontSize: 13,
     lineHeight: 19,
     marginTop: 6,
@@ -949,13 +952,13 @@ const styles = StyleSheet.create({
     height: 46,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#c2410c",
+    borderColor: COLORS.primary,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#f5ebc1",
+    backgroundColor: COLORS.primaryContainer,
   },
   modalSecondaryButtonText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "500",
   },
@@ -963,7 +966,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     borderRadius: 10,
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     alignItems: "center",
     justifyContent: "center",
   },

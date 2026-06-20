@@ -17,19 +17,29 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withSequence,
+} from "react-native-reanimated";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getInitials, getErrorMessage } from "@utils/index";
+import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import { useCart } from "@context/CartContext";
 import { getProductById, toggleProductState, changeStock } from "@services/products";
 import { addToWishlist, removeFromWishlist, checkWishlistStatus } from "@services/wishlist";
 import { ScreenLoader } from "@components/ScreenLoader";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import type { ProductDetailItem } from "@/types";
 import { API_BASE_URL } from "@constants/index";
-import { NotificationBell } from "@components/index";
+import { NotificationBell, AnimatedHeart, FadeInImage, AnimatedCount } from "@components/index";
+import { haptics } from "@utils/haptics";
 
 export const ProductDetailScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isAuthenticated, user } = useAuth();
@@ -44,6 +54,11 @@ export const ProductDetailScreen = () => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+  const addBtnScale = useSharedValue(1);
+  const addBtnAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: addBtnScale.value }],
+  }));
   const [isTogglingState, setIsTogglingState] = useState(false);
   const [productState, setProductState] = useState<string>("ENABLE");
   const [isEditingStock, setIsEditingStock] = useState(false);
@@ -163,11 +178,17 @@ export const ProductDetailScreen = () => {
   };
 
   const handleDecrement = () => {
-    if (quantity > 1) setQuantity(quantity - 1);
+    if (quantity > 1) {
+      setQuantity(quantity - 1);
+      haptics.selection();
+    }
   };
 
   const handleIncrement = () => {
-    if (product && quantity < product.stock) setQuantity(quantity + 1);
+    if (product && quantity < product.stock) {
+      setQuantity(quantity + 1);
+      haptics.selection();
+    }
   };
   const { showAlert } = useAppAlert();
 
@@ -181,15 +202,15 @@ export const ProductDetailScreen = () => {
     setIsAddingToCart(true);
     try {
       await addItem(Number(product.id), quantity);
-      showAlert({
-        type: "success",
-        title: "Agregado al carrito",
-        message: `${product.name} (x${quantity}) se agregó al carrito`,
-        buttons: [
-          { text: "Seguir comprando", style: "cancel" },
-          { text: "Ir al carrito", onPress: () => router.push("/(tabs)/cart") },
-        ],
-      });
+      // Premium in-place feedback: morph the button to a success state with a
+      // little spring, instead of interrupting the flow with a modal.
+      haptics.success();
+      setJustAdded(true);
+      addBtnScale.value = withSequence(
+        withSpring(1.04, { damping: 6, stiffness: 320 }),
+        withSpring(1, { damping: 12, stiffness: 220 })
+      );
+      setTimeout(() => setJustAdded(false), 1800);
     } catch (err) {
       showAlert({
         type: "error",
@@ -256,6 +277,7 @@ export const ProductDetailScreen = () => {
 
     const newFavoriteStatus = !isFavorite;
     setIsFavorite(newFavoriteStatus);
+    haptics.light();
 
     try {
       if (newFavoriteStatus) {
@@ -302,7 +324,7 @@ export const ProductDetailScreen = () => {
                   key={`${uri}-${index}`} activeOpacity={0.97}
                   onPress={() => { setCurrentImageIndex(index); setIsImageViewerOpen(true); }}
                 >
-                  <Image source={{ uri }} style={[styles.productImage, { width: screenWidth }]} resizeMode="contain" />
+                  <FadeInImage source={{ uri }} style={[styles.productImage, { width: screenWidth }]} resizeMode="contain" />
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -322,17 +344,14 @@ export const ProductDetailScreen = () => {
           )}
 
           <View style={styles.imageActionsWrapper}>
-            <TouchableOpacity
-              style={styles.imageActionButtonCircle}
-              activeOpacity={0.7}
+            <AnimatedHeart
+              active={isFavorite}
               onPress={handleToggleFavorite}
-            >
-              <Ionicons
-                name={isFavorite ? "heart" : "heart-outline"}
-                size={22}
-                color={isFavorite ? COLORS.error : COLORS.gray[700]}
-              />
-            </TouchableOpacity>
+              size={22}
+              style={styles.imageActionButtonCircle}
+              activeColor={COLORS.error}
+              inactiveColor={COLORS.gray[700]}
+            />
 
             <TouchableOpacity 
               style={styles.imageActionButtonCircle} 
@@ -369,7 +388,7 @@ export const ProductDetailScreen = () => {
           <Text style={styles.productName}>{product.name}</Text>
 
           {/* Price */}
-          <Text style={styles.productPrice}>$ {product.price.toLocaleString("es-AR")}</Text>
+          <Text style={styles.productPrice}>{formatPrice(product.price)}</Text>
 
           {isOwner && (
             <View style={styles.ownerStockRow}>
@@ -389,16 +408,16 @@ export const ProductDetailScreen = () => {
                     style={styles.stockActionButton}
                   >
                     {isSavingStock ? (
-                      <ActivityIndicator size="small" color="#16a34a" />
+                      <ActivityIndicator size="small" color={COLORS.success} />
                     ) : (
-                      <Ionicons name="checkmark-circle" size={28} color="#16a34a" />
+                      <Ionicons name="checkmark-circle" size={28} color={COLORS.success} />
                     )}
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => setIsEditingStock(false)}
                     style={styles.stockActionButton}
                   >
-                    <Ionicons name="close-circle" size={28} color="#dc2626" />
+                    <Ionicons name="close-circle" size={28} color={COLORS.error} />
                   </TouchableOpacity>
                 </View>
               ) : (
@@ -412,7 +431,7 @@ export const ProductDetailScreen = () => {
                     }}
                   >
                     <Text style={styles.stockValueLarge}>{product.stock}</Text>
-                    <Ionicons name="create-outline" size={20} color="#c2410c" style={{ marginLeft: 8 }} />
+                    <Ionicons name="create-outline" size={20} color={COLORS.primary} style={{ marginLeft: 8 }} />
                   </TouchableOpacity>
                 </>
               )}
@@ -431,7 +450,7 @@ export const ProductDetailScreen = () => {
           >
             <View style={[styles.sellerAvatar, product.seller.isBlocked && styles.sellerAvatarBlocked]}>
               {product.seller.avatar
-                ? <Image source={{ uri: product.seller.avatar }} style={styles.sellerAvatarImage} />
+                ? <FadeInImage source={{ uri: product.seller.avatar }} style={styles.sellerAvatarImage} />
                 : <Text style={styles.sellerAvatarText}>{getInitials(product.seller.name)}</Text>}
             </View>
             <View style={{ flex: 1 }}>
@@ -567,7 +586,7 @@ export const ProductDetailScreen = () => {
                         color={quantity <= 1 ? COLORS.gray[300] : COLORS.textPrimary}
                       />
                     </TouchableOpacity>
-                    <Text style={styles.quantityText}>{quantity}</Text>
+                    <AnimatedCount value={quantity} style={styles.quantityText} />
                     <TouchableOpacity
                       onPress={handleIncrement}
                       disabled={quantity >= product.stock}
@@ -581,23 +600,31 @@ export const ProductDetailScreen = () => {
                   </View>
                 ) : null}
 
-                <TouchableOpacity
-                  style={[
-                    styles.addToCartButton,
-                    (isOutOfStock || isAddingToCart) ? styles.addToCartButtonDisabled : undefined,
-                  ]}
-                  activeOpacity={0.8}
-                  onPress={handleAddToCart}
-                  disabled={Boolean(isOutOfStock) || isAddingToCart}
-                >
-                  {isAddingToCart ? (
-                    <ActivityIndicator size="small" color={COLORS.white} />
-                  ) : (
-                    <Text style={styles.addToCartText}>
-                      {isOutOfStock ? "Sin stock" : "Agregar al carrito"}
-                    </Text>
-                  )}
-                </TouchableOpacity>
+                <Animated.View style={[addBtnAnimStyle, { flex: 1 }]}>
+                  <TouchableOpacity
+                    style={[
+                      styles.addToCartButton,
+                      justAdded ? styles.addToCartButtonSuccess : undefined,
+                      (isOutOfStock || isAddingToCart) ? styles.addToCartButtonDisabled : undefined,
+                    ]}
+                    activeOpacity={0.85}
+                    onPress={handleAddToCart}
+                    disabled={Boolean(isOutOfStock) || isAddingToCart || justAdded}
+                  >
+                    {isAddingToCart ? (
+                      <ActivityIndicator size="small" color={COLORS.white} />
+                    ) : justAdded ? (
+                      <View style={styles.addToCartSuccessRow}>
+                        <Ionicons name="checkmark-circle" size={20} color={COLORS.white} />
+                        <Text style={styles.addToCartText}>¡Agregado!</Text>
+                      </View>
+                    ) : (
+                      <Text style={styles.addToCartText}>
+                        {isOutOfStock ? "Sin stock" : "Agregar al carrito"}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </Animated.View>
               </>
             )}
           </View>
@@ -656,7 +683,7 @@ export const ProductDetailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.primaryContainer,
@@ -684,7 +711,7 @@ const styles = StyleSheet.create({
   },
   searchBar: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 8,
     flexDirection: "row",
     alignItems: "center",
@@ -817,7 +844,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "#dcfce7",
+    backgroundColor: COLORS.successLighter,
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -873,17 +900,17 @@ const styles = StyleSheet.create({
   stockValueContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff7ed",
+    backgroundColor: COLORS.primaryContainer,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#ffedd5",
+    borderColor: COLORS.primaryLight,
   },
   stockValueLarge: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#c2410c",
+    color: COLORS.primary,
   },
   stockEditContainer: {
     flexDirection: "row",
@@ -891,15 +918,15 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   stockInputLarge: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: "#c2410c",
+    borderColor: COLORS.primary,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 4,
     fontSize: 18,
     fontWeight: "700",
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     minWidth: 60,
     textAlign: "center",
   },
@@ -1004,7 +1031,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.gray[100],
     flexDirection: "row",
@@ -1053,6 +1080,15 @@ const styles = StyleSheet.create({
     opacity: 0.45,
     shadowOpacity: 0,
     elevation: 0,
+  },
+  addToCartButtonSuccess: {
+    backgroundColor: COLORS.success,
+    shadowColor: COLORS.success,
+  },
+  addToCartSuccessRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   addToCartText: {
     color: COLORS.white,
@@ -1109,7 +1145,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   bottomBarSafeArea: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     position: "absolute",
     bottom: 0,
     left: 0,

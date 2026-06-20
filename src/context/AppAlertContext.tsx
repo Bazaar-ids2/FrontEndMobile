@@ -14,6 +14,9 @@ import {
 	Modal,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useColors } from "@context/ThemeContext";
+import { AppColors } from "@constants/colors";
+import { haptics } from "@utils/haptics";
 import Animated, {
 	useSharedValue,
 	useAnimatedStyle,
@@ -88,6 +91,8 @@ const ALERT_THEME: Record<
 export const AppAlertProvider: React.FC<{ children: React.ReactNode }> = ({
 	children,
 }) => {
+	const COLORS = useColors();
+	const styles = makeStyles(COLORS);
 	const [visible, setVisible] = useState(false);
 	const [config, setConfig] = useState<AlertConfig | null>(null);
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -113,6 +118,12 @@ export const AppAlertProvider: React.FC<{ children: React.ReactNode }> = ({
 	const showAlert = useCallback(
 		(newConfig: AlertConfig) => {
 			if (timerRef.current) clearTimeout(timerRef.current);
+
+			// Tactile feedback matched to the alert's tone.
+			if (newConfig.type === "success") haptics.success();
+			else if (newConfig.type === "error") haptics.error();
+			else if (newConfig.type === "warning") haptics.warning();
+			else haptics.light();
 
 			setConfig(newConfig);
 			setVisible(true);
@@ -305,7 +316,7 @@ export const useAppAlert = () => {
 
 // --- Styles ---
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
 	overlay: {
 		flex: 1,
 		backgroundColor: "rgba(0, 0, 0, 0.4)",
@@ -324,7 +335,7 @@ const styles = StyleSheet.create({
 		maxWidth: 360,
 		borderRadius: 20,
 		overflow: "hidden",
-		backgroundColor: "#ffffff",
+		backgroundColor: COLORS.surface,
 		paddingHorizontal: 24,
 		paddingTop: 36,
 		paddingBottom: 24,
@@ -352,7 +363,7 @@ const styles = StyleSheet.create({
 		borderRadius: 16,
 		alignItems: "center",
 		justifyContent: "center",
-		backgroundColor: "rgba(0,0,0,0.03)",
+		backgroundColor: COLORS.gray[100],
 	},
 	iconCircle: {
 		width: 60,
@@ -377,7 +388,7 @@ const styles = StyleSheet.create({
 	message: {
 		fontSize: 14,
 		fontWeight: "400",
-		color: "#44403c",
+		color: COLORS.textSecondary,
 		textAlign: "center",
 		lineHeight: 20,
 		marginBottom: 8,

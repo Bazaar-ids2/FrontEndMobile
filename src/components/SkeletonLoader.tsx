@@ -1,14 +1,15 @@
-import React from 'react';
-import { View, ViewStyle } from 'react-native';
+import React, { useState } from 'react';
+import { View, ViewStyle, LayoutChangeEvent } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withRepeat,
   withTiming,
   Easing,
-  interpolate,
 } from 'react-native-reanimated';
-import { COLORS, BORDER_RADIUS } from '@/constants/colors';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BORDER_RADIUS } from '@/constants/colors';
+import { useTheme } from '@context/ThemeContext';
 import { SPACING } from '@/constants/spacing';
 
 interface SkeletonLoaderProps {
@@ -29,9 +30,11 @@ interface SkeletonLoaderProps {
 }
 
 /**
- * Skeleton loader component for displaying loading states
- * Uses shimmer animation to indicate loading
- * By default fills parent width. Use width prop to set fixed width.
+ * Skeleton loader with a premium moving-highlight shimmer.
+ *
+ * A soft light band sweeps across a neutral base (left → right), which reads
+ * far more "alive" than a simple opacity pulse. The highlight intensity adapts
+ * to the theme so it stays subtle in dark mode and crisp in light mode.
  *
  * @example
  * <SkeletonLoader height={100} borderRadius={8} />
@@ -44,33 +47,38 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
   style,
   shimmer = true,
 }) => {
-  const animationValue = useSharedValue(0);
+  const { colors: COLORS, isDark } = useTheme();
+  const [boxWidth, setBoxWidth] = useState(0);
+  const translateX = useSharedValue(0);
 
   React.useEffect(() => {
-    if (shimmer) {
-      animationValue.value = withRepeat(
-        withTiming(1, {
-          duration: 1200,
-          easing: Easing.inOut(Easing.ease),
-        }),
-        -1,
-        true
-      );
+    if (!shimmer || boxWidth === 0) {
+      return;
     }
-  }, [shimmer, animationValue]);
-
-  const animatedStyle = useAnimatedStyle(() => {
-    const opacity = interpolate(
-      animationValue.value,
-      [0, 1],
-      [0.3, 0.7],
-      'clamp'
+    translateX.value = -boxWidth;
+    translateX.value = withRepeat(
+      withTiming(boxWidth, {
+        duration: 1100,
+        easing: Easing.inOut(Easing.ease),
+      }),
+      -1,
+      false
     );
+  }, [shimmer, boxWidth, translateX]);
 
-    return {
-      opacity: shimmer ? opacity : 1,
-    };
-  });
+  const sweepStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const w = e.nativeEvent.layout.width;
+    if (w && w !== boxWidth) {
+      setBoxWidth(w);
+    }
+  };
+
+  // The sweeping highlight: brighter in light theme, whisper-subtle in dark.
+  const highlight = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.55)';
 
   const containerStyle: ViewStyle = {
     marginBottom: SPACING[3],
@@ -84,17 +92,37 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
 
   return (
     <View style={[containerStyle, style]}>
-      <Animated.View
-        style={[
-          {
-            height,
-            borderRadius,
-            backgroundColor: COLORS.gray[200],
-            width: '100%',
-          } as ViewStyle,
-          animatedStyle,
-        ]}
-      />
+      <View
+        onLayout={onLayout}
+        style={{
+          height,
+          borderRadius,
+          backgroundColor: COLORS.gray[200],
+          width: '100%',
+          overflow: 'hidden',
+        }}
+      >
+        {shimmer && boxWidth > 0 && (
+          <Animated.View
+            style={[
+              {
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                width: boxWidth * 0.7,
+              },
+              sweepStyle,
+            ]}
+          >
+            <LinearGradient
+              colors={['transparent', highlight, 'transparent']}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={{ flex: 1 }}
+            />
+          </Animated.View>
+        )}
+      </View>
     </View>
   );
 };

@@ -6,7 +6,6 @@ import {
   StyleSheet,
   FlatList,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -15,10 +14,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getSellerListings, toggleProductState } from "@services/products";
-import { getErrorMessage } from "@utils/index";
+import { getErrorMessage , formatPrice} from "@utils/index";
 import { ScreenLoader } from "@components/ScreenLoader";
+import { FadeInImage } from "@components/index";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { COLORS, BORDER_RADIUS, SHADOWS } from "@constants/colors";
+import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 
 type ListingStatus = "active" | "no_stock" | "disabled";
@@ -41,6 +42,8 @@ const TABS: { key: ListingStatus; label: (count: number) => string }[] = [
 ];
 
 export const MyListingsScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { user } = useAuth();
   const { showAlert } = useAppAlert();
@@ -237,7 +240,7 @@ export const MyListingsScreen = () => {
                 {/* Thumbnail */}
                 <View style={styles.thumbnail}>
                   {item.image ? (
-                    <Image source={{ uri: item.image }} style={styles.thumbnailImage} resizeMode="cover" />
+                    <FadeInImage source={{ uri: item.image }} style={styles.thumbnailImage} resizeMode="cover" />
                   ) : (
                     <Ionicons name="image-outline" size={26} color={COLORS.gray[300]} />
                   )}
@@ -254,7 +257,7 @@ export const MyListingsScreen = () => {
                     {item.name}
                   </Text>
                   <Text style={[styles.listingPrice, isDisabled && styles.textMuted]}>
-                    $ {item.price.toLocaleString("es-AR")}
+                    {formatPrice(item.price)}
                   </Text>
                   <View style={styles.stockRow}>
                     {(isLowStock || isNoStock) && (
@@ -314,8 +317,8 @@ export const MyListingsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.primaryContainer },
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.background },
   topSafeArea: { backgroundColor: COLORS.primary },
 
   // Header
@@ -345,7 +348,7 @@ const styles = StyleSheet.create({
   // Tabs
   tabBar: {
     flexDirection: "row",
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderBottomWidth: 1, borderBottomColor: COLORS.gray[100],
   },
   tab: { flex: 1, alignItems: "center", paddingVertical: SPACING[3] },
@@ -362,7 +365,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING[3],
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: BORDER_RADIUS.xl,
     padding: SPACING[4],
     ...SHADOWS.sm,
@@ -399,7 +402,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   actionBtnWarn: { backgroundColor: COLORS.primaryContainer, borderColor: "rgba(194,65,12,0.2)" },
-  actionBtnSuccess: { backgroundColor: "#f0fdf4", borderColor: "#bbf7d0" },
+  actionBtnSuccess: { backgroundColor: COLORS.successLighter, borderColor: COLORS.successLight },
   actionBtnDanger: { backgroundColor: COLORS.errorLighter, borderColor: "rgba(220,38,38,0.2)" },
 
   // FAB
@@ -432,7 +435,7 @@ const styles = StyleSheet.create({
   // Feedback
   feedbackContainer: {
     flex: 1, alignItems: "center", justifyContent: "center",
-    backgroundColor: COLORS.primaryContainer, padding: SPACING[8], gap: SPACING[3],
+    backgroundColor: COLORS.background, padding: SPACING[8], gap: SPACING[3],
   },
   feedbackIconWrap: {
     width: 72, height: 72, borderRadius: 36,

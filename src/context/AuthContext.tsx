@@ -136,13 +136,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     try {
-      console.log('[AuthContext] Attempting login for:', email);
+      if (__DEV__) console.log('[AuthContext] Attempting login for:', email);
       const response = await apiClient.post<LoginResponse>(API_ENDPOINTS.login, { email, password });
-      
-      console.log('[AuthContext] Login response received:', {
-        status: response.status,
-        data: response.data,
-      });
+
+      // No logueamos response.data: contiene el token (fuga de seguridad).
+      if (__DEV__) console.log('[AuthContext] Login response status:', response.status);
 
       const { access_token, refresh_token } = response.data;
 

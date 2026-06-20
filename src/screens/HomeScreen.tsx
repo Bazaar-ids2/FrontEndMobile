@@ -2,7 +2,6 @@ import React, { Fragment, useCallback, useEffect, useRef, useState } from "react
 import {
   View,
   Text,
-  Image,
   ActivityIndicator,
   TouchableOpacity,
   StyleSheet,
@@ -18,11 +17,20 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getCategories, getRecentProducts, getProductsByCategory } from "@services/products";
-import { getInitials, getErrorMessage } from "@utils/index";
+import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import type { CategoryApi, ProductCardItem } from "@/types";
-import Animated, { FadeInRight, FadeInUp, FadeInDown } from "react-native-reanimated";
-import { AnimatedPressable, NotificationBell, SkeletonLoader } from "@components/index";
-import { COLORS } from "@constants/colors";
+import Animated, {
+  FadeInRight,
+  FadeInUp,
+  FadeInDown,
+  useSharedValue,
+  useAnimatedStyle,
+  interpolate,
+  Extrapolation,
+} from "react-native-reanimated";
+import { AnimatedPressable, NotificationBell, SkeletonLoader, FadeInImage } from "@components/index";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 
 interface CategorySection {
@@ -31,7 +39,19 @@ interface CategorySection {
 }
 
 export const HomeScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
+  // Header gains a soft shadow once the content scrolls beneath it.
+  const scrollY = useSharedValue(0);
+  const headerShadowStyle = useAnimatedStyle(() => {
+    const t = interpolate(scrollY.value, [0, 24], [0, 1], Extrapolation.CLAMP);
+    return {
+      shadowOpacity: 0.22 * t,
+      shadowRadius: 8 * t,
+      elevation: 8 * t,
+    };
+  });
   const { isAuthenticated, user } = useAuth();
   const [categories, setCategories] = useState<CategoryApi[]>([]);
   const [categorySections, setCategorySections] = useState<CategorySection[]>([]);
@@ -339,10 +359,10 @@ export const HomeScreen = () => {
                     onPress={() => router.push(`/product/${item.id}`)}
                   >
                     {item.image ? (
-                      <Image source={{ uri: item.image }} style={styles.horizontalProductImage} />
+                      <FadeInImage source={{ uri: item.image }} style={styles.horizontalProductImage} />
                     ) : (
                       <View style={styles.horizontalProductImagePlaceholder}>
-                        <Ionicons name="image-outline" size={24} color="#d6d3d1" />
+                        <Ionicons name="image-outline" size={24} color={COLORS.gray[400]} />
                       </View>
                     )}
                     <View style={styles.horizontalProductInfo}>
@@ -350,7 +370,7 @@ export const HomeScreen = () => {
                         {item.name}
                       </Text>
                       <Text style={styles.horizontalProductPrice}>
-                        ${item.price.toLocaleString("es-AR")}
+                        {formatPrice(item.price)}
                       </Text>
                     </View>
                   </AnimatedPressable>
@@ -455,7 +475,7 @@ export const HomeScreen = () => {
           <View style={styles.header}>
             <View style={styles.headerTop}>
               <View style={[styles.searchBar, { flex: 1 }]}>
-                <Ionicons name="search-outline" size={16} color="#78716c" />
+                <Ionicons name="search-outline" size={16} color={COLORS.textSecondary} />
                 <Text style={styles.searchPlaceholder}>Buscar en Bazaar</Text>
               </View>
             </View>
@@ -501,7 +521,7 @@ export const HomeScreen = () => {
 
       {/* Top Header Fixed */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
-        <View style={styles.header}>
+        <Animated.View style={[styles.header, headerShadowStyle]}>
           <View style={styles.headerTop}>
             {isAuthenticated ? (
               <TouchableOpacity
@@ -510,7 +530,7 @@ export const HomeScreen = () => {
                 onPress={() => router.push("/profile")}
               >
                 {user?.profile_picture_url ? (
-                  <Image
+                  <FadeInImage
                     source={{ uri: user.profile_picture_url }}
                     style={styles.avatarImage}
                   />
@@ -527,7 +547,7 @@ export const HomeScreen = () => {
               activeOpacity={0.8}
               onPress={() => router.push("/(tabs)/search")}
             >
-              <Ionicons name="search-outline" size={16} color="#78716c" />
+              <Ionicons name="search-outline" size={16} color={COLORS.textSecondary} />
               <Text style={styles.searchPlaceholder}>Buscar en Bazaar</Text>
             </TouchableOpacity>
             
@@ -542,7 +562,7 @@ export const HomeScreen = () => {
               </TouchableOpacity>
             )}
           </View>
-        </View>
+        </Animated.View>
       </SafeAreaView>
 
       <FlatList
@@ -554,6 +574,10 @@ export const HomeScreen = () => {
         showsVerticalScrollIndicator={false}
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.5}
+        onScroll={(e) => {
+          scrollY.value = e.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
         onMomentumScrollBegin={() => {
           onEndReachedCalledDuringMomentum.current = false;
         }}
@@ -583,10 +607,10 @@ export const HomeScreen = () => {
               onPress={() => router.push(`/product/${item.id}`)}
             >
               {item.image ? (
-                <Image source={{ uri: item.image }} style={styles.productImage} />
+                <FadeInImage source={{ uri: item.image }} style={styles.productImage} />
               ) : (
                 <View style={styles.productImagePlaceholder}>
-                  <Ionicons name="image-outline" size={32} color="#d6d3d1" />
+                  <Ionicons name="image-outline" size={32} color={COLORS.gray[400]} />
                 </View>
               )}
               <View style={styles.productInfo}>
@@ -594,7 +618,7 @@ export const HomeScreen = () => {
                   {item.name}
                 </Text>
                 <Text style={styles.productPrice}>
-                  ${item.price.toLocaleString("es-AR")}
+                  {formatPrice(item.price)}
                 </Text>
                 <Text style={styles.productSeller} numberOfLines={1}>
                   {item.seller}
@@ -608,19 +632,23 @@ export const HomeScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: COLORS.primary,
+    zIndex: 10,
   },
   header: {
     backgroundColor: COLORS.primary,
     paddingTop: 8,
     paddingBottom: 16,
     paddingHorizontal: 16,
+    zIndex: 10,
+    shadowColor: COLORS.primaryDarker,
+    shadowOffset: { width: 0, height: 4 },
   },
   headerTop: {
     flexDirection: "row",
@@ -641,7 +669,7 @@ const styles = StyleSheet.create({
   },
   searchBar: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderRadius: 8,
     flexDirection: "row",
     alignItems: "center",
@@ -651,7 +679,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   searchPlaceholder: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
     flex: 1,
   },
@@ -671,7 +699,7 @@ const styles = StyleSheet.create({
   },
   avatarFallback: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.primaryContainer,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -732,7 +760,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
@@ -741,10 +769,10 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 3,
     borderWidth: 1,
-    borderColor: "#f5f5f4",
+    borderColor: COLORS.gray[100],
   },
   quickActionText: {
-    color: "#44403c",
+    color: COLORS.textPrimary,
     fontSize: 12,
     fontWeight: "700",
     textAlign: "center",
@@ -807,7 +835,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   promoBannerSquareButton: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
@@ -846,7 +874,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   promoBannerButton: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
@@ -879,7 +907,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   dynamicSectionTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 18,
     fontWeight: "800",
     letterSpacing: -0.3,
@@ -895,10 +923,10 @@ const styles = StyleSheet.create({
   },
   horizontalProductCard: {
     width: 140,
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#f5f5f4",
+    borderColor: COLORS.gray[100],
     overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 3 },
@@ -908,21 +936,21 @@ const styles = StyleSheet.create({
   },
   horizontalProductImagePlaceholder: {
     height: 140,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     alignItems: "center",
     justifyContent: "center",
   },
   horizontalProductImage: {
     height: 140,
     width: "100%",
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
   },
   horizontalProductInfo: {
     padding: 10,
     gap: 4,
   },
   horizontalProductName: {
-    color: "#292524",
+    color: COLORS.textPrimary,
     fontSize: 12,
     fontWeight: "600",
     lineHeight: 16,
@@ -938,7 +966,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 18,
     fontWeight: "800",
     letterSpacing: -0.3,
@@ -957,11 +985,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   productCard: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderRadius: 12,
     flex: 1,
     borderWidth: 1,
-    borderColor: "#f5f5f4",
+    borderColor: COLORS.gray[100],
     overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 3 },
@@ -971,21 +999,21 @@ const styles = StyleSheet.create({
   },
   productImagePlaceholder: {
     height: 150,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     alignItems: "center",
     justifyContent: "center",
   },
   productImage: {
     height: 150,
     width: "100%",
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
   },
   productInfo: {
     padding: 12,
     gap: 4,
   },
   productName: {
-    color: "#292524",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "600",
   },
@@ -995,7 +1023,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   productSeller: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 11,
     fontWeight: "500",
     marginTop: 2,
@@ -1007,7 +1035,7 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
   },
   feedbackText: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
     textAlign: "center",
   },

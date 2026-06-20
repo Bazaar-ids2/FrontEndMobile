@@ -21,7 +21,8 @@ import { Card } from "@components/Card";
 import { Badge } from "@components/Badge";
 import { EmptyState } from "@components/EmptyState";
 import { ScreenLoader } from "@components/ScreenLoader";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 interface CreateVoucherForm {
   code: string;
@@ -32,6 +33,8 @@ interface CreateVoucherForm {
 type ModalState = "closed" | "create" | "edit" | "confirm_delete";
 
 export const VouchersScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { user } = useAuth();
   const [vouchers, setVouchers] = useState<VoucherNormalized[]>([]);
@@ -422,7 +425,7 @@ export const VouchersScreen = () => {
               <TextInput
                 style={styles.formInput}
                 placeholder="ej. SAVE20"
-                placeholderTextColor="#78716c"
+                placeholderTextColor={COLORS.textTertiary}
                 value={form.code}
                 onChangeText={(text) =>
                   setForm({ ...form, code: text.toUpperCase() })
@@ -438,7 +441,7 @@ export const VouchersScreen = () => {
               <TextInput
                 style={styles.formInput}
                 placeholder="ej. 20"
-                placeholderTextColor="#78716c"
+                placeholderTextColor={COLORS.textTertiary}
                 value={form.discountPercentage}
                 onChangeText={(text) =>
                   setForm({ ...form, discountPercentage: text })
@@ -454,7 +457,7 @@ export const VouchersScreen = () => {
               <TextInput
                 style={styles.formInput}
                 placeholder="2026-12-31"
-                placeholderTextColor="#78716c"
+                placeholderTextColor={COLORS.textTertiary}
                 value={form.expirationDate}
                 onChangeText={(text) =>
                   setForm({
@@ -522,13 +525,13 @@ export const VouchersScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
     backgroundColor: COLORS.primary,
@@ -589,12 +592,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   errorText: {
-    color: "#b91c1c",
+    color: COLORS.error,
     fontSize: 14,
     textAlign: "center",
   },
   retryButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 6,
@@ -611,17 +614,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   emptyTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 18,
     fontWeight: "600",
   },
   emptyText: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
     textAlign: "center",
   },
   emptyButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 6,
@@ -632,9 +635,9 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   voucherCard: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 10,
     padding: 16,
   },
@@ -643,7 +646,7 @@ const styles = StyleSheet.create({
   },
   voucherCardInactive: {
     opacity: 0.5,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: COLORS.surfaceVariant,
   },
   voucherHeader: {
     flexDirection: "row",
@@ -662,7 +665,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   voucherCode: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -671,24 +674,24 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   inactiveBadge: {
-    backgroundColor: "#e5e7eb",
+    backgroundColor: COLORS.gray[200],
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 4,
   },
   inactiveBadgeText: {
-    color: "#6b7280",
+    color: COLORS.gray[600],
     fontSize: 10,
     fontWeight: "600",
   },
   expiredBadge: {
-    backgroundColor: "#fee2e2",
+    backgroundColor: COLORS.errorLighter,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 4,
   },
   expiredBadgeText: {
-    color: "#b91c1c",
+    color: COLORS.errorDark,
     fontSize: 10,
     fontWeight: "600",
   },
@@ -705,11 +708,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   voucherDetailLabel: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
   },
   voucherDetailValue: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -738,7 +741,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   modalSaveButton: {
-    color: "#c2410c",
+    color: COLORS.white,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -785,26 +788,26 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   formLabel: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "600",
   },
   formInput: {
-    backgroundColor: "#f9f9f9",
+    backgroundColor: COLORS.gray[100],
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 6,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 14,
-    color: "#1c1917",
+    color: COLORS.textPrimary,
   },
   formHint: {
     color: COLORS.gray[500],
     fontSize: 11,
   },
   formError: {
-    color: "#b91c1c",
+    color: COLORS.error,
     fontSize: 12,
     marginTop: 8,
   },
@@ -831,12 +834,12 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   confirmModalTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 18,
     fontWeight: "700",
   },
   confirmModalText: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
     textAlign: "center",
     lineHeight: 20,
@@ -850,19 +853,19 @@ const styles = StyleSheet.create({
   confirmModalCancelButton: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#c2410c",
+    borderColor: COLORS.primary,
     borderRadius: 6,
     paddingVertical: 12,
   },
   confirmModalCancelButtonText: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 14,
     fontWeight: "600",
     textAlign: "center",
   },
   confirmModalDeleteButton: {
     flex: 1,
-    backgroundColor: "#b91c1c",
+    backgroundColor: COLORS.error,
     borderRadius: 6,
     paddingVertical: 12,
   },

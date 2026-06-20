@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  Image,
   TouchableOpacity,
   useWindowDimensions,
 } from "react-native";
@@ -18,12 +17,16 @@ import { getProductsBySeller } from "@services/products";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { useAppAlert } from "@context/AppAlertContext";
 import { useAuth } from "@context/AuthContext";
-import { getInitials, getErrorMessage } from "@utils/index";
-import { COLORS } from "@constants/colors";
+import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
+import { FadeInImage } from "@components/index";
 import { SPACING } from "@constants/spacing";
 import { ScreenLoader } from "@components/ScreenLoader";
 
 export const PublicProfileScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { showAlert } = useAppAlert();
@@ -111,7 +114,7 @@ export const PublicProfileScreen = () => {
             <View style={styles.avatarRing}>
               <View style={styles.avatar}>
                 {profile.profile_picture_url ? (
-                  <Image source={{ uri: profile.profile_picture_url }} style={styles.avatarImage} />
+                  <FadeInImage source={{ uri: profile.profile_picture_url }} style={styles.avatarImage} />
                 ) : (
                   <Text style={styles.avatarText}>{initials}</Text>
                 )}
@@ -184,7 +187,7 @@ export const PublicProfileScreen = () => {
                   >
                     <View style={styles.productImageContainer}>
                       {item.image ? (
-                        <Image source={{ uri: item.image }} style={styles.productImage} />
+                        <FadeInImage source={{ uri: item.image }} style={styles.productImage} />
                       ) : (
                         <View style={styles.productImagePlaceholder}>
                           <Ionicons name="image-outline" size={32} color={COLORS.gray[300]} />
@@ -193,7 +196,7 @@ export const PublicProfileScreen = () => {
                       {/* Price badge */}
                       <View style={styles.priceBadge}>
                         <Text style={styles.priceBadgeText}>
-                          ${item.price.toLocaleString("es-AR")}
+                          {formatPrice(item.price)}
                         </Text>
                       </View>
                     </View>
@@ -213,7 +216,7 @@ export const PublicProfileScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.primaryContainer,
@@ -382,7 +385,7 @@ const styles = StyleSheet.create({
     gap: SPACING[3],
   },
   productCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     overflow: "hidden",
     shadowColor: "#000",

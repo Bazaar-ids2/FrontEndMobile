@@ -14,6 +14,9 @@ import Animated, {
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
+
 const bazaarLogo = require("../assets/images/bazar-logo.jpeg");
 
 const FLOATING_ICONS: { name: keyof typeof Ionicons.glyphMap; delay: number; x: number; y: number; size: number }[] = [
@@ -81,7 +84,7 @@ const FloatingIcon = ({
   );
 };
 
-const PulsingDot = ({ index }: { index: number }) => {
+const PulsingDot = ({ index, styles }: { index: number; styles: { dot: any; dotActive: any; dotInactive: any } }) => {
   const scale = useSharedValue(0);
   const opacity = useSharedValue(0);
 
@@ -123,6 +126,8 @@ const PulsingDot = ({ index }: { index: number }) => {
 };
 
 export const LoadingScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const { width } = useWindowDimensions();
   const logoScale = useSharedValue(0.3);
   const logoOpacity = useSharedValue(0);
@@ -232,7 +237,7 @@ export const LoadingScreen = () => {
         {/* Animated pulsing dots */}
         <View style={styles.dots}>
           {[0, 1, 2].map((i) => (
-            <PulsingDot key={i} index={i} />
+            <PulsingDot key={i} index={i} styles={styles} />
           ))}
         </View>
       </View>
@@ -247,10 +252,10 @@ export const LoadingScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     justifyContent: "space-between",
     overflow: "hidden",
   },
@@ -321,7 +326,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   dotActive: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.white,
   },
   dotInactive: {
     backgroundColor: "rgba(255, 255, 255, 0.35)",

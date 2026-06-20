@@ -17,11 +17,8 @@ import Animated, {
   Easing as ReanimatedEasing,
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import {
-  COLORS,
-  COLOR_STATES,
-  BORDER_RADIUS,
-} from '@/constants/colors';
+import { BORDER_RADIUS } from '@/constants/colors';
+import { useColors } from '@context/ThemeContext';
 import {
   SPACING,
   INPUT_SPACING,
@@ -92,6 +89,7 @@ export const TextInput: React.FC<CustomTextInputProps> = ({
   style,
   ...props
 }) => {
+  const COLORS = useColors();
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
@@ -143,7 +141,7 @@ export const TextInput: React.FC<CustomTextInputProps> = ({
       : error
         ? COLORS.error
         : isFocused
-          ? COLOR_STATES.inputFocusBorder
+          ? COLORS.primary
           : COLORS.outline;
 
     return {
@@ -170,7 +168,7 @@ export const TextInput: React.FC<CustomTextInputProps> = ({
     borderWidth: 1,
     borderColor: error ? COLORS.error : COLORS.outline,
     backgroundColor:
-      variant === 'filled' ? COLORS.gray[100] : COLORS.white,
+      variant === 'filled' ? COLORS.gray[100] : COLORS.surface,
     paddingHorizontal: INPUT_SPACING.paddingH,
     paddingVertical: INPUT_SPACING.paddingV,
     gap: SPACING[2],
@@ -219,7 +217,7 @@ export const TextInput: React.FC<CustomTextInputProps> = ({
           onBlur={handleBlur}
           secureTextEntry={isPassword && !isPasswordVisible}
           editable={editable}
-          placeholderTextColor={placeholderTextColor || COLOR_STATES.inputPlaceholder}
+          placeholderTextColor={placeholderTextColor || COLORS.gray[400]}
           style={[
             {
               flex: 1,

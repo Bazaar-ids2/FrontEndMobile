@@ -8,7 +8,7 @@ import {
   ScrollView,
   StyleSheet,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -20,7 +20,8 @@ import { registerUser } from "@services/users";
 import { ApiRequestError } from "@services/api";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getErrorMessage } from "@utils/index";
-import { COLORS, BORDER_RADIUS } from "@constants/colors";
+import { BORDER_RADIUS, AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 import { TEXT_STYLES } from "@constants/typography";
 
@@ -43,18 +44,23 @@ const getStrength = (password: string): PasswordStrength => {
   return "high";
 };
 
-const strengthConfig: Record<
+const makeStrengthConfig = (
+  COLORS: AppColors
+): Record<
   Exclude<PasswordStrength, "none">,
   { label: string; color: string; progress: number; variant: "error" | "warning" | "success" }
-> = {
-  low: { label: "Baja", color: COLORS.error[500], progress: 0.33, variant: "error" },
-  medium: { label: "Media", color: COLORS.warning[500], progress: 0.66, variant: "warning" },
-  high: { label: "Alta", color: COLORS.success[500], progress: 1, variant: "success" },
-};
+> => ({
+  low: { label: "Baja", color: COLORS.error, progress: 0.33, variant: "error" },
+  medium: { label: "Media", color: COLORS.warning, progress: 0.66, variant: "warning" },
+  high: { label: "Alta", color: COLORS.success, progress: 1, variant: "success" },
+});
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const RegisterScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { showAlert } = useAppAlert();
   const [name, setName] = useState("");
@@ -64,6 +70,7 @@ export const RegisterScreen = () => {
   const [submitted, setSubmitted] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
 
+  const strengthConfig = makeStrengthConfig(COLORS);
   const strength = getStrength(password);
   const checks = getPasswordChecks(password);
   const isEmailValid = EMAIL_REGEX.test(email.trim());
@@ -124,7 +131,7 @@ export const RegisterScreen = () => {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: COLORS.primaryContainer }]}
+      style={[styles.container, { backgroundColor: COLORS.background }]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <StatusBar style="light" backgroundColor={COLORS.primary} />
@@ -139,8 +146,8 @@ export const RegisterScreen = () => {
       </SafeAreaView>
 
       <ScrollView
-        style={[styles.scroll, { backgroundColor: COLORS.primaryContainer }]}
-        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer }]}
+        style={[styles.scroll, { backgroundColor: COLORS.background }]}
+        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.background, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
         <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.titleContainer}>
@@ -150,12 +157,12 @@ export const RegisterScreen = () => {
         {/* Form card */}
         <Animated.View
           entering={FadeInUp.delay(150).duration(450)}
-          style={[styles.card, { backgroundColor: COLORS.white, borderColor: COLORS.gray[200] }]}
+          style={[styles.card, { backgroundColor: COLORS.surface, borderColor: COLORS.gray[200] }]}
         >
           {registerError && (
-            <View style={[styles.errorBanner, { backgroundColor: COLORS.error[50] }]}>
-              <Ionicons name="alert-circle" size={18} color={COLORS.error[600]} />
-              <Text style={[styles.errorBannerText, { color: COLORS.error[700] }]}>{registerError}</Text>
+            <View style={[styles.errorBanner, { backgroundColor: COLORS.errorLighter }]}>
+              <Ionicons name="alert-circle" size={18} color={COLORS.error} />
+              <Text style={[styles.errorBannerText, { color: COLORS.errorDark }]}>{registerError}</Text>
             </View>
           )}
 
@@ -219,29 +226,29 @@ export const RegisterScreen = () => {
             <View style={{ marginTop: SPACING[3] }}>
               <View style={styles.checksRow}>
                 <CheckMark passed={checks.minLength} />
-                <Text style={[TEXT_STYLES.captionSmall, { color: checks.minLength ? COLORS.success[600] : COLORS.gray[500] }]}>
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.minLength ? COLORS.success : COLORS.gray[500] }]}>
                   8+ caracteres
                 </Text>
                 <View style={{ flex: 1 }} />
                 <CheckMark passed={checks.hasUppercase} />
-                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasUppercase ? COLORS.success[600] : COLORS.gray[500] }]}>
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasUppercase ? COLORS.success : COLORS.gray[500] }]}>
                   Mayúscula
                 </Text>
               </View>
               <View style={[styles.checksRow, { marginTop: SPACING[2] }]}>
                 <CheckMark passed={checks.hasLowercase} />
-                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasLowercase ? COLORS.success[600] : COLORS.gray[500] }]}>
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasLowercase ? COLORS.success : COLORS.gray[500] }]}>
                   Minúscula
                 </Text>
                 <View style={{ flex: 1 }} />
                 <CheckMark passed={checks.hasNumber} />
-                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasNumber ? COLORS.success[600] : COLORS.gray[500] }]}>
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasNumber ? COLORS.success : COLORS.gray[500] }]}>
                   Número
                 </Text>
               </View>
               <View style={[styles.checksRow, { marginTop: SPACING[2] }]}>
                 <CheckMark passed={checks.hasSpecial} />
-                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasSpecial ? COLORS.success[600] : COLORS.gray[500] }]}>
+                <Text style={[TEXT_STYLES.captionSmall, { color: checks.hasSpecial ? COLORS.success : COLORS.gray[500] }]}>
                   Símbolo especial
                 </Text>
               </View>
@@ -249,7 +256,7 @@ export const RegisterScreen = () => {
           )}
           
           {errors.password && (
-            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.error[600], marginTop: SPACING[3] }]}>
+            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.error, marginTop: SPACING[3] }]}>
               La contraseña no cumple todos los requisitos
             </Text>
           )}
@@ -264,12 +271,12 @@ export const RegisterScreen = () => {
             error={errors.confirmPassword}
           />
           {confirmPassword.length > 0 && !passwordsMatch && (
-            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.error[600], marginTop: SPACING[2] }]}>
+            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.error, marginTop: SPACING[2] }]}>
               Las contraseñas no coinciden
             </Text>
           )}
           {confirmPassword.length > 0 && passwordsMatch && (
-            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.success[600], marginTop: SPACING[2] }]}>
+            <Text style={[TEXT_STYLES.captionSmall, { color: COLORS.success, marginTop: SPACING[2] }]}>
               ✓ Las contraseñas coinciden
             </Text>
           )}
@@ -296,13 +303,16 @@ export const RegisterScreen = () => {
   );
 };
 
-const CheckMark = ({ passed }: { passed: boolean }) => (
-  <Text style={{ color: passed ? COLORS.success[600] : COLORS.gray[400], fontWeight: "600" }}>
-    {passed ? "✓" : "○"}
-  </Text>
-);
+const CheckMark = ({ passed }: { passed: boolean }) => {
+  const COLORS = useColors();
+  return (
+    <Text style={{ color: passed ? COLORS.success : COLORS.gray[400], fontWeight: "600" }}>
+      {passed ? "✓" : "○"}
+    </Text>
+  );
+};
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: { flex: 1 },
   topSafeArea: { flex: 0 },
   topNav: {

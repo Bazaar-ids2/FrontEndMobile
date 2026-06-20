@@ -8,7 +8,6 @@ import {
   ScrollView,
   TextInput,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -16,29 +15,36 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import { getInitials, getErrorMessage } from "@utils/index";
+import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import { getOrderById, updateOrderStatus } from "@services/orders";
 import { getProductById } from "@services/products";
 import { getPublicProfile } from "@services/users";
 import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
-import { NotificationBell } from "@components/index";
+import { NotificationBell, FadeInImage } from "@components/index";
+import { AppColors, getStatusColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
-const SALE_STATUS_CONFIG: Record<
-  OrderApiStatus,
-  { label: string; color: string; icon: keyof typeof Ionicons.glyphMap }
-> = {
-  PENDING_PAYMENT: { label: "Pendiente de pago", color: "#d97706", icon: "cash-outline" },
-  CONFIRMED: { label: "Confirmada", color: "#2e7820", icon: "checkmark-circle-outline" },
-  IN_PREPARATION: { label: "En preparación", color: "#c2410c", icon: "sync-circle" },
-  SHIPPED: { label: "Enviada", color: "#2563eb", icon: "airplane-outline" },
-  DELIVERED: { label: "Entregada", color: "#2e7820", icon: "checkmark-done-circle-outline" },
-  CANCELLED: { label: "Cancelada", color: "#b91c1c", icon: "ban-outline" },
-  PAYMENT_REJECTED: { label: "Pago rechazado", color: "#b91c1c", icon: "close-circle-outline" },
-  REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: "#9333ea", icon: "time-outline" },
-  REFUND_PROCESSED: { label: "Reembolsado", color: "#6b7280", icon: "checkmark-done-outline" },
+const makeSaleStatusConfig = (
+  COLORS: AppColors
+): Record<OrderApiStatus, { label: string; color: string; icon: keyof typeof Ionicons.glyphMap }> => {
+  const s = getStatusColors(COLORS);
+  return {
+    PENDING_PAYMENT: { label: "Pendiente de pago", color: s.warning.fg, icon: "cash-outline" },
+    CONFIRMED: { label: "Confirmada", color: s.success.fg, icon: "checkmark-circle-outline" },
+    IN_PREPARATION: { label: "En preparación", color: s.primary.fg, icon: "sync-circle" },
+    SHIPPED: { label: "Enviada", color: s.info.fg, icon: "airplane-outline" },
+    DELIVERED: { label: "Entregada", color: s.success.fg, icon: "checkmark-done-circle-outline" },
+    CANCELLED: { label: "Cancelada", color: s.error.fg, icon: "ban-outline" },
+    PAYMENT_REJECTED: { label: "Pago rechazado", color: s.error.fg, icon: "close-circle-outline" },
+    REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: s.neutral.fg, icon: "time-outline" },
+    REFUND_PROCESSED: { label: "Reembolsado", color: s.neutral.fg, icon: "checkmark-done-outline" },
+  };
 };
 
 export const SaleDetailScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
+  const SALE_STATUS_CONFIG = makeSaleStatusConfig(COLORS);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
@@ -139,7 +145,7 @@ export const SaleDetailScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
@@ -157,7 +163,7 @@ export const SaleDetailScreen = () => {
 
       {isLoading ? (
         <View style={styles.feedbackState}>
-          <ActivityIndicator size="small" color="#c2410c" />
+          <ActivityIndicator size="small" color={COLORS.primary} />
           <Text style={styles.feedbackText}>Cargando venta...</Text>
         </View>
       ) : error || !order ? (
@@ -184,7 +190,7 @@ export const SaleDetailScreen = () => {
                 onPress={() => setShowCancelModal(true)}
                 activeOpacity={0.7}
               >
-                <Ionicons name="close-circle-outline" size={16} color="#ef4444" />
+                <Ionicons name="close-circle-outline" size={16} color={COLORS.error} />
                 <Text style={styles.smallCancelButtonText}>Cancelar</Text>
               </TouchableOpacity>
             )}
@@ -197,7 +203,7 @@ export const SaleDetailScreen = () => {
               const sellerItems = getSellerItems();
               if (sellerItems.length === 0) {
                 return (
-                  <Text style={{ color: "#78716c", fontSize: 13, marginBottom: 8 }}>
+                  <Text style={{ color: COLORS.textSecondary, fontSize: 13, marginBottom: 8 }}>
                     No se encontraron productos.
                   </Text>
                 );
@@ -207,9 +213,9 @@ export const SaleDetailScreen = () => {
                   <View style={styles.productRow}>
                     <View style={styles.productImage}>
                       {item.image ? (
-                        <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
+                        <FadeInImage source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
                       ) : (
-                        <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                        <Ionicons name="image-outline" size={28} color={COLORS.gray[400]} />
                       )}
                     </View>
                     <View style={styles.productInfo}>
@@ -217,7 +223,7 @@ export const SaleDetailScreen = () => {
                         {item.productName}
                       </Text>
                       <Text style={styles.productPrice}>
-                        ${item.unitPrice.toLocaleString("es-AR")}
+                        {formatPrice(item.unitPrice)}
                       </Text>
                       <Text style={styles.productQty}>
                         {item.quantity} {item.quantity === 1 ? "unidad" : "unidades"}
@@ -232,7 +238,7 @@ export const SaleDetailScreen = () => {
             })()}
 
             <Text style={styles.totalText}>
-              Total parcial: ${getTotal().toLocaleString("es-AR")}
+              Total parcial: {formatPrice(getTotal())}
             </Text>
           </View>
 
@@ -246,7 +252,7 @@ export const SaleDetailScreen = () => {
             >
               <View style={[styles.buyerAvatar, buyerProfile?.is_blocked && styles.buyerAvatarBlocked]}>
                 {buyerProfile?.profile_picture_url ? (
-                  <Image source={{ uri: buyerProfile.profile_picture_url }} style={styles.buyerAvatarImage} />
+                  <FadeInImage source={{ uri: buyerProfile.profile_picture_url }} style={styles.buyerAvatarImage} />
                 ) : (
                   <Text style={styles.buyerAvatarText}>
                     {getInitials(buyerProfile?.is_blocked ? "Usuario Bloqueado" : (buyerProfile?.name || order.buyerName))}
@@ -262,7 +268,7 @@ export const SaleDetailScreen = () => {
                 )}
               </View>
               {!buyerProfile?.is_blocked && (
-                <Ionicons name="chevron-forward" size={16} color="#a8a29e" />
+                <Ionicons name="chevron-forward" size={16} color={COLORS.textTertiary} />
               )}
             </TouchableOpacity>
           </View>
@@ -271,7 +277,7 @@ export const SaleDetailScreen = () => {
           <View style={styles.card}>
             <Text style={styles.sectionLabel}>Dirección de entrega</Text>
             <View style={styles.infoRow}>
-              <Ionicons name="location-outline" size={24} color="#78716c" />
+              <Ionicons name="location-outline" size={24} color={COLORS.textSecondary} />
               <Text style={styles.infoText}>{order.deliveryAddress}</Text>
             </View>
           </View>
@@ -341,7 +347,7 @@ export const SaleDetailScreen = () => {
                     skipTracking && styles.trackingInputDisabled,
                   ]}
                   placeholder="Código de seguimiento"
-                  placeholderTextColor="#a8a29e"
+                  placeholderTextColor={COLORS.textTertiary}
                   value={trackingCode}
                   onChangeText={setTrackingCode}
                   editable={!skipTracking}
@@ -401,14 +407,14 @@ export const SaleDetailScreen = () => {
             <View style={styles.card}>
               {order.trackingCode ? (
                 <View style={styles.infoRow}>
-                  <Ionicons name="barcode-outline" size={22} color="#2563eb" />
+                  <Ionicons name="barcode-outline" size={22} color={COLORS.info} />
                   <Text style={styles.infoText}>
                     Código de seguimiento: <Text style={{ fontWeight: "700" }}>{order.trackingCode}</Text>
                   </Text>
                 </View>
               ) : null}
               <View style={[styles.infoRow, order.trackingCode ? { marginTop: 10 } : null]}>
-                <Ionicons name="time-outline" size={22} color="#2563eb" />
+                <Ionicons name="time-outline" size={22} color={COLORS.info} />
                 <Text style={styles.infoText}>Esperando confirmación de entrega del comprador</Text>
               </View>
             </View>
@@ -441,7 +447,7 @@ export const SaleDetailScreen = () => {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.modalPrimaryButton, { backgroundColor: "#ef4444" }]}
+                style={[styles.modalPrimaryButton, { backgroundColor: COLORS.error }]}
                 activeOpacity={0.8}
                 onPress={handleCancelOrder}
                 disabled={isUpdating}
@@ -460,16 +466,16 @@ export const SaleDetailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingTop: 12,
     paddingBottom: 10,
     paddingHorizontal: 14,
@@ -498,12 +504,12 @@ const styles = StyleSheet.create({
     paddingTop: 60,
   },
   feedbackText: {
-    color: "#57534e",
+    color: COLORS.textSecondary,
     fontSize: 13,
     textAlign: "center",
   },
   retryButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -520,19 +526,19 @@ const styles = StyleSheet.create({
     paddingBottom: 30,
   },
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 14,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#e7e5e4",
+    borderBottomColor: COLORS.outlineVariant,
   },
   orderNumber: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: "700",
   },
   sectionLabel: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: "500",
     marginBottom: 10,
@@ -545,10 +551,10 @@ const styles = StyleSheet.create({
   productImage: {
     width: 64,
     height: 64,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -557,26 +563,26 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   productName: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "400",
   },
   productPrice: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
   productQty: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 12,
   },
   productDivider: {
     height: 1,
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
     marginVertical: 4,
   },
   totalText: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 18,
     fontWeight: "700",
   },
@@ -584,13 +590,13 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#f59e0b",
+    backgroundColor: COLORS.warningLight,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
   buyerAvatarText: {
-    color: "#7c2d12",
+    color: COLORS.primaryDarker,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -605,16 +611,16 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   infoText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "400",
     flex: 1,
   },
   infoTextBlocked: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
   },
   buyerAvatarBlocked: {
-    backgroundColor: "#e7e5e4",
+    backgroundColor: COLORS.gray[200],
     opacity: 0.8,
   },
   infoRowDisabled: {
@@ -622,7 +628,7 @@ const styles = StyleSheet.create({
   },
   blockedLabelSmall: {
     fontSize: 11,
-    color: "#ef4444",
+    color: COLORS.error,
     marginTop: 1,
     fontWeight: "500",
   },
@@ -633,7 +639,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   statusText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -645,21 +651,21 @@ const styles = StyleSheet.create({
   trackingInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#d6d3d1",
+    borderColor: COLORS.outline,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 13,
-    color: "#1c1917",
-    backgroundColor: "#ffffff",
+    color: COLORS.textPrimary,
+    backgroundColor: COLORS.surface,
   },
   trackingInputDisabled: {
-    backgroundColor: "#f5f5f4",
-    color: "#a8a29e",
+    backgroundColor: COLORS.gray[100],
+    color: COLORS.textTertiary,
   },
   shipButton: {
     borderWidth: 1,
-    borderColor: "#d6d3d1",
+    borderColor: COLORS.outline,
     borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -667,11 +673,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   shipButtonActive: {
-    backgroundColor: "#c2410c",
-    borderColor: "#c2410c",
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   shipButtonText: {
-    color: "#d6d3d1",
+    color: COLORS.gray[400],
     fontSize: 13,
     fontWeight: "600",
   },
@@ -687,17 +693,17 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderWidth: 1.5,
-    borderColor: "#d6d3d1",
+    borderColor: COLORS.outline,
     borderRadius: 4,
     alignItems: "center",
     justifyContent: "center",
   },
   checkboxChecked: {
-    backgroundColor: "#c2410c",
-    borderColor: "#c2410c",
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   checkboxLabel: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
   },
   smallCancelButton: {
@@ -705,14 +711,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     borderWidth: 1,
-    borderColor: "#fecaca",
+    borderColor: COLORS.errorLight,
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    backgroundColor: "#fef2f2",
+    backgroundColor: COLORS.errorLighter,
   },
   smallCancelButtonText: {
-    color: "#ef4444",
+    color: COLORS.error,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -723,21 +729,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   modalCard: {
-    backgroundColor: "#f5ebc1",
+    backgroundColor: COLORS.primaryContainer,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#e6d6a8",
+    borderColor: COLORS.outlineVariant,
     paddingHorizontal: 16,
     paddingVertical: 18,
   },
   modalTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 20,
     fontWeight: "700",
     lineHeight: 28,
   },
   modalSubtitle: {
-    color: "#57534e",
+    color: COLORS.textSecondary,
     fontSize: 13,
     lineHeight: 19,
     marginTop: 6,
@@ -752,13 +758,13 @@ const styles = StyleSheet.create({
     height: 46,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#c2410c",
+    borderColor: COLORS.primary,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#f5ebc1",
+    backgroundColor: COLORS.primaryContainer,
   },
   modalSecondaryButtonText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "500",
   },
@@ -766,7 +772,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     borderRadius: 10,
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     alignItems: "center",
     justifyContent: "center",
   },
