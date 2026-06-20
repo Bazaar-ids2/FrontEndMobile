@@ -170,6 +170,28 @@ export const getColors = (scheme: ColorSchemeName): AppColors =>
   scheme === 'dark' ? darkColors : lightColors;
 
 /**
+ * Pares de color (fondo + texto) theme-aware para badges/píldoras de estado.
+ *
+ * Resuelve el problema de los "status config" que hardcodeaban tintes claros
+ * (p. ej. `bg: '#f0fdf4'`) y quedaban iluminados sobre fondos oscuros.
+ *
+ * - En claro: fondo suave + texto saturado oscuro.
+ * - En oscuro: fondo profundo + texto claro.
+ *
+ * Uso: `const status = getStatusColors(COLORS); status.success.bg / .fg`.
+ */
+export const getStatusColors = (c: AppColors) => ({
+  warning: { bg: c.warningLighter, fg: c.warningDark },
+  success: { bg: c.successLighter, fg: c.successDark },
+  error: { bg: c.errorLighter, fg: c.errorDark },
+  info: { bg: c.infoLighter, fg: c.infoDark },
+  primary: { bg: c.primaryContainer, fg: c.primary },
+  neutral: { bg: c.gray[100], fg: c.gray[600] },
+});
+
+export type StatusColorKind = keyof ReturnType<typeof getStatusColors>;
+
+/**
  * Compatibilidad hacia atrás: `COLORS` sigue disponible como import estático
  * (equivale al tema claro). El código nuevo debería preferir `useColors()`.
  */

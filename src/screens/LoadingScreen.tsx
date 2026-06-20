@@ -255,7 +255,7 @@ export const LoadingScreen = () => {
 const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     justifyContent: "space-between",
     overflow: "hidden",
   },
@@ -326,7 +326,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     borderRadius: 5,
   },
   dotActive: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.white,
   },
   dotInactive: {
     backgroundColor: "rgba(255, 255, 255, 0.35)",

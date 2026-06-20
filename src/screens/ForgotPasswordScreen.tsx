@@ -81,7 +81,7 @@ export const ForgotPasswordScreen = () => {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Top nav */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
@@ -133,7 +133,7 @@ export const ForgotPasswordScreen = () => {
           // Estado 2: confirmacion enviada
           <View style={styles.card}>
             <View style={styles.checkCircle}>
-              <Ionicons name="checkmark-circle" size={56} color="#2e7820" />
+              <Ionicons name="checkmark-circle" size={56} color={COLORS.success} />
             </View>
             <Text style={styles.sentText}>
               ¡Listo! Revisá tu correo para cambiar tu contraseña
@@ -170,10 +170,10 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   topNav: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     height: 56,
     flexDirection: "row",
     alignItems: "center",
@@ -206,7 +206,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     marginTop: 35,
     paddingHorizontal: 24,
     paddingVertical: 23,
-    shadowColor: "#c2410c",
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -243,7 +243,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     color: COLORS.textPrimary,
   },
   submitButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 6,
     height: 48,
     alignItems: "center",
@@ -270,7 +270,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     lineHeight: 20,
   },
   resendButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 6,
     height: 44,
     alignItems: "center",
@@ -286,7 +286,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     fontWeight: "600",
   },
   backLink: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 13,
     fontWeight: "500",
     textAlign: "center",

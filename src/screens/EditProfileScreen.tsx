@@ -245,7 +245,7 @@ export const EditProfileScreen = () => {
 const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: COLORS.primary,
@@ -368,7 +368,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     opacity: 0.6,
   },
   fieldCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },

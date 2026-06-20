@@ -20,7 +20,7 @@ import { registerUser } from "@services/users";
 import { ApiRequestError } from "@services/api";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getErrorMessage } from "@utils/index";
-import { COLORS, BORDER_RADIUS, AppColors } from "@constants/colors";
+import { BORDER_RADIUS, AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 import { TEXT_STYLES } from "@constants/typography";
@@ -44,14 +44,16 @@ const getStrength = (password: string): PasswordStrength => {
   return "high";
 };
 
-const strengthConfig: Record<
+const makeStrengthConfig = (
+  COLORS: AppColors
+): Record<
   Exclude<PasswordStrength, "none">,
   { label: string; color: string; progress: number; variant: "error" | "warning" | "success" }
-> = {
+> => ({
   low: { label: "Baja", color: COLORS.error, progress: 0.33, variant: "error" },
   medium: { label: "Media", color: COLORS.warning, progress: 0.66, variant: "warning" },
   high: { label: "Alta", color: COLORS.success, progress: 1, variant: "success" },
-};
+});
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -68,6 +70,7 @@ export const RegisterScreen = () => {
   const [submitted, setSubmitted] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
 
+  const strengthConfig = makeStrengthConfig(COLORS);
   const strength = getStrength(password);
   const checks = getPasswordChecks(password);
   const isEmailValid = EMAIL_REGEX.test(email.trim());
@@ -128,7 +131,7 @@ export const RegisterScreen = () => {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: COLORS.primaryContainer }]}
+      style={[styles.container, { backgroundColor: COLORS.background }]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <StatusBar style="light" backgroundColor={COLORS.primary} />
@@ -143,8 +146,8 @@ export const RegisterScreen = () => {
       </SafeAreaView>
 
       <ScrollView
-        style={[styles.scroll, { backgroundColor: COLORS.primaryContainer }]}
-        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer, paddingBottom: insets.bottom + 24 }]}
+        style={[styles.scroll, { backgroundColor: COLORS.background }]}
+        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.background, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
         <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.titleContainer}>
@@ -154,7 +157,7 @@ export const RegisterScreen = () => {
         {/* Form card */}
         <Animated.View
           entering={FadeInUp.delay(150).duration(450)}
-          style={[styles.card, { backgroundColor: COLORS.white, borderColor: COLORS.gray[200] }]}
+          style={[styles.card, { backgroundColor: COLORS.surface, borderColor: COLORS.gray[200] }]}
         >
           {registerError && (
             <View style={[styles.errorBanner, { backgroundColor: COLORS.errorLighter }]}>
@@ -300,11 +303,14 @@ export const RegisterScreen = () => {
   );
 };
 
-const CheckMark = ({ passed }: { passed: boolean }) => (
-  <Text style={{ color: passed ? COLORS.success : COLORS.gray[400], fontWeight: "600" }}>
-    {passed ? "✓" : "○"}
-  </Text>
-);
+const CheckMark = ({ passed }: { passed: boolean }) => {
+  const COLORS = useColors();
+  return (
+    <Text style={{ color: passed ? COLORS.success : COLORS.gray[400], fontWeight: "600" }}>
+      {passed ? "✓" : "○"}
+    </Text>
+  );
+};
 
 const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: { flex: 1 },

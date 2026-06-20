@@ -385,7 +385,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     gap: SPACING[3],
   },
   productCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     overflow: "hidden",
     shadowColor: "#000",

@@ -70,7 +70,7 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.topNav}>
@@ -122,7 +122,7 @@ export const ResetPasswordScreen = ({ token }: ResetPasswordScreenProps) => {
         ) : (
           <View style={styles.card}>
             <View style={styles.checkCircle}>
-              <Ionicons name="checkmark-circle" size={56} color="#2e7820" />
+              <Ionicons name="checkmark-circle" size={56} color={COLORS.success} />
             </View>
             <Text style={styles.sentText}>
               ¡Tu contraseña fue actualizada con éxito!
@@ -147,10 +147,10 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     justifyContent: "center",
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   topNav: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     height: 56,
     alignItems: "center",
     justifyContent: "center",
@@ -204,7 +204,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     color: COLORS.textPrimary,
   },
   submitButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 6,
     height: 48,
     alignItems: "center",
@@ -232,12 +232,12 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   errorText: {
     textAlign: "center",
-    color: "#b91c1c",
+    color: COLORS.error,
     fontSize: 15,
     marginBottom: 20,
   },
   backLink: {
-    color: "#c2410c",
+    color: COLORS.primary,
     textAlign: "center",
     fontWeight: "600",
   },

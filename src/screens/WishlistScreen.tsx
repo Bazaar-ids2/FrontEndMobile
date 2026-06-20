@@ -443,7 +443,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     paddingVertical: 6,
     alignSelf: "flex-start",
     marginTop: 2,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
   },
   removeButtonText: {
     color: COLORS.gray[500],

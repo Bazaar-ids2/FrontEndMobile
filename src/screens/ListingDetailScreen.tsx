@@ -42,7 +42,7 @@ export const ListingDetailScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
@@ -136,10 +136,10 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingTop: 12,
     paddingBottom: 16,
     paddingHorizontal: 16,
@@ -178,7 +178,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   imageContainer: {
     backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
-    borderBottomColor: "#e7e5e4",
+    borderBottomColor: COLORS.outlineVariant,
     position: "relative",
   },
   imagePlaceholder: {
@@ -256,7 +256,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     letterSpacing: -0.28,
   },
   descriptionText: {
-    color: "#000000",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "400",
     letterSpacing: -0.21,

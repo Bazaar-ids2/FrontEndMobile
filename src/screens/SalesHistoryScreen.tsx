@@ -18,22 +18,24 @@ import { getOrdersBySeller } from "@services/orders";
 import { getErrorMessage , formatPrice} from "@utils/index";
 import type { OrderApi, OrderApiStatus } from "@/types";
 import { NotificationBell } from "@components/index";
-import { AppColors } from "@constants/colors";
+import { AppColors, getStatusColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 
-const ORDER_STATUS_CONFIG: Record<
-  OrderApiStatus,
-  { label: string; color: string; bg: string }
-> = {
-  PENDING_PAYMENT: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
-  CONFIRMED: { label: "Confirmada", color: "#2e7820", bg: "#d9f99d" },
-  IN_PREPARATION: { label: "En preparación", color: "#c2410c", bg: "#fff7ed" },
-  SHIPPED: { label: "Enviada", color: "#2563eb", bg: "#dbeafe" },
-  DELIVERED: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
-  CANCELLED: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
-  PAYMENT_REJECTED: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
-  REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
-  REFUND_PROCESSED: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
+const makeStatusConfig = (
+  COLORS: AppColors
+): Record<OrderApiStatus, { label: string; color: string; bg: string }> => {
+  const s = getStatusColors(COLORS);
+  return {
+    PENDING_PAYMENT: { label: "Pendiente", color: s.warning.fg, bg: s.warning.bg },
+    CONFIRMED: { label: "Confirmada", color: s.success.fg, bg: s.success.bg },
+    IN_PREPARATION: { label: "En preparación", color: s.primary.fg, bg: s.primary.bg },
+    SHIPPED: { label: "Enviada", color: s.info.fg, bg: s.info.bg },
+    DELIVERED: { label: "Entregada", color: s.success.fg, bg: s.success.bg },
+    CANCELLED: { label: "Cancelada", color: s.error.fg, bg: s.error.bg },
+    PAYMENT_REJECTED: { label: "Pago rechazado", color: s.error.fg, bg: s.error.bg },
+    REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: s.neutral.fg, bg: s.neutral.bg },
+    REFUND_PROCESSED: { label: "Reembolsada", color: s.neutral.fg, bg: s.neutral.bg },
+  };
 };
 
 type StatusFilter = OrderApiStatus | null;
@@ -68,6 +70,7 @@ const formatDate = (dateStr?: string) => {
 export const SalesHistoryScreen = () => {
   const COLORS = useColors();
   const styles = makeStyles(COLORS);
+  const ORDER_STATUS_CONFIG = makeStatusConfig(COLORS);
   const router = useRouter();
   const { user } = useAuth();
   const [orders, setOrders] = useState<OrderApi[]>([]);
@@ -145,7 +148,7 @@ export const SalesHistoryScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
@@ -194,7 +197,7 @@ export const SalesHistoryScreen = () => {
         {/* Orders list */}
         {isLoading ? (
           <View style={styles.emptyState}>
-            <ActivityIndicator size="small" color="#c2410c" />
+            <ActivityIndicator size="small" color={COLORS.primary} />
             <Text style={styles.emptyText}>Cargando ventas...</Text>
           </View>
         ) : error ? (
@@ -236,10 +239,10 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingTop: 12,
     paddingBottom: 10,
     paddingHorizontal: 14,
@@ -285,11 +288,11 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     borderColor: COLORS.outline,
   },
   filterChipActive: {
-    backgroundColor: "#c2410c",
-    borderColor: "#c2410c",
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   filterChipText: {
-    color: "#868686",
+    color: COLORS.textSecondary,
     fontSize: 11,
     fontWeight: "600",
   },
@@ -359,7 +362,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     paddingHorizontal: 24,
   },
   retryButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 6,
     paddingHorizontal: 16,
     paddingVertical: 8,

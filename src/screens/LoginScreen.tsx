@@ -230,7 +230,7 @@ export const LoginScreen = () => {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: COLORS.primaryContainer }]}
+      style={[styles.container, { backgroundColor: COLORS.background }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <StatusBar style="light" backgroundColor={COLORS.primary} />
@@ -252,8 +252,8 @@ export const LoginScreen = () => {
       </Animated.View>
 
       <ScrollView
-        style={[styles.scroll, { backgroundColor: COLORS.primaryContainer }]}
-        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer, paddingBottom: insets.bottom + 24 }]}
+        style={[styles.scroll, { backgroundColor: COLORS.background }]}
+        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.background, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
         <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.titleContainer}>
@@ -263,7 +263,7 @@ export const LoginScreen = () => {
 
         <Animated.View
           entering={FadeInUp.delay(200).duration(500)}
-          style={[styles.card, { backgroundColor: COLORS.white, borderColor: COLORS.gray[200] }]}
+          style={[styles.card, { backgroundColor: COLORS.surface, borderColor: COLORS.gray[200] }]}
         >
           {/* Error banner */}
           {loginError && (
@@ -275,7 +275,7 @@ export const LoginScreen = () => {
 
           {/* Google login button */}
           <TouchableOpacity
-            style={[styles.googleButton, { backgroundColor: COLORS.white, borderColor: COLORS.gray[300] }, isGoogleLoading && { opacity: 0.6 }]}
+            style={[styles.googleButton, { backgroundColor: COLORS.surfaceVariant, borderColor: COLORS.gray[300] }, isGoogleLoading && { opacity: 0.6 }]}
             activeOpacity={0.85}
             onPress={handleGoogleLogin}
             disabled={isGoogleLoading}

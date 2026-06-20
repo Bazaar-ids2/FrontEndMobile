@@ -904,7 +904,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     color: COLORS.textSecondary,
   },
   dropdown: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.outline,
     borderRadius: 6,
@@ -985,7 +985,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     marginTop: 10,
   },
   confirmCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.outline,
     borderRadius: 10,
@@ -1114,7 +1114,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   // Voucher styles
   voucherInputContainer: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.outline,
     borderRadius: 10,

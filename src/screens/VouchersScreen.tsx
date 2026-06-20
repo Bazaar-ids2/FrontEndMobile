@@ -531,7 +531,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
     backgroundColor: COLORS.primary,
@@ -592,12 +592,12 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     paddingHorizontal: 16,
   },
   errorText: {
-    color: "#b91c1c",
+    color: COLORS.error,
     fontSize: 14,
     textAlign: "center",
   },
   retryButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 6,
@@ -624,7 +624,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     textAlign: "center",
   },
   emptyButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 6,
@@ -646,7 +646,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   voucherCardInactive: {
     opacity: 0.5,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: COLORS.surfaceVariant,
   },
   voucherHeader: {
     flexDirection: "row",
@@ -674,24 +674,24 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     gap: 6,
   },
   inactiveBadge: {
-    backgroundColor: "#e5e7eb",
+    backgroundColor: COLORS.gray[200],
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 4,
   },
   inactiveBadgeText: {
-    color: "#6b7280",
+    color: COLORS.gray[600],
     fontSize: 10,
     fontWeight: "600",
   },
   expiredBadge: {
-    backgroundColor: "#fee2e2",
+    backgroundColor: COLORS.errorLighter,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 4,
   },
   expiredBadgeText: {
-    color: "#b91c1c",
+    color: COLORS.errorDark,
     fontSize: 10,
     fontWeight: "600",
   },
@@ -741,7 +741,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     fontWeight: "700",
   },
   modalSaveButton: {
-    color: "#c2410c",
+    color: COLORS.white,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -807,7 +807,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     fontSize: 11,
   },
   formError: {
-    color: "#b91c1c",
+    color: COLORS.error,
     fontSize: 12,
     marginTop: 8,
   },
@@ -853,19 +853,19 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   confirmModalCancelButton: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#c2410c",
+    borderColor: COLORS.primary,
     borderRadius: 6,
     paddingVertical: 12,
   },
   confirmModalCancelButtonText: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 14,
     fontWeight: "600",
     textAlign: "center",
   },
   confirmModalDeleteButton: {
     flex: 1,
-    backgroundColor: "#b91c1c",
+    backgroundColor: COLORS.error,
     borderRadius: 6,
     paddingVertical: 12,
   },

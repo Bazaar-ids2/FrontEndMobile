@@ -85,7 +85,7 @@ export const CartScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: COLORS.primaryContainer }]}>
+    <View style={[styles.container, { backgroundColor: COLORS.background }]}>
       <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
@@ -108,8 +108,8 @@ export const CartScreen = () => {
       ) : (
         <>
           <ScrollView
-            style={[styles.scroll, { backgroundColor: COLORS.primaryContainer }]}
-            contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer }]}
+            style={[styles.scroll, { backgroundColor: COLORS.background }]}
+            contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.background }]}
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.itemsListModern}>
@@ -128,7 +128,7 @@ export const CartScreen = () => {
                             {item.image ? (
                               <Image source={{ uri: item.image }} style={styles.cardImage} />
                             ) : (
-                              <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                              <Ionicons name="image-outline" size={28} color={COLORS.gray[300]} />
                             )}
                           </View>
                         </TouchableOpacity>
@@ -197,10 +197,10 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingTop: 12,
     paddingBottom: 10,
     paddingHorizontal: 14,
@@ -228,12 +228,12 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     paddingHorizontal: 24,
   },
   exploreButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 12,
     paddingHorizontal: 28,
     paddingVertical: 14,
     marginTop: 8,
-    shadowColor: "#c2410c",
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -561,13 +561,13 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     opacity: 0.5,
   },
   checkoutButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 12,
     height: 50,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 12,
-    shadowColor: "#c2410c",
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,

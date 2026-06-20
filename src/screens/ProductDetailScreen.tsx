@@ -392,16 +392,16 @@ export const ProductDetailScreen = () => {
                     style={styles.stockActionButton}
                   >
                     {isSavingStock ? (
-                      <ActivityIndicator size="small" color="#16a34a" />
+                      <ActivityIndicator size="small" color={COLORS.success} />
                     ) : (
-                      <Ionicons name="checkmark-circle" size={28} color="#16a34a" />
+                      <Ionicons name="checkmark-circle" size={28} color={COLORS.success} />
                     )}
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => setIsEditingStock(false)}
                     style={styles.stockActionButton}
                   >
-                    <Ionicons name="close-circle" size={28} color="#dc2626" />
+                    <Ionicons name="close-circle" size={28} color={COLORS.error} />
                   </TouchableOpacity>
                 </View>
               ) : (
@@ -415,7 +415,7 @@ export const ProductDetailScreen = () => {
                     }}
                   >
                     <Text style={styles.stockValueLarge}>{product.stock}</Text>
-                    <Ionicons name="create-outline" size={20} color="#c2410c" style={{ marginLeft: 8 }} />
+                    <Ionicons name="create-outline" size={20} color={COLORS.primary} style={{ marginLeft: 8 }} />
                   </TouchableOpacity>
                 </>
               )}
@@ -687,7 +687,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   searchBar: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 8,
     flexDirection: "row",
     alignItems: "center",
@@ -820,7 +820,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "#dcfce7",
+    backgroundColor: COLORS.successLighter,
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -876,17 +876,17 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   stockValueContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff7ed",
+    backgroundColor: COLORS.primaryContainer,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#ffedd5",
+    borderColor: COLORS.primaryLight,
   },
   stockValueLarge: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#c2410c",
+    color: COLORS.primary,
   },
   stockEditContainer: {
     flexDirection: "row",
@@ -896,7 +896,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   stockInputLarge: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: "#c2410c",
+    borderColor: COLORS.primary,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -1007,7 +1007,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.gray[100],
     flexDirection: "row",
@@ -1112,7 +1112,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     fontWeight: "800",
   },
   bottomBarSafeArea: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     position: "absolute",
     bottom: 0,
     left: 0,

@@ -723,7 +723,7 @@ export const SearchScreen = () => {
 const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: COLORS.primary,
@@ -741,7 +741,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   searchBar: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 8,
     flexDirection: "row",
     alignItems: "center",
@@ -883,7 +883,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.gray[200],
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     flexDirection: "row",
     alignItems: "center",
     paddingLeft: 12,
@@ -953,7 +953,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
@@ -986,7 +986,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
@@ -1007,7 +1007,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     top: "100%",
     right: 0,
     marginTop: 4,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.gray[200],
@@ -1047,7 +1047,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     marginBottom: 12,
   },
   productCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 12,
     flex: 1,
     borderWidth: 1,

@@ -182,7 +182,7 @@ export const ProfileScreen = () => {
 const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: COLORS.primary,
@@ -312,7 +312,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     opacity: 0.6,
   },
   menuGroup: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 18,
     overflow: "hidden",
     marginBottom: 8,

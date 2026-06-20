@@ -486,7 +486,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   errorBannerText: { color: COLORS.errorDark, fontSize: 13, fontWeight: "500", flex: 1 },
 
   card: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: BORDER_RADIUS.xl,
     padding: SPACING[5],
     ...SHADOWS.md,
@@ -571,7 +571,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   selectText: { flex: 1, fontSize: 15, color: COLORS.gray[900] },
   selectPlaceholder: { color: COLORS.gray[400] },
   dropdown: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderWidth: 1.5, borderColor: COLORS.gray[200],
     borderRadius: BORDER_RADIUS.lg, marginTop: SPACING[1],
     overflow: "hidden", ...SHADOWS.sm,
