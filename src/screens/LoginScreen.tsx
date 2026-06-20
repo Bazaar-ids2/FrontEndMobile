@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useEffect, useMemo, useState } from "react";
 import { getErrorMessage } from "@utils/index";
+import { haptics } from "@utils/haptics";
 import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@context/AuthContext";
@@ -78,6 +79,7 @@ export const LoginScreen = () => {
     }
     try {
       await login(email.trim(), password);
+      haptics.success();
       router.replace("/(tabs)");
     } catch (error: unknown) {
       const status = (error as { status?: number })?.status;
@@ -99,6 +101,7 @@ export const LoginScreen = () => {
     }
     try {
       await loginWithPin(pin);
+      haptics.success();
       router.replace("/(tabs)");
     } catch (error: unknown) {
       const status = (error as { status?: number })?.status;
