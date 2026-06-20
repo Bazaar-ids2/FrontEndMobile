@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useAuth } from '@context/AuthContext';
 import { useAppAlert } from '@context/AppAlertContext';
-import { TextInput, Button } from '@components/index';
+import { TextInput, Button, BackButton } from '@components/index';
 import { ThemeSelector } from '@components/ThemeSelector';
 import { AppColors } from '@constants/colors';
 import { useColors } from '@context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 
 export const SecurityScreen = () => {
   const COLORS = useColors();
@@ -51,9 +50,7 @@ export const SecurityScreen = () => {
     <View style={styles.container}>
       <SafeAreaView edges={['top']} style={styles.header}>
         <View style={styles.headerContent}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.navBtn}>
-            <Ionicons name="arrow-back" size={20} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.headerTitle}>Ajustes</Text>
           <View style={{ width: 38 }} />
         </View>
@@ -128,14 +125,6 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 8,
-  },
-  navBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    alignItems: "center",
-    justifyContent: "center",
   },
   headerTitle: {
     color: COLORS.white,

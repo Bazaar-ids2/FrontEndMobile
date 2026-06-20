@@ -226,13 +226,13 @@ export const HomeScreen = () => {
     const PROMO_BANNERS: PromoBanner[] = [
       {
         type: "full",
-        title: "¡Beneficios exclusivos!",
-        subtitle: "Aprovechá tus cupones y conseguí envíos gratis.",
-        buttonText: "Ver cupones",
-        icon: "gift-outline",
+        title: "¡Vendé y ganá!",
+        subtitle: "Publicá tus productos y llegá a miles de compradores.",
+        buttonText: "Empezar a vender",
+        icon: "storefront-outline",
         bgStyle: styles.promoBgOrange,
         buttonTextStyle: styles.promoTextOrange,
-        action: () => router.push("/vouchers"),
+        action: () => router.push("/new-listing"),
       },
       {
         type: "full",
@@ -298,13 +298,13 @@ export const HomeScreen = () => {
             </TouchableOpacity>
           </Animated.View>
           
-          {/* Vouchers */}
+          {/* Profile */}
           <Animated.View entering={FadeInRight.delay(100).duration(300)}>
-            <TouchableOpacity style={styles.quickActionItem} activeOpacity={0.7} onPress={() => router.push("/vouchers")}>
+            <TouchableOpacity style={styles.quickActionItem} activeOpacity={0.7} onPress={() => router.push("/profile")}>
               <View style={styles.quickActionIconContainer}>
-                <Ionicons name="ticket-outline" size={24} color={COLORS.primary} />
+                <Ionicons name="person-outline" size={24} color={COLORS.primary} />
               </View>
-              <Text style={styles.quickActionText}>Cupones</Text>
+              <Text style={styles.quickActionText}>Mi Perfil</Text>
             </TouchableOpacity>
           </Animated.View>
 

@@ -20,7 +20,7 @@ import { useAuth } from "@context/AuthContext";
 import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
-import { FadeInImage } from "@components/index";
+import { FadeInImage, BackButton } from "@components/index";
 import { SPACING } from "@constants/spacing";
 import { ScreenLoader } from "@components/ScreenLoader";
 
@@ -94,9 +94,7 @@ export const PublicProfileScreen = () => {
           <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
             {/* Nav row */}
             <View style={styles.navRow}>
-              <TouchableOpacity style={styles.navBack} onPress={() => router.back()}>
-                <Ionicons name="arrow-back" size={22} color={COLORS.white} />
-              </TouchableOpacity>
+              <BackButton />
               {isOwnProfile && (
                 <TouchableOpacity
                   style={styles.navAction}

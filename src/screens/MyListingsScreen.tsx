@@ -16,7 +16,7 @@ import { useAppAlert } from "@context/AppAlertContext";
 import { getSellerListings, toggleProductState } from "@services/products";
 import { getErrorMessage , formatPrice} from "@utils/index";
 import { ScreenLoader } from "@components/ScreenLoader";
-import { FadeInImage } from "@components/index";
+import { FadeInImage, BackButton } from "@components/index";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
@@ -160,9 +160,7 @@ export const MyListingsScreen = () => {
       {/* ── Header Hero ── */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={22} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton />
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Mis Publicaciones</Text>
             <Text style={styles.headerSubtitle}>{listings.length} productos en total</Text>

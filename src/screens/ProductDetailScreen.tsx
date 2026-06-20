@@ -34,7 +34,7 @@ import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import type { ProductDetailItem } from "@/types";
 import { API_BASE_URL } from "@constants/index";
-import { NotificationBell, AnimatedHeart, FadeInImage, AnimatedCount } from "@components/index";
+import { NotificationBell, AnimatedHeart, FadeInImage, AnimatedCount, BackButton } from "@components/index";
 import { haptics } from "@utils/haptics";
 
 export const ProductDetailScreen = () => {
@@ -488,9 +488,7 @@ export const ProductDetailScreen = () => {
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
           <View style={styles.headerRow}>
-            <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-              <Ionicons name="arrow-back" size={22} color={COLORS.white} />
-            </TouchableOpacity>
+            <BackButton style={styles.backButton} />
 
             <TouchableOpacity
               style={styles.searchBar}
@@ -686,7 +684,7 @@ export const ProductDetailScreen = () => {
 const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: COLORS.primary,
@@ -703,10 +701,6 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     justifyContent: "space-between",
   },
   backButton: {
-    width: 22,
-    height: 22,
-    alignItems: "center",
-    justifyContent: "center",
     marginRight: 8,
   },
   searchBar: {
@@ -739,14 +733,14 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   scroll: {
     flex: 1,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
   },
   scrollContent: {
     paddingBottom: 90,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
   },
   imageContainer: {
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
     position: "relative",
   },
   imagePlaceholder: {
@@ -802,7 +796,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   // ── Bottom Sheet ───────────────────────────────────────────────────────────
   sheet: {
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     marginTop: -26,
@@ -1027,10 +1021,6 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     backgroundColor: COLORS.warningLighter,
   },
   bottomBar: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
     backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.gray[100],

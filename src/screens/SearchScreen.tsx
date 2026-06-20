@@ -763,6 +763,8 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     overflow: "hidden",
     marginRight: 8,
     flexShrink: 0,
+    borderWidth: 2,
+    borderColor: "rgba(255,255,255,0.2)",
   },
   avatarImage: {
     width: "100%",
@@ -770,12 +772,12 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   avatarFallback: {
     flex: 1,
-    backgroundColor: COLORS.warning,
+    backgroundColor: COLORS.primaryContainer,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarInitials: {
-    color: COLORS.primaryDark,
+    color: COLORS.primary,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -822,7 +824,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     color: COLORS.primaryDark,
   },
   priceFiltersContainer: {
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 8,

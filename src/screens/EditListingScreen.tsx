@@ -22,7 +22,7 @@ import { getErrorMessage } from "@utils/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
-import { FadeInImage } from "@components/index";
+import { FadeInImage, BackButton } from "@components/index";
 import { SPACING } from "@constants/spacing";
 import { ScreenLoader } from "@components/ScreenLoader";
 import { ProductDetailItem } from "@/types";
@@ -209,7 +209,7 @@ export const EditListingScreen = () => {
   // ── Loading state ──────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: COLORS.primaryContainer }}>
+      <View style={{ flex: 1, backgroundColor: COLORS.background }}>
         <StatusBar style="light" backgroundColor={COLORS.primary} />
         <ScreenLoader
           title="Cargando publicación..."
@@ -244,9 +244,7 @@ export const EditListingScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()} disabled={isSaving}>
-            <Ionicons name="arrow-back" size={22} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton disabled={isSaving} />
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Editar publicación</Text>
             <Text style={styles.headerSubtitle}>Actualizá los datos de tu producto</Text>
@@ -444,13 +442,13 @@ export const EditListingScreen = () => {
 };
 
 const makeStyles = (COLORS: AppColors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.primaryContainer },
+  container: { flex: 1, backgroundColor: COLORS.background },
   topSafeArea: { backgroundColor: COLORS.primary },
 
   // Feedback states
   feedbackContainer: {
     flex: 1, alignItems: "center", justifyContent: "center",
-    backgroundColor: COLORS.primaryContainer, padding: SPACING[8], gap: SPACING[3],
+    backgroundColor: COLORS.background, padding: SPACING[8], gap: SPACING[3],
   },
   errorIconWrap: {
     width: 72, height: 72, borderRadius: 36,

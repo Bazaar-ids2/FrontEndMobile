@@ -23,7 +23,7 @@ import { ScreenLoader } from "@components/ScreenLoader";
 import { AppColors, getStatusColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import type { OrderApi, OrderApiStatus } from "@/types";
-import { NotificationBell, FadeInImage } from "@components/index";
+import { NotificationBell, FadeInImage, BackButton } from "@components/index";
 
 // ── Status config (theme-aware) ──────────────────────────────────────────────
 type OrderStatusVisual = { label: string; color: string; bg: string; icon: string; step: number };
@@ -281,10 +281,8 @@ export const OrdersScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={20} color={COLORS.white} />
-          </TouchableOpacity>
-          
+          <BackButton />
+
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Mis compras</Text>
             {!isLoading && (
@@ -410,11 +408,6 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 14,
     backgroundColor: COLORS.primary,
-  },
-  navBtn: {
-    width: 38, height: 38, borderRadius: 19,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    alignItems: "center", justifyContent: "center",
   },
   headerCenter: { flex: 1, alignItems: "center" },
   headerTitle: {

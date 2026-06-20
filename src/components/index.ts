@@ -8,6 +8,7 @@ export { ScreenLoader } from './ScreenLoader';
 
 // Base components
 export { AnimatedPressable } from './AnimatedPressable';
+export { BackButton } from './BackButton';
 export { AnimatedHeart } from './AnimatedHeart';
 export { AnimatedCount } from './AnimatedCount';
 export { FadeInImage } from './FadeInImage';

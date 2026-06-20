@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
   StyleSheet,
 } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -21,7 +20,8 @@ import {
   Badge,
   EmptyState,
   AnimatedCount,
-  FadeInImage
+  FadeInImage,
+  BackButton
 } from "@components/index";
 import { getErrorMessage , formatPrice} from "@utils/index";
 import { haptics } from "@utils/haptics";
@@ -94,9 +94,7 @@ export const CartScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={[styles.topSafeArea, { backgroundColor: COLORS.primary }]}>
         <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-          <TouchableOpacity onPress={() => router.back()} accessibilityLabel="Volver">
-            <Ionicons name="arrow-back" size={22} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.headerTitle}>Mi carrito ({itemCount})</Text>
           <NotificationBell color="#fef3c7" />
         </View>
@@ -154,12 +152,16 @@ export const CartScreen = () => {
 
                           <View style={styles.cardActionsRow}>
                             {!isUnavailable && (
-                              <View style={styles.quantityPill}>
+                              <View style={[styles.quantityPill, isUpdating && styles.quantityPillUpdating]}>
                                 <TouchableOpacity disabled={item.quantity <= 1 || isUpdating} onPress={() => handleUpdateQuantity(item.productId, item.quantity - 1)} accessibilityLabel="Disminuir cantidad">
                                   <Ionicons name="remove-outline" size={18} color={item.quantity <= 1 || isUpdating ? COLORS.gray[300] : COLORS.textSecondary} />
                                 </TouchableOpacity>
 
-                                <View style={styles.quantityCenter}>{isUpdating ? <ActivityIndicator size="small" color={COLORS.primary} /> : <AnimatedCount value={item.quantity} style={styles.quantityNumber} />}</View>
+                                {/* Always mounted so the spring "pop" plays on every quantity change
+                                    (swapping it for a spinner used to kill the animation). */}
+                                <View style={styles.quantityCenter}>
+                                  <AnimatedCount value={item.quantity} style={styles.quantityNumber} />
+                                </View>
 
                                 <TouchableOpacity disabled={item.quantity >= item.stock || isUpdating} onPress={() => handleUpdateQuantity(item.productId, item.quantity + 1)} accessibilityLabel="Aumentar cantidad">
                                   <Ionicons name="add-outline" size={18} color={item.quantity >= item.stock || isUpdating ? COLORS.gray[300] : COLORS.textSecondary} />
@@ -398,6 +400,9 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     gap: 12,
+  },
+  quantityPillUpdating: {
+    opacity: 0.6,
   },
   quantityCenter: {
     minWidth: 26,

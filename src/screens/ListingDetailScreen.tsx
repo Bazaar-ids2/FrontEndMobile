@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import { formatPrice } from "@utils/index";
+import { BackButton } from "@components/index";
 
 // TODO: reemplazar con datos de la API
 const MOCK_LISTING = {
@@ -47,12 +48,7 @@ export const ListingDetailScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.headerTitle}>Detalle de publicación</Text>
           <TouchableOpacity
             style={styles.editChip}

@@ -44,7 +44,9 @@ export const ScreenLoader: React.FC<ScreenLoaderProps> = ({
 }) => {
   const COLORS = useColors();
   const styles = makeStyles(COLORS);
-  const bg = backgroundColor ?? COLORS.primaryContainer;
+  // Default to the app screen background so loaders match the rest of the app
+  // (in dark mode `primaryContainer` is a warm near-orange that clashed).
+  const bg = backgroundColor ?? COLORS.background;
   // Spinner rotation
   const rotation = useSharedValue(0);
 

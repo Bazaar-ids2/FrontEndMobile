@@ -20,7 +20,7 @@ import { getOrderById, updateOrderStatus } from "@services/orders";
 import { getProductById } from "@services/products";
 import { getPublicProfile } from "@services/users";
 import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
-import { NotificationBell, FadeInImage } from "@components/index";
+import { NotificationBell, FadeInImage, BackButton } from "@components/index";
 import { AppColors, getStatusColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 
@@ -150,12 +150,7 @@ export const SaleDetailScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.headerBack}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.headerTitle}>Detalle de venta</Text>
           <NotificationBell color="#fef3c7" />
         </View>

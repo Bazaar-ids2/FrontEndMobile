@@ -20,6 +20,7 @@ import {
 import { NotificationData } from "@/types";
 import { AppColors, getStatusColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
+import { BackButton } from "@components/index";
 import { useAppAlert } from "@context/AppAlertContext";
 
 type NotifIconConf = { name: keyof typeof Ionicons.glyphMap; color: string; bg: string };
@@ -217,12 +218,7 @@ export const NotificationsScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.headerBack}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.headerTitle}>Notificaciones</Text>
           {unreadCount > 0 ? (
             <TouchableOpacity onPress={handleMarkAllAsRead} style={styles.headerAction}>

@@ -19,7 +19,7 @@ import { useAppAlert } from "@context/AppAlertContext";
 import { getInitials, getErrorMessage } from "@utils/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
-import { FadeInImage } from "@components/index";
+import { FadeInImage, BackButton } from "@components/index";
 
 const MAX_DESCRIPTION = 500;
 
@@ -120,9 +120,7 @@ export const EditProfileScreen = () => {
       {/* Header naranja */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()} disabled={isSaving}>
-            <Ionicons name="arrow-back" size={20} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton disabled={isSaving} />
 
           <Text style={styles.headerTitle}>Editar perfil</Text>
 

@@ -16,7 +16,7 @@ import { useAuth } from "@context/AuthContext";
 import { getOrdersBySeller } from "@services/orders";
 import { getErrorMessage , formatPrice} from "@utils/index";
 import type { OrderApi, OrderApiStatus } from "@/types";
-import { NotificationBell } from "@components/index";
+import { NotificationBell, BackButton } from "@components/index";
 import { AppColors, getStatusColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 
@@ -152,12 +152,7 @@ export const SalesHistoryScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.headerBack}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.headerTitle}>Historial de ventas</Text>
           <NotificationBell color="#fef3c7" />
         </View>

@@ -19,7 +19,7 @@ import { AppColors, getStatusColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import { ScreenLoader } from "@components/ScreenLoader";
 import type { OrderApi, OrderApiStatus, ProductCardItem, ProductDetailItem } from "@/types";
-import { NotificationBell, FadeInImage } from "@components/index";
+import { NotificationBell, FadeInImage, BackButton } from "@components/index";
 
 // ── Status config (theme-aware) ──────────────────────────────────────────────
 type SaleStatusVisual = { label: string; color: string; bg: string; icon: string };
@@ -145,9 +145,7 @@ export const SalesScreen = () => {
       {/* ── Header ── */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={22} color={COLORS.primaryContainer} />
-          </TouchableOpacity>
+          <BackButton />
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Mis ventas</Text>
           </View>
@@ -365,11 +363,6 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     flexDirection: "row", alignItems: "center",
     paddingHorizontal: 14, paddingTop: 12, paddingBottom: 14,
     backgroundColor: COLORS.primary,
-  },
-  navBtn: {
-    width: 30, height: 30, borderRadius: 15,
-    backgroundColor: "transparent",
-    alignItems: "center", justifyContent: "center",
   },
   headerCenter: { flex: 1, alignItems: "center" },
   headerTitle: { color: COLORS.white, fontSize: 17, fontWeight: "800", letterSpacing: -0.3 },

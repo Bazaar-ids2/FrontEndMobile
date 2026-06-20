@@ -24,7 +24,7 @@ import DraggableFlatList, { ShadowDecorator, RenderItemParams } from "react-nati
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
-import { FadeInImage } from "@components/index";
+import { FadeInImage, BackButton } from "@components/index";
 import { SPACING } from "@constants/spacing";
 
 const MAX_DESCRIPTION = 500;
@@ -185,9 +185,7 @@ export const NewListingScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()} disabled={isLoading}>
-            <Ionicons name="arrow-back" size={22} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton disabled={isLoading} />
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Nueva publicación</Text>
             <Text style={styles.headerSubtitle}>Completá todos los campos</Text>
@@ -449,7 +447,7 @@ const FieldError = ({ msg }: { msg: string }) => {
 };
 
 const makeStyles = (COLORS: AppColors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.primaryContainer },
+  container: { flex: 1, backgroundColor: COLORS.background },
   topSafeArea: { backgroundColor: COLORS.primary },
   header: {
     backgroundColor: COLORS.primary,

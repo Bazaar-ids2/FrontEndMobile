@@ -23,6 +23,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Button } from "@components/Button";
 import { TextInput } from "@components/TextInput";
+import { BackButton } from "@components/index";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { apiClient } from "@services/api";
@@ -241,16 +242,7 @@ export const LoginScreen = () => {
       {/* Header */}
       <Animated.View entering={FadeInDown.duration(400)} style={[styles.header, { backgroundColor: COLORS.primary }]}>
         <View style={styles.headerRow}>
-          <TouchableOpacity
-            style={styles.backButton}
-            activeOpacity={0.8}
-            onPress={handleBackPress}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityRole="button"
-            accessibilityLabel="Volver"
-          >
-            <Ionicons name="arrow-back" size={28} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton onPress={handleBackPress} />
         </View>
       </Animated.View>
 
