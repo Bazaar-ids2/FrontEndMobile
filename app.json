@@ -35,7 +35,8 @@
       "expo-notifications",
       "expo-asset",
       "@react-native-firebase/app",
-      "@react-native-firebase/messaging"
+      "@react-native-firebase/messaging",
+      "expo-font"
     ],
     "extra": {
       "router": {},
