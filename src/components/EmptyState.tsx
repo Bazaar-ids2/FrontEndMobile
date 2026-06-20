@@ -1,6 +1,12 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, ViewStyle } from 'react-native';
-import Animated, { FadeInUp } from 'react-native-reanimated';
+import Animated, {
+  FadeInUp,
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withDelay,
+} from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from './Button';
 import { ScreenLoader } from './ScreenLoader';
@@ -56,6 +62,16 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   style,
 }) => {
   const COLORS = useColors();
+  const iconScale = useSharedValue(0.6);
+
+  useEffect(() => {
+    iconScale.value = withDelay(180, withSpring(1, { damping: 9, stiffness: 170 }));
+  }, [iconScale]);
+
+  const iconAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: iconScale.value }],
+  }));
+
   return (
     <Animated.View
       entering={FadeInUp.duration(400).delay(100)}
@@ -71,19 +87,22 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       ]}
     >
       {/* Icon Circle */}
-      <View
-        style={{
-          width: 80,
-          height: 80,
-          borderRadius: BORDER_RADIUS.full,
-          backgroundColor: COLORS.gray[100],
-          justifyContent: 'center',
-          alignItems: 'center',
-          marginBottom: SPACING[6],
-        }}
+      <Animated.View
+        style={[
+          {
+            width: 80,
+            height: 80,
+            borderRadius: BORDER_RADIUS.full,
+            backgroundColor: COLORS.gray[100],
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginBottom: SPACING[6],
+          },
+          iconAnimStyle,
+        ]}
       >
         <Ionicons name={icon} size={40} color={COLORS.gray[400]} />
-      </View>
+      </Animated.View>
 
       {/* Title */}
       <Text

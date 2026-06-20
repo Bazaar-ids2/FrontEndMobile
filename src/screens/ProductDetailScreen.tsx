@@ -34,7 +34,7 @@ import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import type { ProductDetailItem } from "@/types";
 import { API_BASE_URL } from "@constants/index";
-import { NotificationBell, AnimatedHeart, FadeInImage } from "@components/index";
+import { NotificationBell, AnimatedHeart, FadeInImage, AnimatedCount } from "@components/index";
 
 export const ProductDetailScreen = () => {
   const COLORS = useColors();
@@ -577,7 +577,7 @@ export const ProductDetailScreen = () => {
                         color={quantity <= 1 ? COLORS.gray[300] : COLORS.textPrimary}
                       />
                     </TouchableOpacity>
-                    <Text style={styles.quantityText}>{quantity}</Text>
+                    <AnimatedCount value={quantity} style={styles.quantityText} />
                     <TouchableOpacity
                       onPress={handleIncrement}
                       disabled={quantity >= product.stock}

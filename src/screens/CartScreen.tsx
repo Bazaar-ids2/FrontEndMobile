@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Image,
   ActivityIndicator,
   StyleSheet,
 } from "react-native";
@@ -15,13 +14,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCart } from "@context/CartContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import Animated, { FadeInDown } from "react-native-reanimated";
-import { 
+import Animated, { FadeInDown, FadeOutRight, LinearTransition } from "react-native-reanimated";
+import {
   NotificationBell,
   Button,
   Card,
   Badge,
-  EmptyState
+  EmptyState,
+  AnimatedCount,
+  FadeInImage
 } from "@components/index";
 import { getErrorMessage , formatPrice} from "@utils/index";
 import { AppColors } from "@constants/colors";
@@ -117,7 +118,12 @@ export const CartScreen = () => {
                 const isUnavailable = item.stock === 0;
                 const isUpdating = updatingItemId === item.productId;
                 return (
-                  <Animated.View key={item.productId} entering={FadeInDown.delay(index * 50).duration(300)}>
+                  <Animated.View
+                    key={item.productId}
+                    entering={FadeInDown.delay(index * 50).duration(300)}
+                    exiting={FadeOutRight.duration(220)}
+                    layout={LinearTransition.springify().damping(18).stiffness(180)}
+                  >
                     <Card style={[styles.cardItem, isUnavailable && styles.cardItemUnavailable]}>
                       <View style={styles.cardRow}>
                         <TouchableOpacity
@@ -126,7 +132,7 @@ export const CartScreen = () => {
                         >
                           <View style={[styles.cardImageWrapper, isUnavailable && styles.itemImageUnavailable]}>
                             {item.image ? (
-                              <Image source={{ uri: item.image }} style={styles.cardImage} />
+                              <FadeInImage source={{ uri: item.image }} style={styles.cardImage} />
                             ) : (
                               <Ionicons name="image-outline" size={28} color={COLORS.gray[300]} />
                             )}
@@ -151,7 +157,7 @@ export const CartScreen = () => {
                                   <Ionicons name="remove-outline" size={18} color={item.quantity <= 1 || isUpdating ? COLORS.gray[300] : COLORS.textSecondary} />
                                 </TouchableOpacity>
 
-                                <View style={styles.quantityCenter}>{isUpdating ? <ActivityIndicator size="small" color={COLORS.primary} /> : <Text style={styles.quantityNumber}>{item.quantity}</Text>}</View>
+                                <View style={styles.quantityCenter}>{isUpdating ? <ActivityIndicator size="small" color={COLORS.primary} /> : <AnimatedCount value={item.quantity} style={styles.quantityNumber} />}</View>
 
                                 <TouchableOpacity disabled={item.quantity >= item.stock || isUpdating} onPress={() => handleUpdateQuantity(item.productId, item.quantity + 1)} accessibilityLabel="Aumentar cantidad">
                                   <Ionicons name="add-outline" size={18} color={item.quantity >= item.stock || isUpdating ? COLORS.gray[300] : COLORS.textSecondary} />
@@ -177,7 +183,7 @@ export const CartScreen = () => {
             <View style={styles.footerSummary}>
               <View>
                 <Text style={styles.footerLabel}>Total</Text>
-                <Text style={styles.footerAmount}>{formatPrice(totalPrice)}</Text>
+                <AnimatedCount value={formatPrice(totalPrice)} style={styles.footerAmount} />
                 <Text style={styles.footerSub}>Productos ({itemCount})</Text>
               </View>
 
