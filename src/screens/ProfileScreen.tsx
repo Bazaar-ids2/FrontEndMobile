@@ -49,7 +49,7 @@ export const ProfileScreen = () => {
         <View style={styles.headerRow}>
           <BackButton />
           <Text style={styles.headerTitle}>Mi perfil</Text>
-          <NotificationBell color="#fef3c7" />
+          <NotificationBell />
         </View>
       </SafeAreaView>
 
@@ -242,7 +242,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     width: 90,
     height: 90,
     borderRadius: 45,
-    backgroundColor: COLORS.warningLight,
+    backgroundColor: COLORS.primaryContainer,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -253,7 +253,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     borderRadius: 45,
   },
   avatarText: {
-    color: COLORS.primaryDarker,
+    color: COLORS.primary,
     fontSize: 28,
     fontWeight: "800",
   },

@@ -21,7 +21,7 @@ import { Card } from "@components/Card";
 import { Badge } from "@components/Badge";
 import { EmptyState } from "@components/EmptyState";
 import { ScreenLoader } from "@components/ScreenLoader";
-import { FadeInImage } from "@components/index";
+import { FadeInImage, BackButton } from "@components/index";
 import { haptics } from "@utils/haptics";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { AppColors } from "@constants/colors";
@@ -247,9 +247,7 @@ export const WishlistScreen = () => {
       {/* Header Hero */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={22} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton />
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Mi Wishlist</Text>
             {!isLoading && (

@@ -16,6 +16,7 @@ import { forgotPassword } from "../services/users";
 import { API_BASE_URL, API_ENDPOINTS } from "../constants";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
+import { BackButton } from "@components/index";
 
 export const ForgotPasswordScreen = () => {
   const COLORS = useColors();
@@ -86,12 +87,7 @@ export const ForgotPasswordScreen = () => {
       {/* Top nav */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.topNav}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="chevron-back" size={20} color="#ffffff" />
-          </TouchableOpacity>
+          <BackButton style={styles.backButton} />
           <Text style={styles.topNavTitle}>Recuperá tu contraseña</Text>
         </View>
       </SafeAreaView>
@@ -182,11 +178,9 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   backButton: {
     position: "absolute",
-    left: 16,
-    width: 20,
-    height: 20,
-    alignItems: "center",
-    justifyContent: "center",
+    left: 12,
+    top: 9,
+    zIndex: 2,
   },
   topNavTitle: {
     color: "#ffffff",

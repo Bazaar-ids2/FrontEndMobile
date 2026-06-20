@@ -154,7 +154,7 @@ export const SalesHistoryScreen = () => {
         <View style={styles.header}>
           <BackButton />
           <Text style={styles.headerTitle}>Historial de ventas</Text>
-          <NotificationBell color="#fef3c7" />
+          <NotificationBell />
         </View>
       </SafeAreaView>
 

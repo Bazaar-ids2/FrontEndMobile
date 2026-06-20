@@ -300,7 +300,7 @@ export const OrderDetailScreen = () => {
         <View style={styles.header}>
           <BackButton />
           <Text style={styles.headerTitle}>Detalle de orden</Text>
-          <NotificationBell color="#fef3c7" />
+          <NotificationBell />
         </View>
       </SafeAreaView>
 

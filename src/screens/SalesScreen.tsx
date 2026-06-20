@@ -149,7 +149,7 @@ export const SalesScreen = () => {
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Mis ventas</Text>
           </View>
-          <NotificationBell color="#fef3c7" />
+          <NotificationBell />
         </View>
 
       </SafeAreaView>

@@ -16,6 +16,7 @@ import Animated, { FadeInUp, FadeIn } from "react-native-reanimated";
 import { Button } from "@components/Button";
 import { TextInput } from "@components/TextInput";
 import { ProgressBar } from "@components/ProgressBar";
+import { BackButton } from "@components/index";
 import { registerUser } from "@services/users";
 import { ApiRequestError } from "@services/api";
 import { useAppAlert } from "@context/AppAlertContext";
@@ -139,9 +140,7 @@ export const RegisterScreen = () => {
       {/* Top nav */}
       <SafeAreaView edges={["top"]} style={[styles.topSafeArea, { backgroundColor: COLORS.primary }]}>
         <View style={[styles.topNav, { backgroundColor: COLORS.primary }]}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={24} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton style={styles.backButton} />
         </View>
       </SafeAreaView>
 
@@ -325,11 +324,9 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   backButton: {
     position: "absolute",
-    left: SPACING[4],
-    width: 28,
-    height: 28,
-    alignItems: "center",
-    justifyContent: "center",
+    left: 12,
+    top: 9,
+    zIndex: 2,
   },
   scroll: { flex: 1 },
   scrollContent: {

@@ -96,7 +96,7 @@ export const CartScreen = () => {
         <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
           <BackButton />
           <Text style={styles.headerTitle}>Mi carrito ({itemCount})</Text>
-          <NotificationBell color="#fef3c7" />
+          <NotificationBell />
         </View>
       </SafeAreaView>
 

@@ -22,6 +22,7 @@ import { getVoucherByCode } from "@services/vouchers";
 import { getErrorMessage , formatPrice} from "@utils/index";
 import type { OrderCreateDTO, VoucherNormalized } from "@/types";
 import { Button } from "@components/Button";
+import { BackButton } from "@components/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 
@@ -298,7 +299,7 @@ export const CheckoutScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
+          <BackButton
             style={styles.backButton}
             onPress={() => {
               if (checkoutState === "error" || checkoutState === "payment_rejected") {
@@ -309,9 +310,7 @@ export const CheckoutScreen = () => {
                 setStep((step - 1) as Step);
               }
             }}
-          >
-            <Ionicons name="chevron-back" size={20} color={COLORS.white} />
-          </TouchableOpacity>
+          />
           <Text style={styles.headerTitle}>
             {step === 1 ? "Dirección de entrega" : "Confirmar compra"}
           </Text>
@@ -773,11 +772,9 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   backButton: {
     position: "absolute",
-    left: 16,
-    width: 20,
-    height: 20,
-    alignItems: "center",
-    justifyContent: "center",
+    left: 12,
+    top: 9,
+    zIndex: 2,
   },
   headerTitle: {
     color: COLORS.white,

@@ -21,6 +21,7 @@ import { Card } from "@components/Card";
 import { Badge } from "@components/Badge";
 import { EmptyState } from "@components/EmptyState";
 import { ScreenLoader } from "@components/ScreenLoader";
+import { BackButton } from "@components/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 
@@ -291,12 +292,7 @@ export const VouchersScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="chevron-back" size={20} color="#ffffff" />
-          </TouchableOpacity>
+          <BackButton style={styles.backButton} />
           <Text style={styles.headerTitle}>Mis Cupones</Text>
           <TouchableOpacity onPress={openCreateModal} style={styles.headerActionButton} activeOpacity={0.85}>
             <Ionicons name="add" size={16} color={COLORS.white} />
@@ -543,11 +539,9 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   backButton: {
     position: "absolute",
-    left: 16,
-    width: 20,
-    height: 20,
-    alignItems: "center",
-    justifyContent: "center",
+    left: 12,
+    top: 9,
+    zIndex: 2,
   },
   headerActionButton: {
     position: "absolute",

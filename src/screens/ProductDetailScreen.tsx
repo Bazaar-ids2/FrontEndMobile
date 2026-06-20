@@ -483,7 +483,7 @@ export const ProductDetailScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="dark" backgroundColor={COLORS.gray[50]} />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
@@ -820,10 +820,10 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "rgba(194, 65, 12, 0.1)",
+    backgroundColor: COLORS.primaryContainer,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "rgba(194, 65, 12, 0.25)",
+    borderColor: COLORS.primaryLight,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
@@ -929,7 +929,7 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   sheetDivider: {
     height: 1,
-    backgroundColor: "rgba(194, 65, 12, 0.15)",
+    backgroundColor: COLORS.outlineVariant,
     marginBottom: 20,
   },
   sellerRow: {

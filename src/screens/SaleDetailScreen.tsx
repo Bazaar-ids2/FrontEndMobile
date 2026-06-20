@@ -152,7 +152,7 @@ export const SaleDetailScreen = () => {
         <View style={styles.header}>
           <BackButton />
           <Text style={styles.headerTitle}>Detalle de venta</Text>
-          <NotificationBell color="#fef3c7" />
+          <NotificationBell />
         </View>
       </SafeAreaView>
 

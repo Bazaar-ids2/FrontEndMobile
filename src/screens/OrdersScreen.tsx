@@ -292,7 +292,7 @@ export const OrdersScreen = () => {
             )}
           </View>
 
-          <NotificationBell color="#fef3c7" />
+          <NotificationBell />
         </View>
       </SafeAreaView>
 
