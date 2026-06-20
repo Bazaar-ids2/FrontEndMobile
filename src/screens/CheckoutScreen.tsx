@@ -321,9 +321,9 @@ export const CheckoutScreen = () => {
       {/* Step Indicator - hidden on error/rejection */}
       {checkoutState === "form" && (
         <View style={styles.stepIndicator}>
-          <StepDot number={1} currentStep={step} label="Dirección" />
-          <StepLine completed={step > 1} />
-          <StepDot number={2} currentStep={step} label="Comprar" />
+          <StepDot number={1} currentStep={step} label="Dirección" styles={styles} COLORS={COLORS} />
+          <StepLine completed={step > 1} styles={styles} />
+          <StepDot number={2} currentStep={step} label="Comprar" styles={styles} COLORS={COLORS} />
         </View>
       )}
 
@@ -695,7 +695,7 @@ export const CheckoutScreen = () => {
   );
 };
 
-const StepLine = ({ completed }: { completed: boolean }) => (
+const StepLine = ({ completed, styles }: { completed: boolean; styles: ReturnType<typeof makeStyles> }) => (
   <View
     style={[
       styles.stepLine,
@@ -708,10 +708,14 @@ const StepDot = ({
   number,
   currentStep,
   label,
+  styles,
+  COLORS,
 }: {
   number: number;
   currentStep: Step;
   label: string;
+  styles: ReturnType<typeof makeStyles>;
+  COLORS: AppColors;
 }) => {
   const isActive = number === currentStep;
   const isCompleted = number < currentStep;

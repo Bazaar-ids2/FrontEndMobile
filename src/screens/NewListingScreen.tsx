@@ -438,12 +438,15 @@ export const NewListingScreen = () => {
   );
 };
 
-const FieldError = ({ msg }: { msg: string }) => (
-  <View style={styles.fieldError}>
-    <Ionicons name="alert-circle-outline" size={13} color={COLORS.error} />
-    <Text style={styles.fieldErrorText}>{msg}</Text>
-  </View>
-);
+const FieldError = ({ msg }: { msg: string }) => {
+  const COLORS = useColors();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 5 }}>
+      <Ionicons name="alert-circle-outline" size={13} color={COLORS.error} />
+      <Text style={{ color: COLORS.error, fontSize: 12, fontWeight: "500" }}>{msg}</Text>
+    </View>
+  );
+};
 
 const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.primaryContainer },
