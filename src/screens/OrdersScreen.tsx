@@ -8,7 +8,6 @@ import {
   ScrollView,
   Modal,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -25,7 +24,7 @@ import { ScreenLoader } from "@components/ScreenLoader";
 import { AppColors, getStatusColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import type { OrderApi, OrderApiStatus } from "@/types";
-import { NotificationBell } from "@components/index";
+import { NotificationBell, FadeInImage } from "@components/index";
 
 // ── Status config (theme-aware) ──────────────────────────────────────────────
 type OrderStatusVisual = { label: string; color: string; bg: string; icon: string; step: number };
@@ -188,7 +187,7 @@ export const OrdersScreen = () => {
         <View style={styles.orderCardTop}>
           <View style={styles.orderImageWrap}>
             {thumb ? (
-              <Image source={{ uri: thumb }} style={styles.orderImage} />
+              <FadeInImage source={{ uri: thumb }} style={styles.orderImage} />
             ) : (
               <Ionicons name="bag-outline" size={26} color={COLORS.gray[300]} />
             )}

@@ -6,7 +6,6 @@ import {
   StyleSheet,
   FlatList,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -17,6 +16,7 @@ import { useAppAlert } from "@context/AppAlertContext";
 import { getSellerListings, toggleProductState } from "@services/products";
 import { getErrorMessage , formatPrice} from "@utils/index";
 import { ScreenLoader } from "@components/ScreenLoader";
+import { FadeInImage } from "@components/index";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
@@ -240,7 +240,7 @@ export const MyListingsScreen = () => {
                 {/* Thumbnail */}
                 <View style={styles.thumbnail}>
                   {item.image ? (
-                    <Image source={{ uri: item.image }} style={styles.thumbnailImage} resizeMode="cover" />
+                    <FadeInImage source={{ uri: item.image }} style={styles.thumbnailImage} resizeMode="cover" />
                   ) : (
                     <Ionicons name="image-outline" size={26} color={COLORS.gray[300]} />
                   )}

@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -21,7 +20,7 @@ import { AppColors, getStatusColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import { ScreenLoader } from "@components/ScreenLoader";
 import type { OrderApi, OrderApiStatus, ProductCardItem, ProductDetailItem } from "@/types";
-import { NotificationBell } from "@components/index";
+import { NotificationBell, FadeInImage } from "@components/index";
 
 // ── Status config (theme-aware) ──────────────────────────────────────────────
 type SaleStatusVisual = { label: string; color: string; bg: string; icon: string };
@@ -256,7 +255,7 @@ export const SalesScreen = () => {
                       >
                         <View style={styles.orderImageWrap}>
                           {thumb
-                            ? <Image source={{ uri: thumb }} style={styles.orderImage} />
+                            ? <FadeInImage source={{ uri: thumb }} style={styles.orderImage} />
                             : <Ionicons name="bag-outline" size={22} color={COLORS.gray[300]} />}
                         </View>
 
@@ -319,7 +318,7 @@ export const SalesScreen = () => {
                       >
                         <View style={styles.orderImageWrap}>
                           {listing.image
-                            ? <Image source={{ uri: listing.image }} style={styles.orderImage} />
+                            ? <FadeInImage source={{ uri: listing.image }} style={styles.orderImage} />
                             : <Ionicons name="image-outline" size={22} color={COLORS.gray[300]} />}
                         </View>
 

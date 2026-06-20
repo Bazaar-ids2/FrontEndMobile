@@ -8,7 +8,6 @@ import {
   ScrollView,
   TextInput,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -21,7 +20,7 @@ import { getOrderById, updateOrderStatus } from "@services/orders";
 import { getProductById } from "@services/products";
 import { getPublicProfile } from "@services/users";
 import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
-import { NotificationBell } from "@components/index";
+import { NotificationBell, FadeInImage } from "@components/index";
 import { AppColors, getStatusColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 
@@ -214,7 +213,7 @@ export const SaleDetailScreen = () => {
                   <View style={styles.productRow}>
                     <View style={styles.productImage}>
                       {item.image ? (
-                        <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
+                        <FadeInImage source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
                       ) : (
                         <Ionicons name="image-outline" size={28} color={COLORS.gray[400]} />
                       )}
@@ -253,7 +252,7 @@ export const SaleDetailScreen = () => {
             >
               <View style={[styles.buyerAvatar, buyerProfile?.is_blocked && styles.buyerAvatarBlocked]}>
                 {buyerProfile?.profile_picture_url ? (
-                  <Image source={{ uri: buyerProfile.profile_picture_url }} style={styles.buyerAvatarImage} />
+                  <FadeInImage source={{ uri: buyerProfile.profile_picture_url }} style={styles.buyerAvatarImage} />
                 ) : (
                   <Text style={styles.buyerAvatarText}>
                     {getInitials(buyerProfile?.is_blocked ? "Usuario Bloqueado" : (buyerProfile?.name || order.buyerName))}

@@ -9,7 +9,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -23,6 +22,7 @@ import { getErrorMessage } from "@utils/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
+import { FadeInImage } from "@components/index";
 import { SPACING } from "@constants/spacing";
 import { ScreenLoader } from "@components/ScreenLoader";
 import { ProductDetailItem } from "@/types";
@@ -306,7 +306,7 @@ export const EditListingScreen = () => {
               )}
               {form.images.map((img, index) => (
                 <View key={img.uri + index} style={styles.imagePreview}>
-                  <Image source={{ uri: img.uri }} style={styles.previewImage} resizeMode="cover" />
+                  <FadeInImage source={{ uri: img.uri }} style={styles.previewImage} resizeMode="cover" />
                   <TouchableOpacity
                     style={styles.removeImageButton}
                     onPress={() => handleRemoveImage(index)}

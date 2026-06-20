@@ -9,7 +9,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -25,6 +24,7 @@ import DraggableFlatList, { ShadowDecorator, RenderItemParams } from "react-nati
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
+import { FadeInImage } from "@components/index";
 import { SPACING } from "@constants/spacing";
 
 const MAX_DESCRIPTION = 500;
@@ -263,7 +263,7 @@ export const NewListingScreen = () => {
                       disabled={isActive || isLoading}
                       style={[styles.imagePreview, isActive && styles.imagePreviewActive]}
                     >
-                      <Image source={{ uri: item.uri }} style={styles.previewImage} resizeMode="cover" />
+                      <FadeInImage source={{ uri: item.uri }} style={styles.previewImage} resizeMode="cover" />
                       <View style={styles.orderBadge}>
                         <Text style={styles.orderBadgeText}>{index + 1}</Text>
                       </View>

@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Image,
 } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -14,7 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getInitials } from "@utils/index";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
-import { AnimatedPressable, NotificationBell } from "@components/index";
+import { AnimatedPressable, NotificationBell, FadeInImage } from "@components/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 
@@ -59,7 +58,7 @@ export const ProfileScreen = () => {
           <View style={styles.avatarRing}>
             <View style={styles.avatar}>
               {profilePicture ? (
-                <Image source={{ uri: profilePicture }} style={styles.avatarImage} />
+                <FadeInImage source={{ uri: profilePicture }} style={styles.avatarImage} />
               ) : (
                 <Text style={styles.avatarText}>{initials}</Text>
               )}

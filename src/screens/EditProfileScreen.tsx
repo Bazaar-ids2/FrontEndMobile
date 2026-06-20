@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
-  Image,
   ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -20,6 +19,7 @@ import { useAppAlert } from "@context/AppAlertContext";
 import { getInitials, getErrorMessage } from "@utils/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
+import { FadeInImage } from "@components/index";
 
 const MAX_DESCRIPTION = 500;
 
@@ -147,7 +147,7 @@ export const EditProfileScreen = () => {
               {isUploading ? (
                 <ActivityIndicator size="large" color={COLORS.primary} />
               ) : user?.profile_picture_url ? (
-                <Image source={{ uri: user.profile_picture_url }} style={styles.avatarImage} />
+                <FadeInImage source={{ uri: user.profile_picture_url }} style={styles.avatarImage} />
               ) : (
                 <Text style={styles.avatarText}>{initials}</Text>
               )}

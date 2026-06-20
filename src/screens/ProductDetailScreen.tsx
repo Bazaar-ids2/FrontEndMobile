@@ -450,7 +450,7 @@ export const ProductDetailScreen = () => {
           >
             <View style={[styles.sellerAvatar, product.seller.isBlocked && styles.sellerAvatarBlocked]}>
               {product.seller.avatar
-                ? <Image source={{ uri: product.seller.avatar }} style={styles.sellerAvatarImage} />
+                ? <FadeInImage source={{ uri: product.seller.avatar }} style={styles.sellerAvatarImage} />
                 : <Text style={styles.sellerAvatarText}>{getInitials(product.seller.name)}</Text>}
             </View>
             <View style={{ flex: 1 }}>

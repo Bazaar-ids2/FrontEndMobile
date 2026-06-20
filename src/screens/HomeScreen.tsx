@@ -2,7 +2,6 @@ import React, { Fragment, useCallback, useEffect, useRef, useState } from "react
 import {
   View,
   Text,
-  Image,
   ActivityIndicator,
   TouchableOpacity,
   StyleSheet,
@@ -531,7 +530,7 @@ export const HomeScreen = () => {
                 onPress={() => router.push("/profile")}
               >
                 {user?.profile_picture_url ? (
-                  <Image
+                  <FadeInImage
                     source={{ uri: user.profile_picture_url }}
                     style={styles.avatarImage}
                   />

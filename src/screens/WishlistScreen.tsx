@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -22,6 +21,8 @@ import { Card } from "@components/Card";
 import { Badge } from "@components/Badge";
 import { EmptyState } from "@components/EmptyState";
 import { ScreenLoader } from "@components/ScreenLoader";
+import { FadeInImage } from "@components/index";
+import { haptics } from "@utils/haptics";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
@@ -103,6 +104,7 @@ export const WishlistScreen = () => {
   }, [isAuthenticated, fetchWishlist]);
 
   const handleRemoveFromWishlist = async (productId: number) => {
+    haptics.medium();
     try {
       await removeFromWishlist(productId);
       setWishlist((prev) => prev.filter((item) => item.productId !== productId));
@@ -152,7 +154,7 @@ export const WishlistScreen = () => {
           <View style={styles.cardContent}>
             <View style={[styles.itemImage, !item.inStock && styles.itemImageUnavailable]}>
               {item.image ? (
-                <Image source={{ uri: item.image }} style={styles.image} />
+                <FadeInImage source={{ uri: item.image }} style={styles.image} />
               ) : (
                 <Ionicons name="image-outline" size={24} color={COLORS.gray[300]} />
               )}

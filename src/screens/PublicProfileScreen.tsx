@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  Image,
   TouchableOpacity,
   useWindowDimensions,
 } from "react-native";
@@ -21,6 +20,7 @@ import { useAuth } from "@context/AuthContext";
 import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
+import { FadeInImage } from "@components/index";
 import { SPACING } from "@constants/spacing";
 import { ScreenLoader } from "@components/ScreenLoader";
 
@@ -114,7 +114,7 @@ export const PublicProfileScreen = () => {
             <View style={styles.avatarRing}>
               <View style={styles.avatar}>
                 {profile.profile_picture_url ? (
-                  <Image source={{ uri: profile.profile_picture_url }} style={styles.avatarImage} />
+                  <FadeInImage source={{ uri: profile.profile_picture_url }} style={styles.avatarImage} />
                 ) : (
                   <Text style={styles.avatarText}>{initials}</Text>
                 )}
@@ -187,7 +187,7 @@ export const PublicProfileScreen = () => {
                   >
                     <View style={styles.productImageContainer}>
                       {item.image ? (
-                        <Image source={{ uri: item.image }} style={styles.productImage} />
+                        <FadeInImage source={{ uri: item.image }} style={styles.productImage} />
                       ) : (
                         <View style={styles.productImagePlaceholder}>
                           <Ionicons name="image-outline" size={32} color={COLORS.gray[300]} />

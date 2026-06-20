@@ -6,7 +6,6 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -21,7 +20,7 @@ import { getOrderById, updateOrderStatus, createOrderPreference } from "@service
 import { getProductById } from "@services/products";
 import { getPublicProfile } from "@services/users";
 import type { OrderApi, OrderApiStatus, PublicUserResponse } from "@/types";
-import { NotificationBell } from "@components/index";
+import { NotificationBell, FadeInImage } from "@components/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 
@@ -359,7 +358,7 @@ export const OrderDetailScreen = () => {
                   >
                     <View style={[styles.participantAvatar, isBlocked && styles.participantAvatarBlocked]}>
                       {profiles[sellerId]?.profile_picture_url ? (
-                        <Image source={{ uri: profiles[sellerId].profile_picture_url }} style={styles.participantAvatarImage} />
+                        <FadeInImage source={{ uri: profiles[sellerId].profile_picture_url }} style={styles.participantAvatarImage} />
                       ) : (
                         <Text style={styles.participantAvatarText}>
                           {getInitials(isBlocked ? "Usuario Bloqueado" : (profiles[sellerId]?.name || order.items.find(i => i.sellerId === sellerId)?.sellerName))}
@@ -401,7 +400,7 @@ export const OrderDetailScreen = () => {
                   <View style={styles.productRow}>
                     <View style={styles.productImage}>
                       {item.image ? (
-                        <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
+                        <FadeInImage source={{ uri: item.image }} style={{ width: "100%", height: "100%", borderRadius: 8 }} />
                       ) : (
                         <Ionicons name="image-outline" size={28} color={COLORS.gray[400]} />
                       )}
