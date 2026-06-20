@@ -16,6 +16,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useColors } from "@context/ThemeContext";
 import { AppColors } from "@constants/colors";
+import { haptics } from "@utils/haptics";
 import Animated, {
 	useSharedValue,
 	useAnimatedStyle,
@@ -117,6 +118,12 @@ export const AppAlertProvider: React.FC<{ children: React.ReactNode }> = ({
 	const showAlert = useCallback(
 		(newConfig: AlertConfig) => {
 			if (timerRef.current) clearTimeout(timerRef.current);
+
+			// Tactile feedback matched to the alert's tone.
+			if (newConfig.type === "success") haptics.success();
+			else if (newConfig.type === "error") haptics.error();
+			else if (newConfig.type === "warning") haptics.warning();
+			else haptics.light();
 
 			setConfig(newConfig);
 			setVisible(true);

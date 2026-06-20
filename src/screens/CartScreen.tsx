@@ -25,6 +25,7 @@ import {
   FadeInImage
 } from "@components/index";
 import { getErrorMessage , formatPrice} from "@utils/index";
+import { haptics } from "@utils/haptics";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
@@ -55,6 +56,7 @@ export const CartScreen = () => {
   );
 
   const handleUpdateQuantity = async (productId: number, newQuantity: number) => {
+    haptics.selection();
     setUpdatingItemId(productId);
     try {
       await updateItemQuantity(productId, newQuantity);
@@ -66,6 +68,7 @@ export const CartScreen = () => {
   };
 
   const handleRemoveItem = async (productId: number) => {
+    haptics.medium();
     setUpdatingItemId(productId);
     try {
       await removeItem(productId);

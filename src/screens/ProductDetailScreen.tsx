@@ -35,6 +35,7 @@ import { useColors } from "@context/ThemeContext";
 import type { ProductDetailItem } from "@/types";
 import { API_BASE_URL } from "@constants/index";
 import { NotificationBell, AnimatedHeart, FadeInImage, AnimatedCount } from "@components/index";
+import { haptics } from "@utils/haptics";
 
 export const ProductDetailScreen = () => {
   const COLORS = useColors();
@@ -177,11 +178,17 @@ export const ProductDetailScreen = () => {
   };
 
   const handleDecrement = () => {
-    if (quantity > 1) setQuantity(quantity - 1);
+    if (quantity > 1) {
+      setQuantity(quantity - 1);
+      haptics.selection();
+    }
   };
 
   const handleIncrement = () => {
-    if (product && quantity < product.stock) setQuantity(quantity + 1);
+    if (product && quantity < product.stock) {
+      setQuantity(quantity + 1);
+      haptics.selection();
+    }
   };
   const { showAlert } = useAppAlert();
 
@@ -197,6 +204,7 @@ export const ProductDetailScreen = () => {
       await addItem(Number(product.id), quantity);
       // Premium in-place feedback: morph the button to a success state with a
       // little spring, instead of interrupting the flow with a modal.
+      haptics.success();
       setJustAdded(true);
       addBtnScale.value = withSequence(
         withSpring(1.04, { damping: 6, stiffness: 320 }),
@@ -269,6 +277,7 @@ export const ProductDetailScreen = () => {
 
     const newFavoriteStatus = !isFavorite;
     setIsFavorite(newFavoriteStatus);
+    haptics.light();
 
     try {
       if (newFavoriteStatus) {
