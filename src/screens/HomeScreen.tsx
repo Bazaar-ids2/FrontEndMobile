@@ -20,7 +20,15 @@ import { useAuth } from "@context/AuthContext";
 import { getCategories, getRecentProducts, getProductsByCategory } from "@services/products";
 import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import type { CategoryApi, ProductCardItem } from "@/types";
-import Animated, { FadeInRight, FadeInUp, FadeInDown } from "react-native-reanimated";
+import Animated, {
+  FadeInRight,
+  FadeInUp,
+  FadeInDown,
+  useSharedValue,
+  useAnimatedStyle,
+  interpolate,
+  Extrapolation,
+} from "react-native-reanimated";
 import { AnimatedPressable, NotificationBell, SkeletonLoader, FadeInImage } from "@components/index";
 import { AppColors } from "@constants/colors";
 import { useColors } from "@context/ThemeContext";
@@ -35,6 +43,16 @@ export const HomeScreen = () => {
   const COLORS = useColors();
   const styles = makeStyles(COLORS);
   const router = useRouter();
+  // Header gains a soft shadow once the content scrolls beneath it.
+  const scrollY = useSharedValue(0);
+  const headerShadowStyle = useAnimatedStyle(() => {
+    const t = interpolate(scrollY.value, [0, 24], [0, 1], Extrapolation.CLAMP);
+    return {
+      shadowOpacity: 0.22 * t,
+      shadowRadius: 8 * t,
+      elevation: 8 * t,
+    };
+  });
   const { isAuthenticated, user } = useAuth();
   const [categories, setCategories] = useState<CategoryApi[]>([]);
   const [categorySections, setCategorySections] = useState<CategorySection[]>([]);
@@ -504,7 +522,7 @@ export const HomeScreen = () => {
 
       {/* Top Header Fixed */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
-        <View style={styles.header}>
+        <Animated.View style={[styles.header, headerShadowStyle]}>
           <View style={styles.headerTop}>
             {isAuthenticated ? (
               <TouchableOpacity
@@ -545,7 +563,7 @@ export const HomeScreen = () => {
               </TouchableOpacity>
             )}
           </View>
-        </View>
+        </Animated.View>
       </SafeAreaView>
 
       <FlatList
@@ -557,6 +575,10 @@ export const HomeScreen = () => {
         showsVerticalScrollIndicator={false}
         onEndReached={handleEndReached}
         onEndReachedThreshold={0.5}
+        onScroll={(e) => {
+          scrollY.value = e.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
         onMomentumScrollBegin={() => {
           onEndReachedCalledDuringMomentum.current = false;
         }}
@@ -618,12 +640,16 @@ const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   },
   topSafeArea: {
     backgroundColor: COLORS.primary,
+    zIndex: 10,
   },
   header: {
     backgroundColor: COLORS.primary,
     paddingTop: 8,
     paddingBottom: 16,
     paddingHorizontal: 16,
+    zIndex: 10,
+    shadowColor: COLORS.primaryDarker,
+    shadowOffset: { width: 0, height: 4 },
   },
   headerTop: {
     flexDirection: "row",
