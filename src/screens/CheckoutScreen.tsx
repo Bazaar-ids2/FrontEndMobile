@@ -695,7 +695,7 @@ export const CheckoutScreen = () => {
   );
 };
 
-const StepLine = ({ completed, styles }: { completed: boolean; styles: any }) => (
+const StepLine = ({ completed, styles }: { completed: boolean; styles: ReturnType<typeof makeStyles> }) => (
   <View
     style={[
       styles.stepLine,
@@ -714,8 +714,8 @@ const StepDot = ({
   number: number;
   currentStep: Step;
   label: string;
-  styles: any;
-  COLORS: any;
+  styles: ReturnType<typeof makeStyles>;
+  COLORS: AppColors;
 }) => {
   const isActive = number === currentStep;
   const isCompleted = number < currentStep;

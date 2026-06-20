@@ -84,7 +84,7 @@ const FloatingIcon = ({
   );
 };
 
-const PulsingDot = ({ index, styles }: { index: number; styles: any }) => {
+const PulsingDot = ({ index, styles }: { index: number; styles: { dot: any; dotActive: any; dotInactive: any } }) => {
   const scale = useSharedValue(0);
   const opacity = useSharedValue(0);
 
