@@ -321,7 +321,7 @@ export const NewListingScreen = () => {
               editable={!isLoading}
             />
           </View>
-          {errors.name && <FieldError msg="Ingresá el nombre del producto" />}
+          {errors.name && <FieldError msg="Ingresá el nombre del producto" styles={styles} COLORS={COLORS} />}
 
           {/* Categoría */}
           <Text style={styles.fieldLabel}>Categoría *</Text>
@@ -354,7 +354,7 @@ export const NewListingScreen = () => {
               </ScrollView>
             </View>
           )}
-          {errors.category && <FieldError msg="Seleccioná una categoría" />}
+          {errors.category && <FieldError msg="Seleccioná una categoría" styles={styles} COLORS={COLORS} />}
 
           {/* Precio + Stock */}
           <View style={styles.row}>
@@ -372,7 +372,7 @@ export const NewListingScreen = () => {
                   editable={!isLoading}
                 />
               </View>
-              {errors.price && <FieldError msg="Ingresá un precio" />}
+              {errors.price && <FieldError msg="Ingresá un precio" styles={styles} COLORS={COLORS} />}
             </View>
             <View style={styles.halfField}>
               <Text style={styles.fieldLabel}>Stock *</Text>
@@ -388,7 +388,7 @@ export const NewListingScreen = () => {
                   editable={!isLoading}
                 />
               </View>
-              {errors.stock && <FieldError msg="Ingresá el stock" />}
+              {errors.stock && <FieldError msg="Ingresá el stock" styles={styles} COLORS={COLORS} />}
             </View>
           </View>
 
@@ -412,7 +412,7 @@ export const NewListingScreen = () => {
               </Text>
             </View>
           </View>
-          {errors.description && <FieldError msg="Escribí una descripción" />}
+          {errors.description && <FieldError msg="Escribí una descripción" styles={styles} COLORS={COLORS} />}
         </Animated.View>
 
         {/* Publish button at bottom */}
@@ -438,7 +438,7 @@ export const NewListingScreen = () => {
   );
 };
 
-const FieldError = ({ msg }: { msg: string }) => (
+const FieldError = ({ msg, styles, COLORS }: { msg: string; styles: any; COLORS: any }) => (
   <View style={styles.fieldError}>
     <Ionicons name="alert-circle-outline" size={13} color={COLORS.error} />
     <Text style={styles.fieldErrorText}>{msg}</Text>

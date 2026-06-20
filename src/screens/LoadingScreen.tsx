@@ -84,7 +84,7 @@ const FloatingIcon = ({
   );
 };
 
-const PulsingDot = ({ index }: { index: number }) => {
+const PulsingDot = ({ index, styles }: { index: number; styles: any }) => {
   const scale = useSharedValue(0);
   const opacity = useSharedValue(0);
 
@@ -237,7 +237,7 @@ export const LoadingScreen = () => {
         {/* Animated pulsing dots */}
         <View style={styles.dots}>
           {[0, 1, 2].map((i) => (
-            <PulsingDot key={i} index={i} />
+            <PulsingDot key={i} index={i} styles={styles} />
           ))}
         </View>
       </View>
