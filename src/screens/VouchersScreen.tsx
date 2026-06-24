@@ -8,7 +8,7 @@ import {
   TextInput,
   Modal,
 } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -36,7 +36,7 @@ type ModalState = "closed" | "create" | "edit" | "confirm_delete";
 export const VouchersScreen = () => {
   const COLORS = useColors();
   const styles = makeStyles(COLORS);
-  const router = useRouter();
+
   const { user } = useAuth();
   const [vouchers, setVouchers] = useState<VoucherNormalized[]>([]);
   const [isLoading, setIsLoading] = useState(false);

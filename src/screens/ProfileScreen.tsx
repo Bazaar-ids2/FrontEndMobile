@@ -96,7 +96,7 @@ export const ProfileScreen = () => {
           <View style={styles.menuGroup}>
             <View style={styles.appearanceWrap}>
               <Text style={styles.appearanceHint}>
-                Elegí cómo se ve la app. "Sistema" sigue el tema de tu celular.
+                {"Elegí cómo se ve la app. \"Sistema\" sigue el tema de tu celular."}
               </Text>
               <ThemeSelector />
             </View>

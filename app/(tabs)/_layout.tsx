@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { View, StyleSheet, Text, useWindowDimensions } from "react-native";
+import { View, StyleSheet, Text, useWindowDimensions, ColorValue } from "react-native";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -37,7 +37,7 @@ const AnimatedTabIcon = ({
   badgeBorderColor,
 }: {
   tabName: string;
-  color: any;
+  color: ColorValue;
   size: number;
   focused: boolean;
   badge?: number;
@@ -101,7 +101,7 @@ const AnimatedTabLabel = ({
 }: {
   label: string;
   focused: boolean;
-  color: any;
+  color: ColorValue;
 }) => {
   const dotWidth = useSharedValue(focused ? 18 : 0);
   const dotOpacity = useSharedValue(focused ? 1 : 0);

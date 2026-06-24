@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { AUTH_TOKEN_KEY, REFRESH_TOKEN_KEY, DEVICE_TOKEN_KEY } from '@constants/index';
+import { AUTH_TOKEN_KEY, REFRESH_TOKEN_KEY, DEVICE_TOKEN_KEY, BIOMETRIC_TOKEN_KEY } from '@constants/index';
 import { apiClient } from '@services/api';
 import { AuthUser, LoginResponse } from '@/types';
-import { getCurrentUser, loginWithPin as loginWithPinService, setupPin as setupPinService } from '@services/users';
+import { getCurrentUser, loginWithPin as loginWithPinService, setupPin as setupPinService, setupBiometric as setupBiometricService, loginWithBiometric as loginWithBiometricService } from '@services/users';
 import { decodeJwt } from '@utils/index';
 import { API_ENDPOINTS } from '@constants/index';
 import { authEventEmitter } from '@services/authEvents';
@@ -14,13 +14,16 @@ interface AuthContextType {
   user: AuthUser | null;
   login: (email: string, password: string) => Promise<void>;
   loginWithPin: (pin: string) => Promise<void>;
+  loginWithBiometric: () => Promise<void>;
   loginWithToken: (access_token: string, refresh_token?: string, emailFallback?: string) => Promise<void>;
   setupDevicePin: (pin: string) => Promise<void>;
+  setupBiometric: () => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   updateUser: (data: Partial<AuthUser>) => Promise<void>;
   isLoading: boolean;
   hasPin: boolean;
+  hasBiometric: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -30,6 +33,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasPin, setHasPin] = useState(false);
+  const [hasBiometric, setHasBiometric] = useState(false);
   const { showAlert } = useAppAlert();
 
   useEffect(() => {
@@ -53,7 +57,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
         const storedUser = await SecureStore.getItemAsync('user_data');
         const deviceToken = await SecureStore.getItemAsync(DEVICE_TOKEN_KEY);
-
+        const biometricToken = await SecureStore.getItemAsync(BIOMETRIC_TOKEN_KEY);
+        
+        setHasBiometric(!!biometricToken);
         setHasPin(!!deviceToken);
 
         if (token && storedUser) {
@@ -184,6 +190,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const loginWithBiometric = async () => {
+    const biometricToken = await SecureStore.getItemAsync(BIOMETRIC_TOKEN_KEY);
+    if (!biometricToken) throw new Error('No hay biometría configurada en este dispositivo');
+    const response = await loginWithBiometricService(biometricToken);
+    await loginWithToken(response.access_token, response.refresh_token);
+  };
+
+
   const setupDevicePin = async (pin: string) => {
     try {
       console.log('[AuthContext] Setting up device PIN');
@@ -199,6 +213,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw error;
     }
   };
+
+  const setupBiometric = async () => {
+    const response = await setupBiometricService();
+    await SecureStore.setItemAsync(BIOMETRIC_TOKEN_KEY, response.device_token);
+    setHasBiometric(true);
+  };
+
 
   const logout = async () => {
     await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
@@ -238,7 +259,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, login, loginWithPin, loginWithToken, setupDevicePin, logout, refreshUser, updateUser, isLoading, hasPin }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, login, loginWithPin, loginWithToken, setupDevicePin, logout, refreshUser, updateUser, isLoading, hasPin, hasBiometric, loginWithBiometric, setupBiometric }}>
       {children}
     </AuthContext.Provider>
   );

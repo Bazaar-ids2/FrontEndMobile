@@ -12,6 +12,7 @@ export const API_TIMEOUT_MS = 30000;
 export const AUTH_TOKEN_KEY = "auth_token";
 export const REFRESH_TOKEN_KEY = "refresh_token";
 export const DEVICE_TOKEN_KEY = "device_token";
+export const BIOMETRIC_TOKEN_KEY = "biometric_token";
 
 export const API_ENDPOINTS = {
 	products: "/products",
@@ -32,6 +33,8 @@ export const API_ENDPOINTS = {
 	googleCallback: "/auth/google/callback",
 	pinSetup: "/auth/pin/setup",
 	pinLogin: "/auth/pin/login",
+	biometricSetup: "/auth/biometric/setup",
+	biometricLogin: "/auth/biometric/login",
 	profile: "/users/me",
 	profilePicture: "/users/me/profile-picture",
 	publicProfile: (userId: number | string) => `/users/${userId}/profile`,
