@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { View, Image, Text, StyleSheet, useWindowDimensions } from "react-native";
+import { View, Image, Text, StyleSheet, useWindowDimensions, ViewStyle } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -84,7 +84,7 @@ const FloatingIcon = ({
   );
 };
 
-const PulsingDot = ({ index, styles }: { index: number; styles: { dot: any; dotActive: any; dotInactive: any } }) => {
+const PulsingDot = ({ index, styles }: { index: number; styles: { dot: ViewStyle; dotActive: ViewStyle; dotInactive: ViewStyle } }) => {
   const scale = useSharedValue(0);
   const opacity = useSharedValue(0);
 

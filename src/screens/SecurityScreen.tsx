@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useAuth } from '@context/AuthContext';
 import { useAppAlert } from '@context/AppAlertContext';
 import { TextInput, Button, BackButton } from '@components/index';
@@ -8,7 +8,7 @@ import { AppColors } from '@constants/colors';
 import { useColors } from '@context/ThemeContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+
 import { authenticateAsync, hasHardwareAsync, isEnrolledAsync } from 'expo-local-authentication';
 
 
@@ -96,7 +96,7 @@ export const SecurityScreen = () => {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Apariencia</Text>
           <Text style={styles.cardDescription}>
-            Elegí cómo se ve la app. "Sistema" sigue automáticamente el tema de tu celular.
+            {"Elegí cómo se ve la app. \"Sistema\" sigue automáticamente el tema de tu celular."}
           </Text>
           <ThemeSelector />
         </View>

@@ -37,7 +37,7 @@ const AnimatedTabIcon = ({
   badgeBorderColor,
 }: {
   tabName: string;
-  color: any;
+  color: string;
   size: number;
   focused: boolean;
   badge?: number;
@@ -101,7 +101,7 @@ const AnimatedTabLabel = ({
 }: {
   label: string;
   focused: boolean;
-  color: any;
+  color: string;
 }) => {
   const dotWidth = useSharedValue(focused ? 18 : 0);
   const dotOpacity = useSharedValue(focused ? 1 : 0);
