@@ -14,8 +14,13 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { forgotPassword } from "../services/users";
 import { API_BASE_URL, API_ENDPOINTS } from "../constants";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
+import { BackButton } from "@components/index";
 
 export const ForgotPasswordScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -23,7 +28,8 @@ export const ForgotPasswordScreen = () => {
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const isValidEmail = email.trim().length > 0 && email.includes("@");
+  // Validación robusta: requiere usuario@dominio.tld (antes "algo@" pasaba).
+  const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
   useEffect(() => {
     return () => {
@@ -76,17 +82,12 @@ export const ForgotPasswordScreen = () => {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Top nav */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.topNav}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="chevron-back" size={20} color="#ffffff" />
-          </TouchableOpacity>
+          <BackButton style={styles.backButton} />
           <Text style={styles.topNavTitle}>Recuperá tu contraseña</Text>
         </View>
       </SafeAreaView>
@@ -104,7 +105,7 @@ export const ForgotPasswordScreen = () => {
             <TextInput
               style={styles.input}
               placeholder="tu@email.com"
-              placeholderTextColor="#78716c"
+              placeholderTextColor={COLORS.textTertiary}
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
@@ -128,7 +129,7 @@ export const ForgotPasswordScreen = () => {
           // Estado 2: confirmacion enviada
           <View style={styles.card}>
             <View style={styles.checkCircle}>
-              <Ionicons name="checkmark-circle" size={56} color="#2e7820" />
+              <Ionicons name="checkmark-circle" size={56} color={COLORS.success} />
             </View>
             <Text style={styles.sentText}>
               ¡Listo! Revisá tu correo para cambiar tu contraseña
@@ -159,16 +160,16 @@ export const ForgotPasswordScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   topNav: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     height: 56,
     flexDirection: "row",
     alignItems: "center",
@@ -177,11 +178,9 @@ const styles = StyleSheet.create({
   },
   backButton: {
     position: "absolute",
-    left: 16,
-    width: 20,
-    height: 20,
-    alignItems: "center",
-    justifyContent: "center",
+    left: 12,
+    top: 9,
+    zIndex: 2,
   },
   topNavTitle: {
     color: "#ffffff",
@@ -193,52 +192,52 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   card: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 10,
     marginHorizontal: 16,
     marginTop: 35,
     paddingHorizontal: 24,
     paddingVertical: 23,
-    shadowColor: "#c2410c",
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 3,
   },
   cardTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: "700",
     textAlign: "center",
   },
   cardSubtitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 11,
     fontWeight: "400",
     textAlign: "center",
     marginTop: 7,
   },
   label: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 11,
     fontWeight: "600",
     marginTop: 20,
     marginBottom: 7,
   },
   input: {
-    backgroundColor: "#f9f9f9",
+    backgroundColor: COLORS.gray[100],
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 6,
     height: 45,
     paddingHorizontal: 16,
     fontSize: 11,
-    color: "#1c1917",
+    color: COLORS.textPrimary,
   },
   submitButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 6,
     height: 48,
     alignItems: "center",
@@ -258,14 +257,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sentText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "500",
     textAlign: "center",
     lineHeight: 20,
   },
   resendButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 6,
     height: 44,
     alignItems: "center",
@@ -281,7 +280,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   backLink: {
-    color: "#c2410c",
+    color: COLORS.primary,
     fontSize: 13,
     fontWeight: "500",
     textAlign: "center",

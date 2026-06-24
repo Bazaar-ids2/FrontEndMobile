@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useEffect, useMemo, useState } from "react";
 import { getErrorMessage } from "@utils/index";
+import { haptics } from "@utils/haptics";
 import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@context/AuthContext";
@@ -22,11 +23,15 @@ import Animated, {
 } from "react-native-reanimated";
 import { Button } from "@components/Button";
 import { TextInput } from "@components/TextInput";
+import { BackButton } from "@components/index";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
+import { authenticateAsync } from 'expo-local-authentication';
 import { apiClient } from "@services/api";
 import { API_ENDPOINTS } from "@constants/index";
-import { COLORS, BORDER_RADIUS } from "@constants/colors";
+import { BORDER_RADIUS, AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SPACING } from "@constants/spacing";
 import { TEXT_STYLES } from "@constants/typography";
 
@@ -34,15 +39,20 @@ import { TEXT_STYLES } from "@constants/typography";
 WebBrowser.maybeCompleteAuthSession();
 
 export const LoginScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { fromProtected } = useLocalSearchParams<{ fromProtected?: string | string[] }>();
-  const { login, loginWithToken, loginWithPin, hasPin } = useAuth();
+  const { login, loginWithToken, loginWithPin, hasPin, loginWithBiometric, hasBiometric } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pin, setPin] = useState("");
   const [usePin, setUsePin] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isBiometricLoading, setIsBiometricLoading] = useState(false);
+
 
   // Automatically switch to PIN login if available
   useEffect(() => {
@@ -73,6 +83,7 @@ export const LoginScreen = () => {
     }
     try {
       await login(email.trim(), password);
+      haptics.success();
       router.replace("/(tabs)");
     } catch (error: unknown) {
       const status = (error as { status?: number })?.status;
@@ -94,6 +105,7 @@ export const LoginScreen = () => {
     }
     try {
       await loginWithPin(pin);
+      haptics.success();
       router.replace("/(tabs)");
     } catch (error: unknown) {
       const status = (error as { status?: number })?.status;
@@ -106,6 +118,25 @@ export const LoginScreen = () => {
       }
     }
   };
+
+  const handleBiometricLogin = async () => {
+    setLoginError(null);
+    setIsBiometricLoading(true);
+    try {
+      const result = await authenticateAsync({ promptMessage: 'Verificá tu identidad para ingresar' });
+      if (!result.success) {
+        setLoginError('Autenticación biométrica fallida o cancelada.');
+        return;
+      }
+      await loginWithBiometric();
+      router.replace("/(tabs)");
+    } catch (error: unknown) {
+      setLoginError(getErrorMessage(error, 'No se pudo autenticar con biometría.'));
+    } finally {
+      setIsBiometricLoading(false);
+    }
+  };
+
 
   /**
    * Federated login with Google.
@@ -225,7 +256,7 @@ export const LoginScreen = () => {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: COLORS.primaryContainer }]}
+      style={[styles.container, { backgroundColor: COLORS.background }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <StatusBar style="light" backgroundColor={COLORS.primary} />
@@ -233,22 +264,13 @@ export const LoginScreen = () => {
       {/* Header */}
       <Animated.View entering={FadeInDown.duration(400)} style={[styles.header, { backgroundColor: COLORS.primary }]}>
         <View style={styles.headerRow}>
-          <TouchableOpacity
-            style={styles.backButton}
-            activeOpacity={0.8}
-            onPress={handleBackPress}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityRole="button"
-            accessibilityLabel="Volver"
-          >
-            <Ionicons name="arrow-back" size={28} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton onPress={handleBackPress} />
         </View>
       </Animated.View>
 
       <ScrollView
-        style={[styles.scroll, { backgroundColor: COLORS.primaryContainer }]}
-        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer }]}
+        style={[styles.scroll, { backgroundColor: COLORS.background }]}
+        contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.background, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
         <Animated.View entering={FadeInUp.delay(100).duration(500)} style={styles.titleContainer}>
@@ -258,19 +280,19 @@ export const LoginScreen = () => {
 
         <Animated.View
           entering={FadeInUp.delay(200).duration(500)}
-          style={[styles.card, { backgroundColor: COLORS.white, borderColor: COLORS.gray[200] }]}
+          style={[styles.card, { backgroundColor: COLORS.surface, borderColor: COLORS.gray[200] }]}
         >
           {/* Error banner */}
           {loginError && (
-            <View style={[styles.errorBanner, { backgroundColor: COLORS.error[50] }]}>
-              <Ionicons name="alert-circle" size={18} color={COLORS.error[600]} />
-              <Text style={[styles.errorBannerText, { color: COLORS.error[700] }]}>{loginError}</Text>
+            <View style={[styles.errorBanner, { backgroundColor: COLORS.errorLighter }]}>
+              <Ionicons name="alert-circle" size={18} color={COLORS.error} />
+              <Text style={[styles.errorBannerText, { color: COLORS.errorDark }]}>{loginError}</Text>
             </View>
           )}
 
           {/* Google login button */}
           <TouchableOpacity
-            style={[styles.googleButton, { backgroundColor: COLORS.white, borderColor: COLORS.gray[300] }, isGoogleLoading && { opacity: 0.6 }]}
+            style={[styles.googleButton, { backgroundColor: COLORS.surfaceVariant, borderColor: COLORS.gray[300] }, isGoogleLoading && { opacity: 0.6 }]}
             activeOpacity={0.85}
             onPress={handleGoogleLogin}
             disabled={isGoogleLoading}
@@ -309,6 +331,22 @@ export const LoginScreen = () => {
               </Text>
             </TouchableOpacity>
           )}
+
+          {hasBiometric && (
+            <TouchableOpacity
+              style={{ marginBottom: SPACING[4], alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: SPACING[2] }}
+              onPress={handleBiometricLogin}
+              disabled={isBiometricLoading}
+              accessibilityRole="button"
+              accessibilityLabel="Ingresar con biometría"
+            >
+              <Ionicons name="finger-print" size={22} color={COLORS.primary} />
+              <Text style={[TEXT_STYLES.bodySmall, { color: COLORS.primary, fontWeight: '600' }]}>
+                {isBiometricLoading ? 'Verificando...' : 'Ingresar con biometría'}
+              </Text>
+            </TouchableOpacity>
+          )}
+
 
           {usePin ? (
             <TextInput
@@ -381,7 +419,7 @@ export const LoginScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: { flex: 1 },
   header: { paddingTop: SPACING[7], paddingBottom: SPACING[3], paddingHorizontal: SPACING[4] },
   headerRow: { flexDirection: "row", alignItems: "center", gap: SPACING[3] },

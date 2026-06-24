@@ -8,30 +8,33 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { useFocusEffect } from "@react-navigation/native";
+import { useRouter, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getOrdersBySeller } from "@services/orders";
-import { getErrorMessage } from "@utils/index";
+import { getErrorMessage , formatPrice} from "@utils/index";
 import type { OrderApi, OrderApiStatus } from "@/types";
-import { NotificationBell } from "@components/index";
+import { NotificationBell, BackButton } from "@components/index";
+import { AppColors, getStatusColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
-const ORDER_STATUS_CONFIG: Record<
-  OrderApiStatus,
-  { label: string; color: string; bg: string }
-> = {
-  PENDING_PAYMENT: { label: "Pendiente", color: "#d97706", bg: "#fef3c7" },
-  CONFIRMED: { label: "Confirmada", color: "#2e7820", bg: "#d9f99d" },
-  IN_PREPARATION: { label: "En preparación", color: "#c2410c", bg: "#fff7ed" },
-  SHIPPED: { label: "Enviada", color: "#2563eb", bg: "#dbeafe" },
-  DELIVERED: { label: "Entregada", color: "#2e7820", bg: "#dcfce7" },
-  CANCELLED: { label: "Cancelada", color: "#b91c1c", bg: "#fee2e2" },
-  PAYMENT_REJECTED: { label: "Pago rechazado", color: "#b91c1c", bg: "#fee2e2" },
-  REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: "#9333ea", bg: "#f3e8ff" },
-  REFUND_PROCESSED: { label: "Reembolsada", color: "#6b7280", bg: "#f3f4f6" },
+const makeStatusConfig = (
+  COLORS: AppColors
+): Record<OrderApiStatus, { label: string; color: string; bg: string }> => {
+  const s = getStatusColors(COLORS);
+  return {
+    PENDING_PAYMENT: { label: "Pendiente", color: s.warning.fg, bg: s.warning.bg },
+    CONFIRMED: { label: "Confirmada", color: s.success.fg, bg: s.success.bg },
+    IN_PREPARATION: { label: "En preparación", color: s.primary.fg, bg: s.primary.bg },
+    SHIPPED: { label: "Enviada", color: s.info.fg, bg: s.info.bg },
+    DELIVERED: { label: "Entregada", color: s.success.fg, bg: s.success.bg },
+    CANCELLED: { label: "Cancelada", color: s.error.fg, bg: s.error.bg },
+    PAYMENT_REJECTED: { label: "Pago rechazado", color: s.error.fg, bg: s.error.bg },
+    REFUND_IN_PROGRESS: { label: "Reembolso en proceso", color: s.neutral.fg, bg: s.neutral.bg },
+    REFUND_PROCESSED: { label: "Reembolsada", color: s.neutral.fg, bg: s.neutral.bg },
+  };
 };
 
 type StatusFilter = OrderApiStatus | null;
@@ -64,6 +67,9 @@ const formatDate = (dateStr?: string) => {
 };
 
 export const SalesHistoryScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
+  const ORDER_STATUS_CONFIG = makeStatusConfig(COLORS);
   const router = useRouter();
   const { user } = useAuth();
   const [orders, setOrders] = useState<OrderApi[]>([]);
@@ -133,7 +139,7 @@ export const SalesHistoryScreen = () => {
         <Text style={styles.orderDate}>{formatDate(item.createdAt)}</Text>
 
         <View style={styles.orderBottomRow}>
-          <Text style={styles.orderTotal}>${total.toLocaleString("es-AR")}</Text>
+          <Text style={styles.orderTotal}>{formatPrice(total)}</Text>
         </View>
       </TouchableOpacity>
     );
@@ -141,19 +147,14 @@ export const SalesHistoryScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.headerBack}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.headerTitle}>Historial de ventas</Text>
-          <NotificationBell color="#fef3c7" />
+          <NotificationBell />
         </View>
       </SafeAreaView>
 
@@ -190,7 +191,7 @@ export const SalesHistoryScreen = () => {
         {/* Orders list */}
         {isLoading ? (
           <View style={styles.emptyState}>
-            <ActivityIndicator size="small" color="#c2410c" />
+            <ActivityIndicator size="small" color={COLORS.primary} />
             <Text style={styles.emptyText}>Cargando ventas...</Text>
           </View>
         ) : error ? (
@@ -209,7 +210,7 @@ export const SalesHistoryScreen = () => {
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
               <View style={styles.emptyState}>
-                <Ionicons name="receipt-outline" size={48} color="#d6d3d1" />
+                <Ionicons name="receipt-outline" size={48} color={COLORS.gray[400]} />
                 <Text style={styles.emptyText}>
                   {selectedFilter
                     ? `No tenés ventas con el estado "${
@@ -226,16 +227,16 @@ export const SalesHistoryScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingTop: 12,
     paddingBottom: 10,
     paddingHorizontal: 14,
@@ -261,7 +262,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   filtersContainer: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
     paddingTop: 10,
     paddingBottom: 8,
     paddingLeft: 10,
@@ -273,19 +274,19 @@ const styles = StyleSheet.create({
     paddingRight: 16,
   },
   filterChip: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
   },
   filterChipActive: {
-    backgroundColor: "#c2410c",
-    borderColor: "#c2410c",
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   filterChipText: {
-    color: "#868686",
+    color: COLORS.textSecondary,
     fontSize: 11,
     fontWeight: "600",
   },
@@ -299,10 +300,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   orderCard: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     paddingHorizontal: 10,
     paddingVertical: 9,
   },
@@ -313,7 +314,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   orderNumber: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 12,
     fontWeight: "600",
     flex: 1,
@@ -328,7 +329,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   orderDate: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 11,
     marginTop: 3,
   },
@@ -339,7 +340,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   orderTotal: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -349,13 +350,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emptyText: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 14,
     textAlign: "center",
     paddingHorizontal: 24,
   },
   retryButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 6,
     paddingHorizontal: 16,
     paddingVertical: 8,

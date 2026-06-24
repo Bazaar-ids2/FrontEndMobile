@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -16,14 +15,17 @@ import { useAppAlert } from "@context/AppAlertContext";
 import { useCart } from "@context/CartContext";
 import { getWishlist, removeFromWishlist } from "@services/wishlist";
 import { getProductById } from "@services/products";
-import { getErrorMessage } from "@utils/index";
+import { getErrorMessage , formatPrice} from "@utils/index";
 import { WishlistItemApi } from "@/types";
 import { Card } from "@components/Card";
 import { Badge } from "@components/Badge";
 import { EmptyState } from "@components/EmptyState";
 import { ScreenLoader } from "@components/ScreenLoader";
+import { FadeInImage, BackButton } from "@components/index";
+import { haptics } from "@utils/haptics";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 
 interface WishlistItem {
@@ -39,6 +41,8 @@ interface WishlistItem {
 }
 
 export const WishlistScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { isAuthenticated } = useAuth();
   const { addItem } = useCart();
@@ -100,6 +104,7 @@ export const WishlistScreen = () => {
   }, [isAuthenticated, fetchWishlist]);
 
   const handleRemoveFromWishlist = async (productId: number) => {
+    haptics.medium();
     try {
       await removeFromWishlist(productId);
       setWishlist((prev) => prev.filter((item) => item.productId !== productId));
@@ -149,7 +154,7 @@ export const WishlistScreen = () => {
           <View style={styles.cardContent}>
             <View style={[styles.itemImage, !item.inStock && styles.itemImageUnavailable]}>
               {item.image ? (
-                <Image source={{ uri: item.image }} style={styles.image} />
+                <FadeInImage source={{ uri: item.image }} style={styles.image} />
               ) : (
                 <Ionicons name="image-outline" size={24} color={COLORS.gray[300]} />
               )}
@@ -204,7 +209,7 @@ export const WishlistScreen = () => {
                 <View>
                   <Text style={styles.priceLabel}>Precio</Text>
                   <Text style={styles.itemPrice}>
-                    ${item.price.toLocaleString("es-AR")}
+                    {formatPrice(item.price)}
                   </Text>
                 </View>
 
@@ -242,9 +247,7 @@ export const WishlistScreen = () => {
       {/* Header Hero */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={22} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton />
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Mi Wishlist</Text>
             {!isLoading && (
@@ -285,7 +288,7 @@ export const WishlistScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.primaryContainer,
@@ -440,7 +443,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     alignSelf: "flex-start",
     marginTop: 2,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
   },
   removeButtonText: {
     color: COLORS.gray[500],

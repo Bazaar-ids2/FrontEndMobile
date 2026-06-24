@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Image,
 } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -14,10 +13,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
 import { getInitials } from "@utils/index";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
-import { AnimatedPressable, NotificationBell } from "@components/index";
-import { COLORS } from "@constants/colors";
+import { AnimatedPressable, NotificationBell, FadeInImage, BackButton } from "@components/index";
+import { ThemeSelector } from "@components/ThemeSelector";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 export const ProfileScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { logout, user, refreshUser } = useAuth();
   const displayName = (user?.name && user.name.trim()) ? user.name : (user?.email ?? "Usuario");
@@ -41,22 +44,27 @@ export const ProfileScreen = () => {
     <View style={styles.container}>
       <StatusBar style="light" backgroundColor={COLORS.primary} />
 
-      {/* Hero */}
+      {/* Fixed top bar */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.headerRow}>
-          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={20} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.headerTitle}>Mi perfil</Text>
-          <NotificationBell color="#fef3c7" />
+          <NotificationBell />
         </View>
+      </SafeAreaView>
 
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Hero (scrolls with the content so it slides under the top bar) */}
         <Animated.View entering={FadeInDown.duration(400)} style={styles.profileHero}>
           {/* Avatar */}
           <View style={styles.avatarRing}>
             <View style={styles.avatar}>
               {profilePicture ? (
-                <Image source={{ uri: profilePicture }} style={styles.avatarImage} />
+                <FadeInImage source={{ uri: profilePicture }} style={styles.avatarImage} />
               ) : (
                 <Text style={styles.avatarText}>{initials}</Text>
               )}
@@ -80,13 +88,21 @@ export const ProfileScreen = () => {
             <Ionicons name="arrow-forward" size={13} color="rgba(255,255,255,0.7)" />
           </TouchableOpacity>
         </Animated.View>
-      </SafeAreaView>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+        <View style={styles.menuArea}>
+        {/* Group 0: Apariencia (tema claro / oscuro / sistema) */}
+        <Animated.View entering={FadeInUp.delay(80).duration(350)}>
+          <Text style={styles.groupLabel}>Apariencia</Text>
+          <View style={styles.menuGroup}>
+            <View style={styles.appearanceWrap}>
+              <Text style={styles.appearanceHint}>
+                {"Elegí cómo se ve la app. \"Sistema\" sigue el tema de tu celular."}
+              </Text>
+              <ThemeSelector />
+            </View>
+          </View>
+        </Animated.View>
+
         {/* Group 1: Actividad */}
         <Animated.View entering={FadeInUp.delay(100).duration(350)}>
           <Text style={styles.groupLabel}>Actividad</Text>
@@ -171,15 +187,16 @@ export const ProfileScreen = () => {
         </Animated.View>
 
         <View style={styles.bottomSpacer} />
+        </View>
       </ScrollView>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: COLORS.primary,
@@ -194,14 +211,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 8,
     backgroundColor: COLORS.primary,
-  },
-  navBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    alignItems: "center",
-    justifyContent: "center",
   },
   headerTitle: {
     color: COLORS.white,
@@ -233,7 +242,7 @@ const styles = StyleSheet.create({
     width: 90,
     height: 90,
     borderRadius: 45,
-    backgroundColor: COLORS.warningLight,
+    backgroundColor: COLORS.primaryContainer,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -244,7 +253,7 @@ const styles = StyleSheet.create({
     borderRadius: 45,
   },
   avatarText: {
-    color: COLORS.primaryDarker,
+    color: COLORS.primary,
     fontSize: 28,
     fontWeight: "800",
   },
@@ -291,10 +300,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
+    paddingBottom: 40,
+  },
+  menuArea: {
     paddingHorizontal: 16,
     paddingTop: 20,
-    paddingBottom: 40,
     gap: 8,
+  },
+  appearanceWrap: {
+    padding: 14,
+    gap: 12,
+  },
+  appearanceHint: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    lineHeight: 18,
   },
 
   // Groups
@@ -309,7 +329,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   menuGroup: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 18,
     overflow: "hidden",
     marginBottom: 8,

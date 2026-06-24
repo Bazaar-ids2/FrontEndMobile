@@ -13,16 +13,18 @@ import {
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { useAuth } from "@context/AuthContext";
 import { useCart } from "@context/CartContext";
 import { createOrder, applyVoucherToOrder } from "@services/orders";
 import { getVoucherByCode } from "@services/vouchers";
-import { getErrorMessage } from "@utils/index";
+import { getErrorMessage , formatPrice} from "@utils/index";
 import type { OrderCreateDTO, VoucherNormalized } from "@/types";
 import { Button } from "@components/Button";
-import { COLORS } from "@constants/colors";
+import { BackButton } from "@components/index";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 const PROVINCIAS = [
   "Buenos Aires",
@@ -89,6 +91,9 @@ interface AddressData {
 }
 
 export const CheckoutScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
   const { items, itemCount, totalPrice, clearCart, loadCart } = useCart();
@@ -231,6 +236,8 @@ export const CheckoutScreen = () => {
         productId: item.productId,
         sellerId: item.sellerId,
         productName: item.name,
+        categoryId: item.categoryId,
+        categoryName: item.categoryName,
         quantity: item.quantity,
         unitPrice: item.price,
       })),
@@ -292,7 +299,7 @@ export const CheckoutScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
+          <BackButton
             style={styles.backButton}
             onPress={() => {
               if (checkoutState === "error" || checkoutState === "payment_rejected") {
@@ -303,9 +310,7 @@ export const CheckoutScreen = () => {
                 setStep((step - 1) as Step);
               }
             }}
-          >
-            <Ionicons name="chevron-back" size={20} color={COLORS.white} />
-          </TouchableOpacity>
+          />
           <Text style={styles.headerTitle}>
             {step === 1 ? "Dirección de entrega" : "Confirmar compra"}
           </Text>
@@ -315,9 +320,9 @@ export const CheckoutScreen = () => {
       {/* Step Indicator - hidden on error/rejection */}
       {checkoutState === "form" && (
         <View style={styles.stepIndicator}>
-          <StepDot number={1} currentStep={step} label="Dirección" />
-          <StepLine completed={step > 1} />
-          <StepDot number={2} currentStep={step} label="Comprar" />
+          <StepDot number={1} currentStep={step} label="Dirección" styles={styles} COLORS={COLORS} />
+          <StepLine completed={step > 1} styles={styles} />
+          <StepDot number={2} currentStep={step} label="Comprar" styles={styles} COLORS={COLORS} />
         </View>
       )}
 
@@ -500,7 +505,7 @@ export const CheckoutScreen = () => {
                 Productos ({itemCount})
               </Text>
               <Text style={styles.confirmValue}>
-                ${totalPrice.toLocaleString("es-AR")}
+                {formatPrice(totalPrice)}
               </Text>
             </View>
 
@@ -601,7 +606,7 @@ export const CheckoutScreen = () => {
               <View style={styles.confirmRow}>
                 <Text style={styles.confirmLabel}>Subtotal</Text>
                 <Text style={styles.confirmValue}>
-                  ${totalPrice.toLocaleString("es-AR")}
+                  {formatPrice(totalPrice)}
                 </Text>
               </View>
               {appliedVoucher && (
@@ -610,7 +615,7 @@ export const CheckoutScreen = () => {
                     Descuento ({appliedVoucher.discountPercentage}%)
                   </Text>
                   <Text style={[styles.confirmValue, styles.discountValue]}>
-                    -${discountAmount.toLocaleString("es-AR")}
+                    -{formatPrice(discountAmount)}
                   </Text>
                 </View>
               )}
@@ -620,14 +625,14 @@ export const CheckoutScreen = () => {
             <View style={styles.confirmTotalRow}>
               <Text style={styles.confirmTotalLabel}>Total</Text>
               <Text style={styles.confirmTotalValue}>
-                ${finalPrice.toLocaleString("es-AR")}
+                {formatPrice(finalPrice)}
               </Text>
             </View>
 
             <View style={styles.confirmDividerFull} />
 
             <TouchableOpacity
-              style={[styles.confirmButton, isSubmitting && styles.continueButtonDisabled]}
+              style={[styles.confirmButton, isSubmitting && styles.continueButtonDisabled, { marginBottom: insets.bottom }]}
               activeOpacity={0.8}
               onPress={handleConfirm}
               disabled={isSubmitting}
@@ -689,7 +694,7 @@ export const CheckoutScreen = () => {
   );
 };
 
-const StepLine = ({ completed }: { completed: boolean }) => (
+const StepLine = ({ completed, styles }: { completed: boolean; styles: ReturnType<typeof makeStyles> }) => (
   <View
     style={[
       styles.stepLine,
@@ -702,10 +707,14 @@ const StepDot = ({
   number,
   currentStep,
   label,
+  styles,
+  COLORS,
 }: {
   number: number;
   currentStep: Step;
   label: string;
+  styles: ReturnType<typeof makeStyles>;
+  COLORS: AppColors;
 }) => {
   const isActive = number === currentStep;
   const isCompleted = number < currentStep;
@@ -745,7 +754,7 @@ const StepDot = ({
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.primaryContainer,
@@ -763,11 +772,9 @@ const styles = StyleSheet.create({
   },
   backButton: {
     position: "absolute",
-    left: 16,
-    width: 20,
-    height: 20,
-    alignItems: "center",
-    justifyContent: "center",
+    left: 12,
+    top: 9,
+    zIndex: 2,
   },
   headerTitle: {
     color: COLORS.white,
@@ -874,6 +881,7 @@ const styles = StyleSheet.create({
   textArea: {
     height: 80,
     paddingTop: 12,
+    color: COLORS.textPrimary,
   },
   selectInput: {
     backgroundColor: COLORS.surfaceVariant,
@@ -897,7 +905,7 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
   },
   dropdown: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.outline,
     borderRadius: 6,
@@ -978,7 +986,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   confirmCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.outline,
     borderRadius: 10,
@@ -1107,7 +1115,7 @@ const styles = StyleSheet.create({
   },
   // Voucher styles
   voucherInputContainer: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.outline,
     borderRadius: 10,

@@ -9,12 +9,11 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "@context/AuthContext";
 import { getCategories, createProduct } from "@services/products";
@@ -23,7 +22,9 @@ import { useAppAlert } from "@context/AppAlertContext";
 import { getErrorMessage } from "@utils/index";
 import DraggableFlatList, { ShadowDecorator, RenderItemParams } from "react-native-draggable-flatlist";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
-import { COLORS, BORDER_RADIUS, SHADOWS } from "@constants/colors";
+import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
+import { FadeInImage, BackButton } from "@components/index";
 import { SPACING } from "@constants/spacing";
 
 const MAX_DESCRIPTION = 500;
@@ -45,6 +46,9 @@ interface ListingForm {
 }
 
 export const NewListingScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
   const { showAlert } = useAppAlert();
@@ -181,9 +185,7 @@ export const NewListingScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()} disabled={isLoading}>
-            <Ionicons name="arrow-back" size={22} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton disabled={isLoading} />
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Nueva publicación</Text>
             <Text style={styles.headerSubtitle}>Completá todos los campos</Text>
@@ -259,7 +261,7 @@ export const NewListingScreen = () => {
                       disabled={isActive || isLoading}
                       style={[styles.imagePreview, isActive && styles.imagePreviewActive]}
                     >
-                      <Image source={{ uri: item.uri }} style={styles.previewImage} resizeMode="cover" />
+                      <FadeInImage source={{ uri: item.uri }} style={styles.previewImage} resizeMode="cover" />
                       <View style={styles.orderBadge}>
                         <Text style={styles.orderBadgeText}>{index + 1}</Text>
                       </View>
@@ -412,7 +414,7 @@ export const NewListingScreen = () => {
         </Animated.View>
 
         {/* Publish button at bottom */}
-        <Animated.View entering={FadeInUp.delay(200).duration(400)} style={styles.publishFooter}>
+        <Animated.View entering={FadeInUp.delay(200).duration(400)} style={[styles.publishFooter, { paddingBottom: insets.bottom }]}>
           <TouchableOpacity
             style={[styles.publishFooterBtn, isLoading && styles.publishBtnDisabled]}
             onPress={handlePublish}
@@ -434,15 +436,18 @@ export const NewListingScreen = () => {
   );
 };
 
-const FieldError = ({ msg }: { msg: string }) => (
-  <View style={styles.fieldError}>
-    <Ionicons name="alert-circle-outline" size={13} color={COLORS.error} />
-    <Text style={styles.fieldErrorText}>{msg}</Text>
-  </View>
-);
+const FieldError = ({ msg }: { msg: string }) => {
+  const COLORS = useColors();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 5 }}>
+      <Ionicons name="alert-circle-outline" size={13} color={COLORS.error} />
+      <Text style={{ color: COLORS.error, fontSize: 12, fontWeight: "500" }}>{msg}</Text>
+    </View>
+  );
+};
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.primaryContainer },
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.background },
   topSafeArea: { backgroundColor: COLORS.primary },
   header: {
     backgroundColor: COLORS.primary,
@@ -482,7 +487,7 @@ const styles = StyleSheet.create({
   errorBannerText: { color: COLORS.errorDark, fontSize: 13, fontWeight: "500", flex: 1 },
 
   card: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: BORDER_RADIUS.xl,
     padding: SPACING[5],
     ...SHADOWS.md,
@@ -567,7 +572,7 @@ const styles = StyleSheet.create({
   selectText: { flex: 1, fontSize: 15, color: COLORS.gray[900] },
   selectPlaceholder: { color: COLORS.gray[400] },
   dropdown: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderWidth: 1.5, borderColor: COLORS.gray[200],
     borderRadius: BORDER_RADIUS.lg, marginTop: SPACING[1],
     overflow: "hidden", ...SHADOWS.sm,

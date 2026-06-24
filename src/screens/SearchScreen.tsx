@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
-  Image,
   ActivityIndicator,
   TouchableOpacity,
   StyleSheet,
@@ -16,22 +15,26 @@ import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@context/AuthContext";
-import { getInitials, getErrorMessage } from "@utils/index";
+import { getInitials, getErrorMessage , formatPrice} from "@utils/index";
 import {
   getCategories,
   getFilteredProducts,
   searchProducts,
 } from "@services/products";
 import type { CategoryApi, ProductCardItem } from "@/types";
-import { 
-  AnimatedPressable, 
+import {
+  AnimatedPressable,
   NotificationBell,
-  ScreenLoader
+  ScreenLoader,
+  FadeInImage
 } from "@components/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
-import { COLORS } from "@constants/colors";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 
 export const SearchScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
   const PRODUCTS_PAGE_SIZE = 20;
@@ -333,7 +336,7 @@ export const SearchScreen = () => {
                 onPress={() => router.push("/profile")}
               >
                 {user?.profile_picture_url ? (
-                  <Image
+                  <FadeInImage
                     source={{ uri: user.profile_picture_url }}
                     style={styles.avatarImage}
                   />
@@ -688,7 +691,7 @@ export const SearchScreen = () => {
                 >
                   <AnimatedPressable style={styles.productCard} onPress={() => router.push(`/product/${item.id}`)}>
                     {item.image ? (
-                      <Image source={{ uri: item.image }} style={styles.productImage} />
+                      <FadeInImage source={{ uri: item.image }} style={styles.productImage} />
                     ) : (
                       <View style={styles.productImagePlaceholder}>
                         <Ionicons name="image-outline" size={32} color={COLORS.gray[200]} />
@@ -699,7 +702,7 @@ export const SearchScreen = () => {
                         {item.name}
                       </Text>
                       <Text style={styles.productPrice}>
-                        ${item.price.toLocaleString("es-AR")}
+                        {formatPrice(item.price)}
                       </Text>
                       <Text style={styles.productSeller} numberOfLines={1}>
                         {item.seller}
@@ -717,10 +720,10 @@ export const SearchScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
     backgroundColor: COLORS.primary,
@@ -738,7 +741,7 @@ const styles = StyleSheet.create({
   },
   searchBar: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 8,
     flexDirection: "row",
     alignItems: "center",
@@ -760,6 +763,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginRight: 8,
     flexShrink: 0,
+    borderWidth: 2,
+    borderColor: "rgba(255,255,255,0.2)",
   },
   avatarImage: {
     width: "100%",
@@ -767,12 +772,12 @@ const styles = StyleSheet.create({
   },
   avatarFallback: {
     flex: 1,
-    backgroundColor: COLORS.warning,
+    backgroundColor: COLORS.primaryContainer,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarInitials: {
-    color: COLORS.primaryDark,
+    color: COLORS.primary,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -819,7 +824,7 @@ const styles = StyleSheet.create({
     color: COLORS.primaryDark,
   },
   priceFiltersContainer: {
-    backgroundColor: COLORS.primaryContainer,
+    backgroundColor: COLORS.background,
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 8,
@@ -880,7 +885,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.gray[200],
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     flexDirection: "row",
     alignItems: "center",
     paddingLeft: 12,
@@ -950,7 +955,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
@@ -983,7 +988,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
@@ -1004,7 +1009,7 @@ const styles = StyleSheet.create({
     top: "100%",
     right: 0,
     marginTop: 4,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.gray[200],
@@ -1044,7 +1049,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   productCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: 12,
     flex: 1,
     borderWidth: 1,

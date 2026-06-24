@@ -11,7 +11,8 @@ import Animated, {
   FadeIn,
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SHADOWS } from '@constants/colors';
+import { SHADOWS, AppColors } from '@constants/colors';
+import { useColors } from '@context/ThemeContext';
 import { SPACING } from '@constants/spacing';
 
 interface ScreenLoaderProps {
@@ -38,9 +39,14 @@ export const ScreenLoader: React.FC<ScreenLoaderProps> = ({
   title = 'Cargando...',
   subtitle,
   icon = 'storefront-outline',
-  backgroundColor = COLORS.primaryContainer,
+  backgroundColor,
   style,
 }) => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
+  // Default to the app screen background so loaders match the rest of the app
+  // (in dark mode `primaryContainer` is a warm near-orange that clashed).
+  const bg = backgroundColor ?? COLORS.background;
   // Spinner rotation
   const rotation = useSharedValue(0);
 
@@ -105,7 +111,7 @@ export const ScreenLoader: React.FC<ScreenLoaderProps> = ({
   const dot3Style = useAnimatedStyle(() => ({ transform: [{ translateY: dot3.value }] }));
 
   return (
-    <View style={[styles.container, { backgroundColor }, style]}>
+    <View style={[styles.container, { backgroundColor: bg }, style]}>
       {/* Spinner + icon */}
       <View style={styles.spinnerWrap}>
         {/* Rotating arc */}
@@ -135,7 +141,7 @@ export const ScreenLoader: React.FC<ScreenLoaderProps> = ({
 
 const ARC = 72; // spinner diameter
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
     alignItems: 'center',
@@ -165,7 +171,7 @@ const styles = StyleSheet.create({
     width: ARC - 16,
     height: ARC - 16,
     borderRadius: (ARC - 16) / 2,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
     ...SHADOWS.md,

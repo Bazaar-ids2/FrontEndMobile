@@ -4,30 +4,35 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Image,
-  ActivityIndicator,
   StyleSheet,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { useFocusEffect } from "@react-navigation/native";
+import { useRouter, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCart } from "@context/CartContext";
 import { useAppAlert } from "@context/AppAlertContext";
-import Animated, { FadeInDown } from "react-native-reanimated";
-import { 
+import Animated, { FadeInDown, FadeOutRight, LinearTransition } from "react-native-reanimated";
+import {
   NotificationBell,
   Button,
   Card,
   Badge,
-  EmptyState
+  EmptyState,
+  AnimatedCount,
+  FadeInImage,
+  BackButton
 } from "@components/index";
-import { getErrorMessage } from "@utils/index";
-import { COLORS } from "@constants/colors";
+import { getErrorMessage , formatPrice} from "@utils/index";
+import { haptics } from "@utils/haptics";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
 import { SPACING } from "@constants/spacing";
 
 export const CartScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
     items,
@@ -50,6 +55,7 @@ export const CartScreen = () => {
   );
 
   const handleUpdateQuantity = async (productId: number, newQuantity: number) => {
+    haptics.selection();
     setUpdatingItemId(productId);
     try {
       await updateItemQuantity(productId, newQuantity);
@@ -61,6 +67,7 @@ export const CartScreen = () => {
   };
 
   const handleRemoveItem = async (productId: number) => {
+    haptics.medium();
     setUpdatingItemId(productId);
     try {
       await removeItem(productId);
@@ -81,17 +88,15 @@ export const CartScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: COLORS.primaryContainer }]}>
+    <View style={[styles.container, { backgroundColor: COLORS.background }]}>
       <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <SafeAreaView edges={["top"]} style={[styles.topSafeArea, { backgroundColor: COLORS.primary }]}>
         <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-          <TouchableOpacity onPress={() => router.back()} accessibilityLabel="Volver">
-            <Ionicons name="arrow-back" size={22} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.headerTitle}>Mi carrito ({itemCount})</Text>
-          <NotificationBell color="#fef3c7" />
+          <NotificationBell />
         </View>
       </SafeAreaView>
 
@@ -104,8 +109,8 @@ export const CartScreen = () => {
       ) : (
         <>
           <ScrollView
-            style={[styles.scroll, { backgroundColor: COLORS.primaryContainer }]}
-            contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.primaryContainer }]}
+            style={[styles.scroll, { backgroundColor: COLORS.background }]}
+            contentContainerStyle={[styles.scrollContent, { backgroundColor: COLORS.background }]}
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.itemsListModern}>
@@ -113,7 +118,12 @@ export const CartScreen = () => {
                 const isUnavailable = item.stock === 0;
                 const isUpdating = updatingItemId === item.productId;
                 return (
-                  <Animated.View key={item.productId} entering={FadeInDown.delay(index * 50).duration(300)}>
+                  <Animated.View
+                    key={item.productId}
+                    entering={FadeInDown.delay(index * 50).duration(300)}
+                    exiting={FadeOutRight.duration(220)}
+                    layout={LinearTransition.springify().damping(18).stiffness(180)}
+                  >
                     <Card style={[styles.cardItem, isUnavailable && styles.cardItemUnavailable]}>
                       <View style={styles.cardRow}>
                         <TouchableOpacity
@@ -122,9 +132,9 @@ export const CartScreen = () => {
                         >
                           <View style={[styles.cardImageWrapper, isUnavailable && styles.itemImageUnavailable]}>
                             {item.image ? (
-                              <Image source={{ uri: item.image }} style={styles.cardImage} />
+                              <FadeInImage source={{ uri: item.image }} style={styles.cardImage} />
                             ) : (
-                              <Ionicons name="image-outline" size={28} color="#d6d3d1" />
+                              <Ionicons name="image-outline" size={28} color={COLORS.gray[300]} />
                             )}
                           </View>
                         </TouchableOpacity>
@@ -137,17 +147,21 @@ export const CartScreen = () => {
                           {isUnavailable ? (
                             <Badge label="No disponible" variant="error" />
                           ) : (
-                            <Text style={styles.cardPrice}>${item.price.toLocaleString("es-AR")}</Text>
+                            <Text style={styles.cardPrice}>{formatPrice(item.price)}</Text>
                           )}
 
                           <View style={styles.cardActionsRow}>
                             {!isUnavailable && (
-                              <View style={styles.quantityPill}>
+                              <View style={[styles.quantityPill, isUpdating && styles.quantityPillUpdating]}>
                                 <TouchableOpacity disabled={item.quantity <= 1 || isUpdating} onPress={() => handleUpdateQuantity(item.productId, item.quantity - 1)} accessibilityLabel="Disminuir cantidad">
                                   <Ionicons name="remove-outline" size={18} color={item.quantity <= 1 || isUpdating ? COLORS.gray[300] : COLORS.textSecondary} />
                                 </TouchableOpacity>
 
-                                <View style={styles.quantityCenter}>{isUpdating ? <ActivityIndicator size="small" color={COLORS.primary} /> : <Text style={styles.quantityNumber}>{item.quantity}</Text>}</View>
+                                {/* Always mounted so the spring "pop" plays on every quantity change
+                                    (swapping it for a spinner used to kill the animation). */}
+                                <View style={styles.quantityCenter}>
+                                  <AnimatedCount value={item.quantity} style={styles.quantityNumber} />
+                                </View>
 
                                 <TouchableOpacity disabled={item.quantity >= item.stock || isUpdating} onPress={() => handleUpdateQuantity(item.productId, item.quantity + 1)} accessibilityLabel="Aumentar cantidad">
                                   <Ionicons name="add-outline" size={18} color={item.quantity >= item.stock || isUpdating ? COLORS.gray[300] : COLORS.textSecondary} />
@@ -169,11 +183,11 @@ export const CartScreen = () => {
           </ScrollView>
 
           {/* Sticky footer summary */}
-          <View style={styles.footerContainer}>
+          <View style={[styles.footerContainer, { paddingBottom: insets.bottom + SPACING[3] }]}>
             <View style={styles.footerSummary}>
               <View>
                 <Text style={styles.footerLabel}>Total</Text>
-                <Text style={styles.footerAmount}>${totalPrice.toLocaleString("es-AR")}</Text>
+                <AnimatedCount value={formatPrice(totalPrice)} style={styles.footerAmount} />
                 <Text style={styles.footerSub}>Productos ({itemCount})</Text>
               </View>
 
@@ -187,16 +201,16 @@ export const CartScreen = () => {
 }
  
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingTop: 12,
     paddingBottom: 10,
     paddingHorizontal: 14,
@@ -217,19 +231,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emptyTitle: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 16,
     fontWeight: "500",
     textAlign: "center",
     paddingHorizontal: 24,
   },
   exploreButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 12,
     paddingHorizontal: 28,
     paddingVertical: 14,
     marginTop: 8,
-    shadowColor: "#c2410c",
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -263,9 +277,9 @@ const styles = StyleSheet.create({
   itemImage: {
     width: 76,
     height: 76,
-    backgroundColor: "#f9f9f9",
+    backgroundColor: COLORS.gray[100],
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
@@ -387,6 +401,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     gap: 12,
   },
+  quantityPillUpdating: {
+    opacity: 0.6,
+  },
   quantityCenter: {
     minWidth: 26,
     alignItems: "center",
@@ -443,12 +460,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   itemName: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "400",
   },
   itemPrice: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "600",
     marginTop: 2,
@@ -460,9 +477,9 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   quantitySelector: {
-    backgroundColor: "#f9f9f9",
+    backgroundColor: COLORS.gray[100],
     borderWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     borderRadius: 10,
     flexDirection: "row",
     alignItems: "center",
@@ -472,7 +489,7 @@ const styles = StyleSheet.create({
   quantityDivider: {
     borderLeftWidth: 1,
     borderRightWidth: 1,
-    borderColor: "#e7e5e4",
+    borderColor: COLORS.outline,
     paddingHorizontal: 14,
     marginHorizontal: 8,
     height: 17,
@@ -486,14 +503,14 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: "#d9d9d9",
+    backgroundColor: COLORS.gray[200],
   },
   summary: {
     paddingHorizontal: 14,
     paddingTop: 16,
   },
   summaryTitle: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -503,12 +520,12 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   summaryLabel: {
-    color: "#78716c",
+    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: "400",
   },
   summaryValue: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "400",
   },
@@ -518,18 +535,18 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   totalLabel: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
   totalValue: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 18,
     fontWeight: "700",
   },
   summaryDivider: {
     height: 1,
-    backgroundColor: "#e7e5e4",
+    backgroundColor: COLORS.gray[200],
     marginTop: 7,
   },
   itemRowUnavailable: {
@@ -539,7 +556,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   itemNameUnavailable: {
-    color: "#a8a29e",
+    color: COLORS.textTertiary,
   },
   unavailableText: {
     color: "#b91c1c",
@@ -557,13 +574,13 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   checkoutButton: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     borderRadius: 12,
     height: 50,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 12,
-    shadowColor: "#c2410c",
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,

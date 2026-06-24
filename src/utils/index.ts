@@ -68,6 +68,16 @@ export const getUserIdFromToken = (token: string): string | null => {
 export * from './animations';
 
 /**
+ * Formatea un número como precio en pesos argentinos: "$1.234".
+ * Centraliza el formato (antes estaba repetido e inconsistente: "$1.234" vs "$ 1.234").
+ * Tolera valores inválidos (NaN/null/undefined) tratándolos como 0.
+ */
+export const formatPrice = (value: number | null | undefined): string => {
+  const safe = typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return `$${safe.toLocaleString("es-AR")}`;
+};
+
+/**
  * Converts any error (API, network, or generic) into a user-friendly Spanish message.
  * Prevents raw backend error strings from being displayed to the user.
  *

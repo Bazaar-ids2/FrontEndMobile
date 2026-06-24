@@ -4,6 +4,7 @@ import { Stack } from "expo-router";
 import { AuthProvider } from "@context/AuthContext";
 import { CartProvider } from "@context/CartContext";
 import { AppAlertProvider } from "@context/AppAlertContext";
+import { ThemeProvider, useTheme } from "@context/ThemeContext";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useNotifications } from "@hooks/useNotifications";
 
@@ -12,16 +13,30 @@ function NotificationWrapper() {
   return null;
 }
 
+function ThemedStack() {
+  const { colors } = useTheme();
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: "slide_from_right",
+        animationDuration: 250,
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    />
+  );
+}
+
 export default function RootLayout() {
   // ... existing handleDeepLink logic ...
   useEffect(() => {
     const handleDeepLink = (event: { url: string }) => {
-      console.log("[DeepLink] Received URL:", event.url);
+      // No logueamos la URL/params completos: el callback OAuth incluye el token.
       try {
         const parsed = Linking.parse(event.url);
-        console.log("[DeepLink] Parsed path:", parsed.path, "params:", JSON.stringify(parsed.queryParams));
+        if (__DEV__) console.log("[DeepLink] Parsed path:", parsed.path);
       } catch (e) {
-        console.warn("[DeepLink] Error parsing URL:", e);
+        if (__DEV__) console.warn("[DeepLink] Error parsing deep link");
       }
     };
 
@@ -36,23 +51,18 @@ export default function RootLayout() {
     return () => subscription.remove();
   }, []);
 
-	return (
-		<GestureHandlerRootView style={{ flex: 1 }}>
-			<AppAlertProvider>
-				<AuthProvider>
-					<NotificationWrapper />
-					<CartProvider>
-						<Stack
-							screenOptions={{
-								headerShown: false,
-								animation: "slide_from_right",
-								animationDuration: 250,
-								contentStyle: { backgroundColor: "#fef3c7" },
-							}}
-						/>
-					</CartProvider>
-				</AuthProvider>
-			</AppAlertProvider>
-		</GestureHandlerRootView>
-	);
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider>
+        <AppAlertProvider>
+          <AuthProvider>
+            <NotificationWrapper />
+            <CartProvider>
+              <ThemedStack />
+            </CartProvider>
+          </AuthProvider>
+        </AppAlertProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
+  );
 }

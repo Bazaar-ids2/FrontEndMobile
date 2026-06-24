@@ -10,6 +10,10 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
+import { formatPrice } from "@utils/index";
+import { BackButton } from "@components/index";
 
 // TODO: reemplazar con datos de la API
 const MOCK_LISTING = {
@@ -28,6 +32,8 @@ const MOCK_LISTING = {
 };
 
 export const ListingDetailScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [currentImageIndex] = useState(0);
@@ -37,17 +43,12 @@ export const ListingDetailScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" backgroundColor="#c2410c" />
+      <StatusBar style="light" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-          >
-            <Ionicons name="arrow-back" size={22} color="#ffffff" />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.headerTitle}>Detalle de publicación</Text>
           <TouchableOpacity
             style={styles.editChip}
@@ -71,7 +72,7 @@ export const ListingDetailScreen = () => {
         {/* Image */}
         <View style={styles.imageContainer}>
           <View style={styles.imagePlaceholder}>
-            <Ionicons name="image-outline" size={64} color="#d6d3d1" />
+            <Ionicons name="image-outline" size={64} color={COLORS.gray[400]} />
           </View>
           <View style={styles.imageCounter}>
             <Text style={styles.imageCounterText}>
@@ -83,7 +84,7 @@ export const ListingDetailScreen = () => {
         {/* Price and stock */}
         <View style={styles.section}>
           <Text style={styles.productPrice}>
-            $ {listing.price.toLocaleString("es-AR")}
+            {formatPrice(listing.price)}
           </Text>
           <Text style={styles.stockText}>
             Stock disponible: {listing.stock}
@@ -97,7 +98,7 @@ export const ListingDetailScreen = () => {
           <Text style={styles.sectionLabel}>Vendedor</Text>
           <View style={styles.sellerRow}>
             <View style={styles.sellerAvatar}>
-              <Ionicons name="person-outline" size={16} color="#78716c" />
+              <Ionicons name="person-outline" size={16} color={COLORS.textSecondary} />
             </View>
             <Text style={styles.sellerName}>{listing.seller.name}</Text>
           </View>
@@ -125,16 +126,16 @@ export const ListingDetailScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fef3c7",
+    backgroundColor: COLORS.background,
   },
   topSafeArea: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
   },
   header: {
-    backgroundColor: "#c2410c",
+    backgroundColor: COLORS.primary,
     paddingTop: 12,
     paddingBottom: 16,
     paddingHorizontal: 16,
@@ -171,16 +172,16 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   imageContainer: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
-    borderBottomColor: "#e7e5e4",
+    borderBottomColor: COLORS.outlineVariant,
     position: "relative",
   },
   imagePlaceholder: {
     height: 207,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#f5f5f4",
+    backgroundColor: COLORS.gray[100],
   },
   imageCounter: {
     position: "absolute",
@@ -201,21 +202,21 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   productName: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: "400",
     letterSpacing: -0.3,
     lineHeight: 19,
   },
   productPrice: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 24,
     fontWeight: "400",
     letterSpacing: -0.48,
     lineHeight: 29,
   },
   stockText: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 12,
     fontWeight: "400",
     letterSpacing: -0.24,
@@ -223,10 +224,10 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: "#d9d9d9",
+    backgroundColor: COLORS.gray[200],
   },
   sectionLabel: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: "600",
     marginBottom: 8,
@@ -240,25 +241,25 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#e7e5e4",
+    backgroundColor: COLORS.gray[200],
     alignItems: "center",
     justifyContent: "center",
   },
   sellerName: {
-    color: "#1c1917",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "500",
     letterSpacing: -0.28,
   },
   descriptionText: {
-    color: "#000000",
+    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: "400",
     letterSpacing: -0.21,
     lineHeight: 17,
   },
   categoryText: {
-    color: "#1e1e1e",
+    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: "400",
     letterSpacing: -0.28,

@@ -9,19 +9,20 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { getCategories, getProductById, updateProduct, addProductImage, deleteProductImage } from "@services/products";
 import type { CategoryApi, ProductUpdateDTO } from "@/types";
 import { useAppAlert } from "@context/AppAlertContext";
 import { getErrorMessage } from "@utils/index";
 import Animated, { FadeInUp } from "react-native-reanimated";
-import { COLORS, BORDER_RADIUS, SHADOWS } from "@constants/colors";
+import { BORDER_RADIUS, SHADOWS, AppColors } from "@constants/colors";
+import { useColors } from "@context/ThemeContext";
+import { FadeInImage, BackButton } from "@components/index";
 import { SPACING } from "@constants/spacing";
 import { ScreenLoader } from "@components/ScreenLoader";
 import { ProductDetailItem } from "@/types";
@@ -45,6 +46,9 @@ interface ListingForm {
 }
 
 export const EditListingScreen = () => {
+  const COLORS = useColors();
+  const styles = makeStyles(COLORS);
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { showAlert } = useAppAlert();
@@ -205,7 +209,7 @@ export const EditListingScreen = () => {
   // ── Loading state ──────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: COLORS.primaryContainer }}>
+      <View style={{ flex: 1, backgroundColor: COLORS.background }}>
         <StatusBar style="light" backgroundColor={COLORS.primary} />
         <ScreenLoader
           title="Cargando publicación..."
@@ -240,9 +244,7 @@ export const EditListingScreen = () => {
       {/* Header */}
       <SafeAreaView edges={["top"]} style={styles.topSafeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.navBtn} onPress={() => router.back()} disabled={isSaving}>
-            <Ionicons name="arrow-back" size={22} color={COLORS.white} />
-          </TouchableOpacity>
+          <BackButton disabled={isSaving} />
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Editar publicación</Text>
             <Text style={styles.headerSubtitle}>Actualizá los datos de tu producto</Text>
@@ -302,7 +304,7 @@ export const EditListingScreen = () => {
               )}
               {form.images.map((img, index) => (
                 <View key={img.uri + index} style={styles.imagePreview}>
-                  <Image source={{ uri: img.uri }} style={styles.previewImage} resizeMode="cover" />
+                  <FadeInImage source={{ uri: img.uri }} style={styles.previewImage} resizeMode="cover" />
                   <TouchableOpacity
                     style={styles.removeImageButton}
                     onPress={() => handleRemoveImage(index)}
@@ -417,7 +419,7 @@ export const EditListingScreen = () => {
         </Animated.View>
 
         {/* Save button */}
-        <Animated.View entering={FadeInUp.delay(200).duration(400)} style={styles.saveFooter}>
+        <Animated.View entering={FadeInUp.delay(200).duration(400)} style={[styles.saveFooter, { paddingBottom: insets.bottom }]}>
           <TouchableOpacity
             style={[styles.saveFooterBtn, isSaving && styles.saveBtnDisabled]}
             onPress={handleSave}
@@ -439,14 +441,14 @@ export const EditListingScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.primaryContainer },
+const makeStyles = (COLORS: AppColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.background },
   topSafeArea: { backgroundColor: COLORS.primary },
 
   // Feedback states
   feedbackContainer: {
     flex: 1, alignItems: "center", justifyContent: "center",
-    backgroundColor: COLORS.primaryContainer, padding: SPACING[8], gap: SPACING[3],
+    backgroundColor: COLORS.background, padding: SPACING[8], gap: SPACING[3],
   },
   errorIconWrap: {
     width: 72, height: 72, borderRadius: 36,
@@ -493,7 +495,7 @@ const styles = StyleSheet.create({
   scrollContent: { padding: SPACING[4], paddingBottom: SPACING[10], gap: SPACING[4] },
 
   card: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderRadius: BORDER_RADIUS.xl,
     padding: SPACING[5],
     ...SHADOWS.md,
@@ -566,7 +568,7 @@ const styles = StyleSheet.create({
   selectText: { flex: 1, fontSize: 15, color: COLORS.gray[900] },
   selectPlaceholder: { color: COLORS.gray[400] },
   dropdown: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderWidth: 1.5, borderColor: COLORS.gray[200],
     borderRadius: BORDER_RADIUS.lg, marginTop: SPACING[1],
     overflow: "hidden", ...SHADOWS.sm,
