@@ -427,32 +427,12 @@ const buildCreateProductFormData = async (
 };
 
 const postCreateProduct = async (formData: FormData) => {
-  const authHeaders = await getAuthHeaders();
-  
-  const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.products}`, {
-    method: "POST",
+  const response = await apiClient.post<ProductApi>(API_ENDPOINTS.products, formData, {
     headers: {
-      Accept: "*/*",
-      ...authHeaders,
+      "Content-Type": "multipart/form-data",
     },
-    body: formData,
   });
-
-  if (!response.ok) {
-    const textBody = await response.text();
-    let parsedBody: { message?: string; detail?: string; title?: string } | null = null;
-
-    try {
-      parsedBody = JSON.parse(textBody);
-    } catch {
-      parsedBody = null;
-    }
-
-    const apiMessage = parsedBody?.message ?? parsedBody?.detail ?? parsedBody?.title;
-    throw new ApiRequestError(apiMessage ?? "No se pudo conectar con la API", response.status);
-  }
-
-  return (await response.json()) as ProductApi;
+  return response.data;
 };
 
 export const createProduct = async (input: CreateProductInput) => {
@@ -601,43 +581,23 @@ export const addProductImage = async (
   };
   formData.append("file", file as unknown as Blob);
 
-  const authHeaders = await getAuthHeaders();
-
   try {
     invalidateProductCache(productId);
-    const url = `${API_BASE_URL}${API_ENDPOINTS.addProductImage(productId)}`;
+    const url = API_ENDPOINTS.addProductImage(productId);
     console.log(`[addProductImage] POST ${url}`);
     
-    const response = await fetch(url, {
-      method: "POST",
+    const response = await apiClient.post<string[]>(url, formData, {
       headers: {
-        ...authHeaders,
+        "Content-Type": "multipart/form-data",
       },
-      body: formData,
     });
 
     console.log('[addProductImage] Response Status:', response.status);
-    
-    const textBody = await response.text();
-    console.log('[addProductImage] Raw Response Body:', textBody);
-
-    if (!response.ok) {
-      console.log('--- [EDIT LISTING DEBUG] addProductImage END (FAILED) ---');
-      throw new ApiRequestError(textBody || "No se pudo subir la imagen", response.status);
-    }
-
-    try {
-      const responseData = JSON.parse(textBody) as string[];
-      console.log('[addProductImage] Parsed Response:', responseData);
-      console.log('--- [EDIT LISTING DEBUG] addProductImage END ---');
-      return responseData;
-    } catch (e) {
-      console.log('[addProductImage] Response is not JSON, returning raw text as array');
-      console.log('--- [EDIT LISTING DEBUG] addProductImage END ---');
-      return [textBody];
-    }
+    console.log('[addProductImage] Response Data:', response.data);
+    console.log('--- [EDIT LISTING DEBUG] addProductImage END (SUCCESS) ---');
+    return response.data;
   } catch (error) {
-    console.log('[addProductImage] ERROR:', error);
+    console.error("[addProductImage] Request error:", error);
     console.log('--- [EDIT LISTING DEBUG] addProductImage END (FAILED/EXCEPTION) ---');
     throw error;
   }
