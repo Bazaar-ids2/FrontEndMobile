@@ -66,16 +66,23 @@ export const loginWithBiometric = async (device_token: string): Promise<LoginRes
 export const updateProfilePicture = async (uri: string): Promise<OwnProfileResponse> => {
   const formData = new FormData();
   
-  // In React Native, we need to append an object with uri, name and type for file uploads
   const filename = uri.split('/').pop() || 'profile.jpg';
   const match = /\.(\w+)$/.exec(filename);
   const type = match ? `image/${match[1]}` : `image`;
 
-  formData.append('file', {
-    uri,
-    name: filename,
-    type,
-  } as unknown as Blob);
+  try {
+    const response = await fetch(uri);
+    const blob = await response.blob();
+    const file = new File([blob], filename, { type });
+    formData.append('file', file);
+  } catch (err) {
+    console.error("[updateProfilePicture] Error preparing profile picture blob:", err);
+    formData.append('file', {
+      uri,
+      name: filename,
+      type,
+    } as unknown as Blob);
+  }
 
   const response = await apiClient.patch<OwnProfileResponse>(API_ENDPOINTS.profilePicture, formData, {
     headers: {
