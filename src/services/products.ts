@@ -409,18 +409,40 @@ const buildCreateProductFormData = async (
 
   if (mode === "jsonDataUri") {
     const dataJsonFile = await createMultipartJsonDataPart(dataPayload);
-    formData.append("data", dataJsonFile as unknown as Blob);
+    try {
+      const response = await fetch(dataJsonFile.uri);
+      const blob = await response.blob();
+      const file = new File([blob], dataJsonFile.name, { type: dataJsonFile.type });
+      formData.append("data", file);
+    } catch (err) {
+      console.error("[buildCreateProductFormData] Error preparing data blob:", err);
+      formData.append("data", dataJsonFile as unknown as Blob);
+    }
   } else {
     formData.append("data", JSON.stringify(dataPayload));
   }
 
-  input.pictures.forEach((pic, index) => {
-    const file: FormDataFilePart = {
-      uri: pic.uri,
-      type: pic.type || "image/jpeg",
-      name: pic.name || `image-${index}.jpg`,
-    };
-    formData.append("pictures", file as unknown as Blob);
+  const pictureFiles = await Promise.all(
+    input.pictures.map(async (pic, index) => {
+      try {
+        const response = await fetch(pic.uri);
+        const blob = await response.blob();
+        const filename = pic.name || `image-${index}.jpg`;
+        const mimeType = pic.type || "image/jpeg";
+        return new File([blob], filename, { type: mimeType });
+      } catch (err) {
+        console.error(`[buildCreateProductFormData] Error preparing pic blob at index ${index}:`, err);
+        return {
+          uri: pic.uri,
+          type: pic.type || "image/jpeg",
+          name: pic.name || `image-${index}.jpg`,
+        } as unknown as Blob;
+      }
+    })
+  );
+
+  pictureFiles.forEach((file) => {
+    formData.append("pictures", file);
   });
 
   return formData;
@@ -594,12 +616,20 @@ export const addProductImage = async (
   });
 
   const formData = new FormData();
-  const file: FormDataFilePart = {
-    uri: image.uri,
-    type: mimeType,
-    name: finalName,
-  };
-  formData.append("file", file as unknown as Blob);
+  try {
+    const res = await fetch(image.uri);
+    const blob = await res.blob();
+    const file = new File([blob], finalName, { type: mimeType });
+    formData.append("file", file);
+  } catch (err) {
+    console.error("[uploadAttachment] Error preparing image blob:", err);
+    const file: FormDataFilePart = {
+      uri: image.uri,
+      type: mimeType,
+      name: finalName,
+    };
+    formData.append("file", file as unknown as Blob);
+  }
 
   const authHeaders = await getAuthHeaders();
 
